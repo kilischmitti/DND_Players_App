@@ -134,6 +134,7 @@
   };
   var anim = { finish: null };
   function dieSvg(sides) {
+    if (sides === 2) return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" class="body"/><circle cx="50" cy="50" r="35" class="in"/><circle cx="50" cy="50" r="41" class="in rim"/></svg>';
     var pts = DIE_PATH[sides] || DIE_PATH[sides === 100 ? 10 : 20];
     var inner = sides === 20 ? '<polygon points="50,24 74,64 26,64" class="in"/><path d="M50 4V24M90 27L74 64M90 73L74 64M50 96V64M10 73L26 64M10 27L50 24M50 24L74 64M26 64L74 64M26 64L50 24" class="in"/>' : '';
     return '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="' + pts + '" class="body"/>' + inner + '</svg>';

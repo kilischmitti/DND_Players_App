@@ -366,3 +366,13 @@ details.feat .in .house { margin-top: 10px; border-left: 3px solid var(--brass);
 @keyframes redShake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-9px) rotate(-3deg) } 40% { transform: translateX(8px) rotate(3deg) } 60% { transform: translateX(-6px) } 80% { transform: translateX(5px) } }
 .is-fumble .dz.red svg::after { content: none; }
 @media (prefers-reduced-motion: reduce) { .dice-stage { display: none; } }
+
+/* Münze (W2): dreht sich um die waagerechte Achse */
+.dz.d2 { perspective: 500px; width: 112px; height: 112px; animation-name: coinFlip; animation-duration: .9s; }
+.dice-stage.many .dz.d2 { width: 80px; height: 80px; }
+.dz.d2 svg { transform-style: preserve-3d; }
+.dz.d2 .body { fill: #8a6a2a; stroke: #f1d58b; }
+.dz.d2 .in { stroke: rgba(255,236,178,.6); stroke-width: 2; }
+.dz.d2 .n { color: #fff1c9; font-size: 44px; padding-top: 0; }
+.dz.d2.landed { animation: coinFlip .9s cubic-bezier(.3,.7,.35,1) both, dieLand .35s ease-out .9s both; }
+@keyframes coinFlip { 0% { transform: translateY(-340px) rotateX(0) scale(.6); opacity: 0 } 12% { opacity: 1 } 55% { transform: translateY(0) rotateX(1260deg) scale(1.1) } 70% { transform: translateY(-70px) rotateX(1500deg) scale(1.05) } 86% { transform: translateY(0) rotateX(1680deg) scale(1.02) } 100% { transform: translateY(0) rotateX(1800deg) scale(1) } }
