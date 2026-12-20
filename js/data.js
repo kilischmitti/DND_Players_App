@@ -23,6 +23,72 @@ window.WIZ_DEFAULT_CHAR = {
   hitDie: 6,
   hitDiceMax: 5,
   slotsMax: { 1: 4, 2: 3, 3: 2, 4: 0, 5: 0 },   // Stufe 5, laut Bogen und Dice Ex
+  bio: {
+    "alter": "210",
+    "geschlecht": "m",
+    "gesinnung": "rechtschaffen neutral",
+    "glaube": "–",
+    "groessenkat": "klein",
+    "groesse": "100 cm",
+    "gewicht": "42 kg",
+    "augen": "tief türkis",
+    "haar": "dunkelblond",
+    "haut": "sehr gut gebräunt",
+    "trait": "Ich bin es gewohnt, denen zu helfen, die nicht das Wissen aufweisen wie ich, und ich erkläre ihnen geduldig alles und jedes Detail.",
+    "ideal": "Logik. Emotionen dürfen nicht unseren logischen Verstand vernebeln. (rechtschaffen)",
+    "bond": "Ich suche bereits mein ganzes Leben lang nach der Antwort auf eine bestimmte Frage.",
+    "flaw": "Ich übersehe einfache Lösungen zugunsten komplizierterer.\nSammle Kieselsteine / Mosaike",
+    "aussehen": "tief türkise Augen\ndunkel blondes Haar\nmagierhaften blonden Bart\nsportlicher schlanker Körperbau\nträgt immer eine auffällige, technologisch wertvolle Sonnenuhr von seinem Vater",
+    "story": "Nun ja, was soll ich über mich sagen?\n\nAufgewachsen bin ich in einer in einer kleinen Felsenstadt, bei welcher Technologie und Wissen an erster Stelle stand. Mein Vater war stets hinter der Wissenschaft und Technik, und meine Mutter war stets hinter den magischen Phänomenen in der Welt, und so wurde aus mir im Laufe der Zeit ein Magier, welcher allerdings auch die Wissenschaft vertritt und stets in dementsprechend handelt. In meiner Schulzeit erkannten die Lehrer und meine Eltern früh, dass die Magie doch ein sehr starker Teil meines Lebens einnehmen werden soll. Dementsprechend ging ich auf einige verschiedene Magier Schulen in der Felsen Stadt, denn die Felsen Stadt war stets bemüht, das Wissen in allen Gebieten weitergeben zu können. Was allerdings auch nicht zu unterschätzen ist, ist meine Begabung als Tüftler die ich anscheinend von meinem Großvater geerbt habe. Nachdem ich erwachsen war, kam mir die Neugier auf und ich bin somit sehr viel durch die Welt gereist. Habe sehr viel gesehen. Habe einiges an an Kulturen erlebt und auch viel von Ihnen mitgenommen und unter anderem Drakonisch und Elbisch gelernt. Ich habe wenig Feinde, weil ich mich stets ruhig verhalte, ohne auf Konflikt zu geraten und wenn ich auf Konflikte rate, schaffe ich es durch meine Logik und mein Wissen, was ich gesammelt habe, das die meisten Konflikte ohne Einsatz von Waffen oder Zaubern zu lösen. Einige Kumpanen von mir sind leider schon von uns gegangen, da bei der Erkundung von einigen Wissenschaftlich wertvollen Gegenden viele Gefahren auf uns gedauert haben, bei welchen ich auch fast draufgegangen wäre. Und stets ist eine Frage in meinem Kopf, nach der ich suche und die ich hoffentlich vor Ende meines Lebens noch finden werde. Nun bin ich hier und hoffe alle Abenteuer, die noch bevorstehen, lösen zu können und dabei stets meinen Prinzipien treu zu bleiben und die Gruppe zu unterstützen.",
+    "orga": "Milchzwerge und von Honigbergen und Schokovampiren",
+    "allies": [
+      {
+        "name": "Rangrim Frostbart",
+        "note": ""
+      },
+      {
+        "name": "Olfine",
+        "note": ""
+      },
+      {
+        "name": "Dale",
+        "note": ""
+      },
+      {
+        "name": "Genno",
+        "note": ""
+      },
+      {
+        "name": "Rhaege",
+        "note": ""
+      },
+      {
+        "name": "Star",
+        "note": ""
+      },
+      {
+        "name": "Arisan",
+        "note": ""
+      }
+    ],
+    "languages": [
+      "Gemeinsprache",
+      "Gnomisch",
+      "Drakonisch (Hintergrund)",
+      "Elbisch (Hintergrund)"
+    ],
+    "tools": [
+      "Tüftlerwerkzeug"
+    ],
+    "weapons": [
+      "Dolch",
+      "Schleuder",
+      "Wurfpfeile",
+      "Kampfstab",
+      "leichte Armbrust"
+    ],
+    "armor": "Keine Rüstungsübung"
+  },
   prepMax: null,   // null = Int-Mod + Stufe
   heavyLoad: 140   // „Stark belastet“ ab, laut Inventar-PDF
 };
@@ -44,7 +110,7 @@ window.WIZ_DEFAULT_STATE = {
   mi: { klass: '', cantrips: ['', ''], spell: '', used: false },
   prepared: {},
   notes: [],
-  settings: { spellDamageBonus: 4, damageBonusOn: true }
+  settings: { spellDamageBonus: 4, damageBonusOn: true, diceAnim: true }
 };
 
 window.WIZ_ABILITIES = [

@@ -104,19 +104,89 @@
     var r = D.d20(bonus, mode);
     if (!forceMode) ui.mode = null;
     var tag = mode === 'adv' ? ' mit Vorteil' : mode === 'dis' ? ' mit Nachteil' : '';
-    return { label: label + tag, value: r.total, detail: d20text(r), tone: r.crit ? 'crit' : r.fumble ? 'fumble' : '', nat: r.crit ? 'Natürliche 20' : r.fumble ? 'Natürliche 1' : '' };
+    var dd = r.rolls.map(function (v) { return { sides: 20, v: v, drop: r.rolls.length === 2 && v !== r.kept }; });
+    if (dd.length === 2 && dd[0].v === dd[1].v) dd[1].drop = true;
+    return { label: label + tag, value: r.total, detail: d20text(r), tone: r.crit ? 'crit' : r.fumble ? 'fumble' : '', nat: r.crit ? 'Natürliche 20' : r.fumble ? 'Natürliche 1' : '', dice: dd, nat20: r.crit, nat1: r.fumble };
   }
   function dicePill(label, formula, extra, critDouble) {
     var p = D.parse(formula);
     if (critDouble) p = { dice: p.dice.map(function (d) { return { n: d.n * 2, sides: d.sides, sign: d.sign }; }), mod: p.mod };
     var r = D.roll(p, extra);
-    return { label: label, value: r.total, detail: diceText(r), tone: critDouble ? 'crit' : '' };
+    var dd = [];
+    r.groups.forEach(function (g) { if (g.sign > 0) g.values.forEach(function (v) { dd.push({ sides: g.sides, v: v }); }); });
+    return { label: label, value: r.total, detail: diceText(r), tone: critDouble ? 'crit' : '', dice: dd };
   }
   function showRoll(title, sub, pills) {
     var entry = { title: title, sub: sub || '', pills: pills, ts: new Date() };
     ui.last = entry; ui.history.unshift(entry); if (ui.history.length > 60) ui.history.pop();
-    renderTray(true); renderHead();
-    if (ui.drawer) renderDrawer();
+    var done = function () { renderTray(true); renderHead(); if (ui.drawer) renderDrawer(); };
+    playDice(entry, done);
+  }
+
+  /* ---------- Würfelanimation ---------- */
+  var DIE_PATH = {
+    4: '50,6 94,86 6,86', 6: '14,14 86,14 86,86 14,86', 8: '50,4 94,50 50,96 6,50', 10: '50,4 90,38 76,92 24,92 10,38',
+    12: '50,5 93,36 77,88 23,88 7,36', 20: '50,4 90,27 90,73 50,96 10,73 10,27'
+  };
+  var anim = { finish: null };
+  function dieSvg(sides) {
+    var pts = DIE_PATH[sides] || DIE_PATH[sides === 100 ? 10 : 20];
+    var inner = sides === 20 ? '<polygon points="50,24 74,64 26,64" class="in"/><path d="M50 4V24M90 27L74 64M90 73L74 64M50 96V64M10 73L26 64M10 27L50 24M50 24L74 64M26 64L74 64M26 64L50 24" class="in"/>' : '';
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="' + pts + '" class="body"/>' + inner + '</svg>';
+  }
+  function reducedMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function playDice(entry, done) {
+    if (anim.finish) anim.finish();
+    var dice = [];
+    entry.pills.forEach(function (p) { if (p.dice) dice = dice.concat(p.dice); });
+    var isD20 = entry.pills.some(function (p) { return p.nat20 || p.nat1; });
+    var nat20 = entry.pills.some(function (p) { return p.nat20; }), nat1 = !nat20 && entry.pills.some(function (p) { return p.nat1; });
+    if (!dice.length || ST.settings.diceAnim === false || reducedMotion() || !document.body.animate) { done(); return; }
+    var more = Math.max(0, dice.length - 8); dice = dice.slice(0, 8);
+    var cls = 'dice-stage' + (nat20 ? ' is-crit' : nat1 ? ' is-fumble' : '') + (dice.length > 4 ? ' many' : '');
+    var stage = h('div', { class: cls, 'aria-hidden': 'true' });
+    var row = h('div', { class: 'dice-row' });
+    var faces = [];
+    dice.forEach(function (d, i) {
+      var face = h('b', { class: 'n', text: String(1 + Math.floor(Math.random() * d.sides)) });
+      var el = h('div', { class: 'dz d' + d.sides, style: 'animation-delay:' + (i * 70) + 'ms' });
+      el.innerHTML = dieSvg(d.sides); el.appendChild(face);
+      row.appendChild(el); faces.push({ el: el, face: face, d: d });
+    });
+    stage.appendChild(row);
+    if (more) stage.appendChild(h('div', { class: 'dice-more', text: '+ ' + more + ' weitere Würfel' }));
+    if (nat20 || nat1) {
+      stage.appendChild(h('div', { class: 'fx-glow' }));
+      if (nat20) { stage.appendChild(h('div', { class: 'fx-rays' })); stage.appendChild(h('div', { class: 'fx-ring' })); stage.appendChild(h('div', { class: 'fx-ring r2' })); }
+      var parts = h('div', { class: 'fx-parts' });
+      for (var i = 0; i < (nat20 ? 26 : 14); i++) {
+        var a = Math.random() * Math.PI * 2, dist = (nat20 ? 150 : 90) + Math.random() * (nat20 ? 170 : 80);
+        parts.appendChild(h('i', { style: '--dx:' + Math.round(Math.cos(a) * dist) + 'px;--dy:' + Math.round(Math.sin(a) * dist + (nat1 ? 60 : 0)) + 'px;--s:' + (4 + Math.round(Math.random() * 8)) + 'px;animation-delay:' + (780 + Math.round(Math.random() * 160)) + 'ms' }));
+      }
+      stage.appendChild(parts);
+      stage.appendChild(h('div', { class: 'fx-banner', text: nat20 ? 'Natürliche 20!' : 'Natürliche 1' }));
+    }
+    document.body.appendChild(stage);
+    var timers = [], spin = setInterval(function () { faces.forEach(function (f) { if (!f.set) f.face.textContent = String(1 + Math.floor(Math.random() * f.d.sides)); }); }, 75);
+    var finished = false;
+    function finish() {
+      if (finished) return; finished = true; clearInterval(spin); timers.forEach(clearTimeout); anim.finish = null;
+      stage.remove(); done();
+    }
+    anim.finish = finish;
+    stage.addEventListener('pointerdown', function () { finish(); });
+    faces.forEach(function (f, i) {
+      timers.push(setTimeout(function () { f.set = true; f.face.textContent = String(f.d.v); f.el.classList.add('landed'); if (f.d.drop) f.el.classList.add('dropped'); if (f.d.sides === 20 && f.d.v === 20 && !f.d.drop) f.el.classList.add('gold'); if (f.d.sides === 20 && f.d.v === 1 && !f.d.drop) f.el.classList.add('red'); }, 820 + i * 70));
+    });
+    var landed = 820 + dice.length * 70, hold = (nat20 || nat1) ? 1500 : 650;
+    timers.push(setTimeout(function () {
+      var tr = $('tray').getBoundingClientRect(), rr = row.getBoundingClientRect();
+      var dx = tr.left + 90 - (rr.left + rr.width / 2), dy = tr.top + tr.height / 2 - (rr.top + rr.height / 2);
+      stage.classList.add('flying');
+      var a = row.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.22)', opacity: .15 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+      a.onfinish = finish;
+      timers.push(setTimeout(finish, 700));
+    }, landed + hold));
   }
 
   function rollInitiative() {
@@ -248,7 +318,7 @@
   }
 
   /* ---------- Kopfbereich und Wurf-Anzeige ---------- */
-  var TABS = [['held', 'Held'], ['zauber', 'Zauber'], ['wuerfel', 'Würfel'], ['merkmale', 'Merkmale'], ['inventar', 'Inventar'], ['notizen', 'Notizen'], ['daten', 'Daten']];
+  var TABS = [['held', 'Held'], ['charakter', 'Charakter'], ['zauber', 'Zauber'], ['wuerfel', 'Würfel'], ['merkmale', 'Merkmale'], ['inventar', 'Inventar'], ['notizen', 'Notizen'], ['daten', 'Daten']];
   function renderHead() {
     var el = $('top'); el.innerHTML = '';
     var modeBtns = [['dis', 'Nachteil'], ['', 'Normal'], ['adv', 'Vorteil']].map(function (m) {
@@ -611,6 +681,106 @@
   }
 
 
+
+  /* ---------- Tab: Charakter ---------- */
+  var C_SUBS = [['person', 'Persönliches'], ['wesen', 'Persönlichkeit'], ['aussehen', 'Aussehen'], ['story', 'Geschichte'], ['allies', 'Verbündete'], ['ubung', 'Übung und Sprachen'], ['sprung', 'Sprung']];
+  function bioInput(label, key) {
+    return h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), h('input', { type: 'text', value: CHAR.bio[key] || '', oninput: function (e) { CHAR.bio[key] = e.target.value; save(); } })]);
+  }
+  function bioArea(label, key, rows) {
+    return h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), h('textarea', { rows: String(rows || 4), value: CHAR.bio[key] || '', oninput: function (e) { CHAR.bio[key] = e.target.value; save(); } })]);
+  }
+  function listEditor(arr, placeholder, onChange) {
+    var wrap = h('div', { class: 'listed' });
+    arr.forEach(function (v, i) {
+      wrap.appendChild(h('div', { class: 'btnrow' }, [
+        h('input', { type: 'text', value: v, 'aria-label': placeholder, oninput: function (e) { arr[i] = e.target.value; save(); } }),
+        h('button', { class: 'btn sm danger', 'aria-label': 'Eintrag löschen', text: '×', onclick: function () { arr.splice(i, 1); save(); render(); } })
+      ]));
+    });
+    wrap.appendChild(h('button', { class: 'btn sm', text: 'Hinzufügen', onclick: function () { arr.push(''); save(); render(); } }));
+    return wrap;
+  }
+  function feetToM(ft) { return (Math.round(ft * 0.3 * 10) / 10).toString().replace('.', ','); }
+  function renderCharacter(root) {
+    var B = CHAR.bio, sub = ui.cSub || 'person';
+    root.appendChild(h('div', { class: 'filters subnav', role: 'tablist' }, C_SUBS.map(function (x) {
+      return h('button', { class: 'chip', role: 'tab', 'aria-selected': String(sub === x[0]), 'aria-pressed': String(sub === x[0]), text: x[1], onclick: function () { ui.cSub = x[0]; render(); } });
+    })));
+    var P = h('section', { class: 'panel' });
+    if (sub === 'person') {
+      P.appendChild(h('h2', { text: 'Persönliches' }));
+      P.appendChild(h('div', { class: 'bgrid' }, [
+        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Volk' }), h('b', { text: CHAR.race })]),
+        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Klasse und Stufe' }), h('b', { text: CHAR.klass + ', Stufe ' + CHAR.level })]),
+        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Hintergrund' }), h('b', { text: CHAR.background })]),
+        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Erfahrungspunkte' }), h('b', { text: String(CHAR.xp) })]),
+        bioInput('Alter', 'alter'), bioInput('Geschlecht', 'geschlecht'), bioInput('Gesinnung', 'gesinnung'), bioInput('Glaube / Gottheit', 'glaube'),
+        bioInput('Größenkategorie', 'groessenkat'), bioInput('Körpergröße', 'groesse'), bioInput('Gewicht', 'gewicht'),
+        bioInput('Augenfarbe', 'augen'), bioInput('Haarfarbe', 'haar'), bioInput('Hautfarbe', 'haut')
+      ]));
+    } else if (sub === 'wesen') {
+      P.appendChild(h('h2', { text: 'Persönlichkeit' }));
+      P.appendChild(bioArea('Persönlichkeitsmerkmale', 'trait', 3)); P.appendChild(bioArea('Ideale', 'ideal', 3));
+      P.appendChild(bioArea('Bindungen', 'bond', 3)); P.appendChild(bioArea('Makel', 'flaw', 3));
+    } else if (sub === 'aussehen') {
+      P.appendChild(h('h2', { text: 'Aussehen' }));
+      P.appendChild(h('div', { class: 'portrait-row' }, [h('img', { src: 'img/portrait.jpg', alt: 'Porträt von ' + CHAR.name, class: 'portrait' }), bioArea('Beschreibung', 'aussehen', 9)]));
+    } else if (sub === 'story') {
+      P.appendChild(h('h2', { text: 'Hintergrundgeschichte' }));
+      P.appendChild(bioArea('Geschichte', 'story', 16));
+      var wiseR = ['Fertigkeiten: Arkane Kunde, Geschichte', 'Sprachen: zwei nach Wahl (gewählt: Drakonisch, Elbisch)', 'Ausrüstung: Flasche mit schwarzer Tinte, Schreibfeder, kleines Messer, Brief eines verstorbenen Kollegen (mit einer Frage, die du noch nicht beantworten konntest), Satz gewöhnlicher Kleidung, Beutel mit 10 GM', 'Merkmal Forscher: siehe Merkmale'];
+      P.appendChild(h('h3', { style: 'margin:18px 0 6px', text: 'Hintergrund: Weiser (Forschungsreisender)' }));
+      P.appendChild(h('ul', { class: 'plain' }, wiseR.map(function (t) { return h('li', { text: t }); })));
+      P.appendChild(h('h3', { style: 'margin:14px 0 6px', text: 'Talente' }));
+      P.appendChild(h('ul', { class: 'plain' }, ['Scharfer Verstand (Stufe 4)', 'Eingeweihter der Magie (Herkunft, 2024-Regeln)'].map(function (t) { return h('li', { text: t }); })));
+    } else if (sub === 'allies') {
+      P.appendChild(h('h2', { text: 'Verbündete und Organisationen' }));
+      P.appendChild(h('div', { class: 'portrait-row' }, [h('img', { src: 'img/gruppe.jpg', alt: 'Wappen der Gruppe', class: 'portrait' }), h('div', {}, [bioInput('Gruppe', 'orga'), h('h3', { style: 'margin:14px 0 6px', text: 'Namen' }), allyEditor(B)])]));
+    } else if (sub === 'ubung') {
+      P.appendChild(h('h2', { text: 'Übung und Sprachen' }));
+      var saves = window.WIZ_ABILITIES.filter(function (a) { return CHAR.saveProf[a.id]; }).map(function (a) { return a.name; });
+      var skills = window.WIZ_SKILLS.filter(function (x) { return CHAR.skillProf[x.id]; }).map(function (x) { return x.name; });
+      P.appendChild(h('div', { class: 'bgrid' }, [
+        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Rettungswürfe' }), h('b', { text: saves.join(', ') })]),
+        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Fertigkeiten' }), h('b', { text: skills.join(', ') })]),
+        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Rüstung' }), h('b', { text: B.armor })])
+      ]));
+      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Sprachen' })); P.appendChild(listEditor(B.languages, 'Sprache'));
+      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Werkzeuge und anderes' })); P.appendChild(listEditor(B.tools, 'Werkzeug'));
+      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Waffenübung' })); P.appendChild(listEditor(B.weapons, 'Waffe'));
+    } else if (sub === 'sprung') {
+      var str = CHAR.abilities.STR, sm = mod('STR');
+      var lj = str, hj = Math.max(0, 3 + sm), reach = 1.5 * (parseFloat(String(B.groesse).replace(',', '.')) || 0);
+      P.appendChild(h('h2', { text: 'Sprung' }));
+      P.appendChild(h('div', { class: 'grid vitals' }, [
+        statBtn('Weitsprung mit Anlauf', lj + ' Fuß, ' + feetToM(lj) + ' m'), statBtn('Weitsprung ohne Anlauf', (lj / 2) + ' Fuß, ' + feetToM(lj / 2) + ' m'),
+        statBtn('Hochsprung mit Anlauf', hj + ' Fuß, ' + feetToM(hj) + ' m'), statBtn('Hochsprung ohne Anlauf', (hj / 2) + ' Fuß, ' + feetToM(hj / 2) + ' m')
+      ]));
+      P.appendChild(h('ul', { class: 'plain', style: 'margin-top:14px' }, [
+        h('li', { text: 'Anlauf: mindestens 10 Fuß (3 m) Laufstrecke direkt vor dem Sprung. Ohne Anlauf zählt nur die halbe Weite oder Höhe.' }),
+        h('li', { text: 'Weitsprung = Stärkewert in Fuß (Stärke ' + str + '). Hochsprung = 3 + Stärkemodifikator in Fuß (3 ' + (sm < 0 ? '− ' + Math.abs(sm) : '+ ' + sm) + ' = ' + hj + ').' }),
+        h('li', { text: 'Jeder Fuß, den du springst, kostet 1 Fuß Bewegung. Beim Hochsprung kannst du zusätzlich die Arme strecken: Reichweite = Sprunghöhe + 1,5-fache Körpergröße' + (reach ? ' (bei ' + B.groesse + ' sind das zusätzlich ' + Math.round(reach) + ' cm)' : '') + '.' }),
+        h('li', { text: 'Bei schwierigem Gelände oder Hindernissen verlangt der SL einen Stärkewurf (Athletik).' })
+      ]));
+      P.appendChild(h('div', { class: 'btnrow', style: 'margin-top:12px' }, [h('button', { class: 'btn spark', text: 'Athletik würfeln ' + sg(mod('STR') + (CHAR.skillProf.athletics ? pb() : 0)), onclick: function () { rollCheck('Athletik, Sprung', mod('STR') + (CHAR.skillProf.athletics ? pb() : 0), 'Stärke'); } })]));
+      P.appendChild(h('p', { class: 'muted small', text: 'Regel nach dem Spielerhandbuch 5e. Die Seite im PDF habe ich nicht gefunden, die Werte stammen aus den Grundregeln.' }));
+    }
+    root.appendChild(P);
+  }
+  function allyEditor(B) {
+    var wrap = h('div', { class: 'listed' });
+    B.allies.forEach(function (a, i) {
+      wrap.appendChild(h('div', { class: 'btnrow' }, [
+        h('input', { type: 'text', value: a.name, 'aria-label': 'Name', oninput: function (e) { a.name = e.target.value; save(); } }),
+        h('input', { type: 'text', value: a.note, placeholder: 'Notiz', 'aria-label': 'Notiz', oninput: function (e) { a.note = e.target.value; save(); } }),
+        h('button', { class: 'btn sm danger', 'aria-label': 'Eintrag löschen', text: '×', onclick: function () { B.allies.splice(i, 1); save(); render(); } })
+      ]));
+    });
+    wrap.appendChild(h('button', { class: 'btn sm', text: 'Hinzufügen', onclick: function () { B.allies.push({ name: '', note: '' }); save(); render(); } }));
+    return wrap;
+  }
+
   /* ---------- Tab: Inventar ---------- */
   var LOC = [['body', 'Am Körper'], ['pack', 'Im Rucksack'], ['misc', 'Sonstiges']];
   var COINS = [['PM', 'Platin', 10], ['GM', 'Gold', 1], ['EM', 'Elektrum', 0.5], ['SM', 'Silber', 0.1], ['KM', 'Kupfer', 0.01]];
@@ -815,6 +985,7 @@
         numField('Vorbereitbare Zauber', function () { return CHAR.prepMax === null ? '' : CHAR.prepMax; }, function (v) { CHAR.prepMax = v; }, { placeholder: 'Standard ' + Math.max(1, spellMod() + CHAR.level) })
       ])),
       h('div', { style: 'margin-top:12px' }, [
+        h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: ST.settings.diceAnim !== false, onchange: function (e) { ST.settings.diceAnim = e.target.checked; save(); render(); } }), 'Würfelanimation in der Bildmitte']),
         h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: ST.settings.damageBonusOn, onchange: function (e) { ST.settings.damageBonusOn = e.target.checked; save(); render(); } }), 'Hausregel: Zauberattributsbonus auf Zauberschaden']),
         h('div', { class: 'grid form', style: 'max-width:260px;margin-top:6px' }, [numField('Bonus pro Schadenswurf', function () { return ST.settings.spellDamageBonus; }, function (v) { ST.settings.spellDamageBonus = v || 0; })]),
         h('p', { class: 'muted small', text: 'Dein Bogen und Dice Ex rechnen +4 auf den Zauberschaden (zum Beispiel Kältestrahl 2W8+4). Hier lässt sich das ein- und ausschalten.' })
@@ -834,7 +1005,7 @@
     var y = window.scrollY;
     renderHead();
     var root = h('div'); var main = $('main'); main.innerHTML = '';
-    ({ held: renderHeld, zauber: renderSpells, wuerfel: renderDice, merkmale: renderFeatures, inventar: renderInventory, notizen: renderNotes, daten: renderData })[ui.tab](root);
+    ({ held: renderHeld, charakter: renderCharacter, zauber: renderSpells, wuerfel: renderDice, merkmale: renderFeatures, inventar: renderInventory, notizen: renderNotes, daten: renderData })[ui.tab](root);
     main.appendChild(root);
     window.scrollTo(0, y);
     if (ui.flashLvl) { var fl = ui.flashLvl; setTimeout(function () { if (ui.flashLvl === fl) ui.flashLvl = null; }, 700); }
@@ -846,6 +1017,6 @@
     render(); renderTray(); renderDrawer();
     if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {});
   }
-  window.WizApp = { _state: function () { return { CHAR: CHAR, ST: ST, ui: ui }; } };
+  window.WizApp = { _state: function () { return { CHAR: CHAR, ST: ST, ui: ui }; }, _show: function (t, s, p) { showRoll(t, s, p); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
