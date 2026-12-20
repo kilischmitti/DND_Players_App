@@ -29,7 +29,7 @@ window.WIZ_DEFAULT_CHAR = {
     "gesinnung": "rechtschaffen neutral",
     "glaube": "–",
     "groessenkat": "klein",
-    "groesse": "100 cm",
+    "groesse": "1,00 m",
     "gewicht": "42 kg",
     "augen": "tief türkis",
     "haar": "dunkelblond",
@@ -59,11 +59,11 @@ window.WIZ_DEFAULT_CHAR = {
         "note": ""
       },
       {
-        "name": "Rhaege",
+        "name": "Rhaeger",
         "note": ""
       },
       {
-        "name": "Star",
+        "name": "Stor",
         "note": ""
       },
       {
@@ -401,8 +401,8 @@ window.WIZ_FEATURES = [
     group: 'Volk: Felsgnom',
     items: [
       { name: 'Attributswerte-Erhöhung', text: 'Intelligenz +2, Konstitution +1.' },
-      { name: 'Allgemein', text: 'Alter: 350 bis 500 Jahre. Gesinnung: meistens rechtschaffen gut. Größe: klein (90 bis 120 cm). Geschwindigkeit: 25 Fuß (ca. 7,5 Meter). Sprachen: Gemeinsprache, Gnomisch.' },
-      { name: 'Dunkelsicht', text: '60 Fuß (ca. 18 Meter), nur Grauwerte.' },
+      { name: 'Allgemein', text: 'Alter: 350 bis 500 Jahre. Gesinnung: meistens rechtschaffen gut. Größe: klein (0,90 bis 1,20 Meter). Geschwindigkeit: 7,5 Meter. Sprachen: Gemeinsprache, Gnomisch.' },
+      { name: 'Dunkelsicht', text: '18 Meter, nur Grauwerte.' },
       { name: 'Gnomische Gerissenheit', text: 'Vorteil bei Intelligenz-, Weisheits- und Charisma-Rettungswürfen gegen Magie.' },
       { name: 'Felsgnom-Tüftler', text: 'Du kennst den Zaubertrick Ausbessern und kannst kleine mechanische Geräte herstellen.\n\nTüftler: Du bist geübt im Umgang mit Handwerkszeug (Tüftlerwerkzeug). Wendest du sowohl 1 Stunde Zeit als auch 10 GM an Material auf, kannst du mit diesem Werkzeug ein winziges aufziehbares Gerät konstruieren (RK 5, TP 1). Dieses wird nach 24 Stunden aufhören zu funktionieren (außer du wendest 1 Stunde Arbeitszeit auf, um es funktionstüchtig zu halten). Alternativ kannst du eine Aktion nutzen, um es zu demontieren. Beim Demontieren gewinnst du die Materialien zurück, die zur Herstellung nötig waren. Du kannst bis zu drei aktive Geräte gleichzeitig besitzen. Wähle bei der Herstellung aus folgenden Möglichkeiten:\n\nAufziehspielzeug: Dein aufziehbares Spielzeug kann ein Tier, Monster oder eine Person darstellen, wie etwa einen Frosch, eine Maus, einen Vogel, einen Drachen oder einen Soldaten. Wird es auf den Boden gesetzt, bewegt sich das Spielzeug in jedem deiner Züge 1,50 m in eine zufällige Richtung. Dabei macht es passende Geräusche zu der Kreatur, die es darstellt.\n\nAnzünder: Das Gerät erzeugt eine kleine Flamme, mit der man eine Kerze, eine Fackel oder ein Lagerfeuer entzünden kann. Das Gerät zu verwenden, kostet dich eine Aktion.\n\nSpieluhr: Wird die Spieluhr geöffnet, ertönt ein Lied in moderater Lautstärke. Die Musik endet mit dem Lied oder wenn man das Gerät wieder schließt.' },
       { name: 'Artefaktkunde', text: 'Immer wenn du einen Wurf auf Intelligenz (Geschichte) ablegst, der mit magischen Gegenständen, alchemistischen Gegenständen oder technischen Gerätschaften zu tun hat, darfst du den doppelten Übungsbonus anstatt des einfachen zum Wurf addieren.' }

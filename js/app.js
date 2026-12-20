@@ -46,7 +46,11 @@
         var o = JSON.parse(raw); merge(CHAR, o.char); merge(ST, o.state);
         if (!o.char || !o.char.migV) { CHAR.hitDiceMax = 5; ST.hitDice = Math.min(5, (+ST.hitDice || 0) + 1); }
       }
-      CHAR.migV = 2;
+      if (CHAR.bio) {
+        if (CHAR.bio.groesse === '100 cm') CHAR.bio.groesse = '1,00 m';
+        (CHAR.bio.allies || []).forEach(function (a) { if (a.name === 'Rhaege') a.name = 'Rhaeger'; if (a.name === 'Star') a.name = 'Stor'; });
+      }
+      CHAR.migV = 3;
       if (!ST.inv) ST.inv = clone(window.WIZ_DEFAULT_INV);
     } catch (e) { /* kaputte Daten ignorieren, Standard bleibt */ }
     if (!ST.inv) ST.inv = clone(window.WIZ_DEFAULT_INV);
@@ -701,7 +705,8 @@
     wrap.appendChild(h('button', { class: 'btn sm', text: 'Hinzufügen', onclick: function () { arr.push(''); save(); render(); } }));
     return wrap;
   }
-  function feetToM(ft) { return (Math.round(ft * 0.3 * 10) / 10).toString().replace('.', ','); }
+  function mTxt(m) { return (Math.round(m * 100) / 100).toString().replace('.', ',') + ' m'; }
+  function heightM(txt) { var t = String(txt || '').toLowerCase().replace(',', '.'), n = parseFloat(t); if (isNaN(n)) return 0; return /cm/.test(t) ? n / 100 : n; }
   function renderCharacter(root) {
     var B = CHAR.bio, sub = ui.cSub || 'person';
     root.appendChild(h('div', { class: 'filters subnav', role: 'tablist' }, C_SUBS.map(function (x) {
@@ -751,16 +756,16 @@
       P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Waffenübung' })); P.appendChild(listEditor(B.weapons, 'Waffe'));
     } else if (sub === 'sprung') {
       var str = CHAR.abilities.STR, sm = mod('STR');
-      var lj = str, hj = Math.max(0, 3 + sm), reach = 1.5 * (parseFloat(String(B.groesse).replace(',', '.')) || 0);
+      var lj = str * 0.3, hj = Math.max(0, 3 + sm) * 0.3, hM = heightM(B.groesse);
       P.appendChild(h('h2', { text: 'Sprung' }));
       P.appendChild(h('div', { class: 'grid vitals' }, [
-        statBtn('Weitsprung mit Anlauf', lj + ' Fuß, ' + feetToM(lj) + ' m'), statBtn('Weitsprung ohne Anlauf', (lj / 2) + ' Fuß, ' + feetToM(lj / 2) + ' m'),
-        statBtn('Hochsprung mit Anlauf', hj + ' Fuß, ' + feetToM(hj) + ' m'), statBtn('Hochsprung ohne Anlauf', (hj / 2) + ' Fuß, ' + feetToM(hj / 2) + ' m')
+        statBtn('Weitsprung mit Anlauf', mTxt(lj)), statBtn('Weitsprung ohne Anlauf', mTxt(lj / 2)),
+        statBtn('Hochsprung mit Anlauf', mTxt(hj)), statBtn('Hochsprung ohne Anlauf', mTxt(hj / 2))
       ]));
       P.appendChild(h('ul', { class: 'plain', style: 'margin-top:14px' }, [
-        h('li', { text: 'Anlauf: mindestens 10 Fuß (3 m) Laufstrecke direkt vor dem Sprung. Ohne Anlauf zählt nur die halbe Weite oder Höhe.' }),
-        h('li', { text: 'Weitsprung = Stärkewert in Fuß (Stärke ' + str + '). Hochsprung = 3 + Stärkemodifikator in Fuß (3 ' + (sm < 0 ? '− ' + Math.abs(sm) : '+ ' + sm) + ' = ' + hj + ').' }),
-        h('li', { text: 'Jeder Fuß, den du springst, kostet 1 Fuß Bewegung. Beim Hochsprung kannst du zusätzlich die Arme strecken: Reichweite = Sprunghöhe + 1,5-fache Körpergröße' + (reach ? ' (bei ' + B.groesse + ' sind das zusätzlich ' + Math.round(reach) + ' cm)' : '') + '.' }),
+        h('li', { text: 'Anlauf: mindestens 3 m Laufstrecke direkt vor dem Sprung. Ohne Anlauf zählt nur die halbe Weite oder Höhe.' }),
+        h('li', { text: 'Weitsprung = Stärkewert × 0,3 m (Stärke ' + str + '). Hochsprung = (3 ' + (sm < 0 ? '− ' + Math.abs(sm) : '+ ' + sm) + ') × 0,3 m.' }),
+        h('li', { text: 'Jeder Meter, den du springst, kostet 1 Meter Bewegung. Beim Hochsprung kannst du zusätzlich die Arme strecken: Reichweite = Sprunghöhe + 1,5-fache Körpergröße' + (hM ? ' (bei ' + mTxt(hM) + ' sind das zusätzlich ' + mTxt(hM * 1.5) + ')' : '') + '.' }),
         h('li', { text: 'Bei schwierigem Gelände oder Hindernissen verlangt der SL einen Stärkewurf (Athletik).' })
       ]));
       P.appendChild(h('div', { class: 'btnrow', style: 'margin-top:12px' }, [h('button', { class: 'btn spark', text: 'Athletik würfeln ' + sg(mod('STR') + (CHAR.skillProf.athletics ? pb() : 0)), onclick: function () { rollCheck('Athletik, Sprung', mod('STR') + (CHAR.skillProf.athletics ? pb() : 0), 'Stärke'); } })]));
