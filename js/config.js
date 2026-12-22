@@ -4,7 +4,7 @@ window.WizConfig = function (api) {
   var h = api.h, modal = api.modal, toast = api.toast, PR = window.WizProfiles, D = window.WizDice;
   var SUBS = [['profile', 'Profile'], ['basis', 'Grundwerte'], ['uebung', 'Übungen'], ['magie', 'Magie und Ressourcen'], ['zauber', 'Zauber'], ['waffen', 'Waffen'], ['merkmale', 'Merkmale'], ['regeln', 'Regeln']];
   var STEPS = ['basis', 'uebung', 'magie', 'zauber', 'waffen', 'merkmale', 'regeln'];
-  var sub = 'profile', spellQ = '', lib = { q: '', level: '', klass: '' };
+  var sub = 'profile', spellQ = '', lib = { q: '', level: '', klass: '', ed: '' };
   var ACT = [['aktion', 'Aktion'], ['bonus', 'Bonusaktion'], ['reaktion', 'Reaktion'], ['', 'keine']];
   var RESET = [['lang', 'langer Rast'], ['kurz', 'kurzer Rast'], ['kurz1', 'kurzer Rast 1, langer alle'], ['nie', 'nur von Hand']];
 
@@ -218,7 +218,7 @@ window.WizConfig = function (api) {
   /* Nur Zauber, deren Würfe das Formular vollständig abbilden kann, werden neu aufgebaut. */
   function simpleRolls(sp) {
     var seen = {};
-    return (sp.roll || []).every(function (r) { if (['attack', 'save', 'dmg', 'heal'].indexOf(r.kind) < 0 || seen[r.kind] || r.later) return false; seen[r.kind] = 1; return true; });
+    return (sp.roll || []).every(function (r) { if (['attack', 'save', 'dmg', 'heal'].indexOf(r.kind) < 0 || seen[r.kind] || r.later || r.upStep) return false; seen[r.kind] = 1; return true; });
   }
   function spellModal(sp) {
     var isNew = !sp;
@@ -277,16 +277,17 @@ window.WizConfig = function (api) {
   }
   function library() {
     var have = {}; P().content.spells.forEach(function (s) { have[s.name.toLowerCase()] = true; });
-    var classes = []; window.WIZ_SRD.forEach(function (s) { s.classes.split(', ').forEach(function (k) { if (classes.indexOf(k) < 0) classes.push(k); }); }); classes.sort();
+    function all() { return (lib.ed === '2014' ? [] : window.WIZ_SRD).concat(lib.ed === '2024' ? [] : window.WIZ_SRD14).sort(function (a, b) { return a.level - b.level || a.name.localeCompare(b.name, 'de') || b.source.localeCompare(a.source); }); }
+    var classes = []; window.WIZ_SRD.concat(window.WIZ_SRD14).forEach(function (s) { s.classes.split(', ').forEach(function (k) { if (classes.indexOf(k) < 0) classes.push(k); }); }); classes.sort();
     var list = h('ul', { class: 'rows' }), count = h('p', { class: 'muted small' }), m;
     function draw() {
       list.innerHTML = '';
       var q = lib.q.toLowerCase();
-      var hits = window.WIZ_SRD.filter(function (s) { return (lib.level === '' || s.level === +lib.level) && (!lib.klass || s.classes.split(', ').indexOf(lib.klass) >= 0) && (!q || s.name.toLowerCase().indexOf(q) >= 0); });
+      var hits = all().filter(function (s) { return (lib.level === '' || s.level === +lib.level) && (!lib.klass || s.classes.split(', ').indexOf(lib.klass) >= 0) && (!q || s.name.toLowerCase().indexOf(q) >= 0); });
       count.textContent = hits.length + ' Zauber' + (hits.length > 60 ? ', die ersten 60 werden gezeigt. Grenze die Auswahl ein.' : '');
       hits.slice(0, 60).forEach(function (s) {
         var got = have[s.name.toLowerCase()];
-        list.appendChild(h('li', { class: 'prow' }, [h('b', { text: s.name }), h('span', { class: 'muted small', text: (s.level ? 'Grad ' + s.level : 'Zaubertrick') + ', ' + s.school }),
+        list.appendChild(h('li', { class: 'prow' }, [h('b', { text: s.name }), h('span', { class: 'muted small', text: (s.level ? 'Grad ' + s.level : 'Zaubertrick') + ', ' + s.school + ', ' + (s.id.indexOf('srd14-') === 0 ? '2014' : '2024') }),
           h('button', { class: 'btn sm' + (got ? ' ghost' : ' brass'), disabled: got, text: got ? 'vorhanden' : 'Hinzufügen', onclick: function (e) {
             P().content.spells.push(PR.clone(s)); have[s.name.toLowerCase()] = true; api.save(); e.target.disabled = true; e.target.textContent = 'vorhanden';
           } })]));
@@ -294,11 +295,12 @@ window.WizConfig = function (api) {
     }
     m = modal('Zauberbibliothek', h('div', {}, [
       h('div', { class: 'bgrid' }, [
+        select('Regelstand', lib.ed, [['', '2014 und 2024'], ['2014', '2014'], ['2024', '2024']], function (v) { lib.ed = v; draw(); }),
         field('Suche', h('input', { type: 'text', value: lib.q, oninput: function (e) { lib.q = e.target.value; draw(); } })),
         select('Grad', lib.level, [['', 'alle'], [0, 'Zaubertrick'], [1, 'Grad 1'], [2, 'Grad 2'], [3, 'Grad 3'], [4, 'Grad 4']], function (v) { lib.level = v; draw(); }),
         select('Klasse', lib.klass, [['', 'alle']].concat(classes.map(function (k) { return [k, k]; })), function (v) { lib.klass = v; draw(); })
       ]), count, list,
-      h('p', { class: 'muted small', text: 'Regelstand 2024. Enthält Material aus dem Systemreferenzdokument 5.2.1 von Wizards of the Coast LLC (dndbeyond.com/srd), lizenziert unter CC BY 4.0. Das SRD enthält nicht alle Zauber der Spielerhandbücher.' }),
+      h('p', { class: 'muted small', text: 'Enthält Material aus den Systemreferenzdokumenten 5.1 und 5.2.1 von Wizards of the Coast LLC (dndbeyond.com/srd), lizenziert unter CC BY 4.0. Die SRD enthalten nicht alle Zauber der Spielerhandbücher.' }),
       h('div', { class: 'btnrow' }, [h('button', { class: 'btn', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
     ]), true);
     draw();

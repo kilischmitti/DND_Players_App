@@ -19,3 +19,8 @@ WICHTIG
   (z. B. wizbolt-v2). Dann lädt das iPad die neuen Dateien beim nächsten Öffnen mit Internet.
 - Jeder Spieler legt seinen Charakter unter "Profil" an oder lädt eine Profildatei.
   Wizbolt ist als Beispiel enthalten (js/data.js).
+
+ZAUBERBIBLIOTHEK
+Unter Zauber > "Aus Bibliothek hinzufügen": Zaubertricks bis Grad 4 nach Regelstand 2014 (SRD 5.1) und 2024 (SRD 5.2.1).
+Beide Dokumente stammen von Wizards of the Coast LLC und stehen unter CC BY 4.0 (dndbeyond.com/srd).
+Die SRD enthalten nicht alle Zauber der Spielerhandbücher; fehlende legst du über "Neuer Zauber" selbst an.

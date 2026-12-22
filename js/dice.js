@@ -67,8 +67,9 @@
 
   /* Addiert zwei Würfelformeln gleicher Seitenzahl: ('3d6','1d6',2) -> '5d6' */
   function addDice(base, per, times) {
-    var b = parse(base), u = parse(per);
-    if (!times) return format(b);
+    var b = parse(base);
+    if (!times || !per) return format(b);
+    var u = parse(per);
     var bySides = {};
     b.dice.forEach(function (d) { bySides[d.sides] = (bySides[d.sides] || 0) + d.n; });
     u.dice.forEach(function (d) { bySides[d.sides] = (bySides[d.sides] || 0) + d.n * times; });

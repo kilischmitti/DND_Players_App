@@ -256,7 +256,7 @@
   function spellDice(sp, r, castLvl) {
     var f = r.dice;
     if (r.cantrip) f = D.scaleCantrip(f, CHAR.level);
-    else if (r.up) f = D.addDice(f, r.up, Math.max(0, castLvl - sp.level));
+    else if (r.up) f = D.addDice(f, r.up, Math.floor(Math.max(0, castLvl - sp.level) / (r.upStep || 1)));
     return f;
   }
   function spellRollPills(sp, r, castLvl) {
