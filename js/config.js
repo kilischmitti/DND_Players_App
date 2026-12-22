@@ -595,6 +595,39 @@ window.WizConfig = function (api) {
     ]), true);
     draw();
   }
+  function subclasses() {
+    var groups = P().content.features, m, list = h('ul', { class: 'rows cflist' }), own = String(P().char.klass || '');
+    var classes = [];
+    window.WIZ_SUBCLASSES.forEach(function (t) { if (classes.indexOf(t.klass) < 0) classes.push(t.klass); });
+    var f = { ed: '2024', klass: classes.filter(function (k) { return own.indexOf(k) >= 0; })[0] || '' };
+    function draw() {
+      list.innerHTML = '';
+      window.WIZ_SUBCLASSES.forEach(function (t) {
+        if ((f.klass && t.klass !== f.klass) || (t.ed !== 'beide' && t.ed !== f.ed)) return;
+        var name = 'Unterklasse: ' + t.name;
+        var done = groups.some(function (g) { return g.items.some(function (x) { return x.name === name; }); });
+        list.appendChild(h('li', {}, [h('div', { class: 'prow' }, [
+          h('div', { class: 'libname' }, [h('b', { text: t.name }), h('span', { class: 'muted small', text: t.klass + ', engl. ' + t.en + (t.srd ? ', Merkmale als Vorlage vorhanden' : '') }), h('span', { class: 'small', text: t.text })]),
+          h('button', { class: 'btn sm brass', disabled: done, text: done ? 'gewählt' : 'Wählen', onclick: function (e) {
+            var g = groups.filter(function (y) { return y.group === 'Unterklasse'; })[0];
+            if (!g) groups.push(g = { group: 'Unterklasse', items: [] });
+            g.items.push({ id: PR.newId(), name: name, text: t.text, act: '', options: [] });
+            api.save(); e.target.disabled = true; e.target.textContent = 'gewählt';
+          } })
+        ])]));
+      });
+    }
+    m = modal('Unterklasse wählen', h('div', {}, [
+      h('div', { class: 'bgrid' }, [
+        select('Klasse', f.klass, [['', 'alle']].concat(classes.map(function (k) { return [k, k]; })), function (v) { f.klass = v; draw(); }),
+        select('Regelstand', f.ed, [['2024', '2024'], ['2014', '2014']], function (v) { f.ed = v; draw(); })
+      ]),
+      hint('Kurzbeschreibungen in eigenen Worten. Deutsche Namen können vom Buch abweichen. Die Merkmale aus deinem Buch trägst du in der Gruppe „Unterklasse“ über „Merkmal hinzufügen“ ein.'),
+      list,
+      h('div', { class: 'libfoot' }, [h('span'), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
+    ]), true);
+    draw();
+  }
   function featureForm(it, g, i) {
     var opts = { v: (it.options || []).join(', ') };
     var d = h('details', { class: 'feat' }, [h('summary', { text: it.name || 'Ohne Namen' }), h('div', { class: 'in' }, [
@@ -625,6 +658,7 @@ window.WizConfig = function (api) {
     });
     box.appendChild(h('div', { class: 'btnrow' }, [
       h('button', { class: 'btn brass', text: 'Klassenmerkmal aus Vorlage', onclick: templates }),
+      h('button', { class: 'btn brass', text: 'Unterklasse wählen', onclick: subclasses }),
       h('button', { class: 'btn brass', text: 'Talent aus Liste', onclick: featModal }),
       h('button', { class: 'btn', text: 'Leere Gruppe hinzufügen', onclick: function () { groups.push({ group: 'Neue Gruppe', items: [] }); done(); } })
     ]));
