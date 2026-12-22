@@ -628,6 +628,45 @@ window.WizConfig = function (api) {
     ]), true);
     draw();
   }
+  /* Eigenen Text an Überschriften in einzelne Merkmale zerlegen */
+  function splitFeatures(src) {
+    var lines = String(src).replace(/\r/g, '').split('\n').map(function (l) { return l.trim(); });
+    var out = [], cur = null, prev = '', gap = true;
+    lines.forEach(function (l, i) {
+      if (!l) { gap = true; return; }
+      var next = lines.slice(i + 1).filter(Boolean)[0] || '';
+      var head = l.length <= 48 && /^[0-9A-ZÄÖÜ]/.test(l) && !/[.,:;!?\-]$/.test(l) && next.length > l.length && (!prev || /[.!?:]$/.test(prev));
+      if (head) { out.push(cur = { name: l, text: '' }); }
+      else if (cur) {
+        if (!cur.text) cur.text = l;
+        else if (/-$/.test(cur.text) && /^[a-zäöüß]/.test(l)) cur.text = cur.text.slice(0, -1) + l;
+        else cur.text += (gap || (/[.!?:]$/.test(prev) && prev.length < 40) ? '\n' : ' ') + l;
+      }
+      prev = l; gap = false;
+    });
+    return out.filter(function (x) { return x.text; });
+  }
+  function pasteFeatures() {
+    var groups = P().content.features, m, found = [], gname = 'Unterklasse';
+    var info = h('p', { class: 'muted small' }), add = h('button', { class: 'btn brass', text: 'Hinzufügen', disabled: true, onclick: function () {
+      var g = groups.filter(function (y) { return y.group === gname; })[0];
+      if (!g) groups.push(g = { group: gname, items: [] });
+      found.forEach(function (x) {
+        g.items.push({ id: PR.newId(), name: x.name, text: x.text, act: /als (eine )?Bonusaktion/i.test(x.text) ? 'bonus' : /als (eine )?Reaktion/i.test(x.text) ? 'reaktion' : /als (eine )?Aktion/i.test(x.text) ? 'aktion' : '', options: [] });
+      });
+      m.close(); done();
+    } });
+    m = modal('Merkmale aus Text einfügen', h('div', {}, [
+      hint('Füge Text aus deinem eigenen Buch ein, jede Überschrift in einer eigenen Zeile. Er bleibt nur auf diesem Gerät.'),
+      field('Gruppe', h('input', { type: 'text', value: gname, 'aria-label': 'Gruppe', oninput: function (e) { gname = e.target.value.trim() || 'Unterklasse'; } })),
+      field('Text', h('textarea', { rows: 9, 'aria-label': 'Text', oninput: function (e) {
+        found = splitFeatures(e.target.value); add.disabled = !found.length;
+        info.textContent = found.length ? found.length + ' Merkmale erkannt: ' + found.map(function (x) { return x.name; }).join(', ') : 'Noch keine Überschrift erkannt.';
+      } })),
+      info,
+      h('div', { class: 'libfoot' }, [h('button', { class: 'btn', text: 'Abbrechen', onclick: function () { m.close(); } }), add])
+    ]), true);
+  }
   function featureForm(it, g, i) {
     var opts = { v: (it.options || []).join(', ') };
     var d = h('details', { class: 'feat' }, [h('summary', { text: it.name || 'Ohne Namen' }), h('div', { class: 'in' }, [
@@ -659,6 +698,7 @@ window.WizConfig = function (api) {
     box.appendChild(h('div', { class: 'btnrow' }, [
       h('button', { class: 'btn brass', text: 'Klassenmerkmal aus Vorlage', onclick: templates }),
       h('button', { class: 'btn brass', text: 'Unterklasse wählen', onclick: subclasses }),
+      h('button', { class: 'btn brass', text: 'Merkmale aus Text einfügen', onclick: pasteFeatures }),
       h('button', { class: 'btn brass', text: 'Talent aus Liste', onclick: featModal }),
       h('button', { class: 'btn', text: 'Leere Gruppe hinzufügen', onclick: function () { groups.push({ group: 'Neue Gruppe', items: [] }); done(); } })
     ]));
