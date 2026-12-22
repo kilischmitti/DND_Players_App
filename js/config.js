@@ -667,6 +667,45 @@ window.WizConfig = function (api) {
       h('div', { class: 'libfoot' }, [h('button', { class: 'btn', text: 'Abbrechen', onclick: function () { m.close(); } }), add])
     ]), true);
   }
+  /* [Hintergrund, Merkmal, Original, Text]; Tempeldiener aus SRD 5.1 (CC BY 4.0), alle anderen eigene Kurzfassungen */
+  var BGF = [
+    ['Tempeldiener', 'Zufluchtsort der Gläubigen', 'Shelter of the Faithful', 'Als Tempeldiener kannst du die Zeremonien deiner Gottheit ausführen und wirst von denen respektiert, die deinen Glauben teilen. Deine Abenteurergefährten und du könnt an jedem Tempel, Schrein und jeder anderen Stätte deiner Gottheit kostenlose Heilung und Fürsorge erhalten, wobei ihr die Komponenten für Zauber selbst bereitstellen müsst. Wer deine Religion teilt, wird dir und nur dir einen bescheidenen Lebensstil ermöglichen.\nDu könntest außerdem mit einem bestimmten Tempel deiner Gottheit oder einem Pantheon verbunden sein und dort auch deinen Wohnsitz haben. Vielleicht ist das der Tempel, in dem du einst gedient hast, sofern du ein gutes Verhältnis zu ihm pflegst, oder ein Tempel, in dem du eine neue Heimat gefunden hast. In der Nähe deines Tempels kannst du die Priester zur Hilfe rufen, sofern sie dadurch nicht in Gefahr geraten und du dem Tempel weiterhin im Guten verbunden bist.', true],
+    ['Adliger', 'Privilegierte Stellung', 'Position of Privilege', 'Dein Rang öffnet dir Türen, auch in höheren Kreisen.'],
+    ['Einsiedler', 'Entdeckung', 'Discovery', 'In der Abgeschiedenheit hast du ein bedeutendes Geheimnis erfahren.'],
+    ['Fremdländer', 'Wanderer', 'Wanderer', 'Du findest dich in der Wildnis zurecht und kannst Nahrung und Wasser auftreiben.'],
+    ['Gassenkind', 'Geheimnisse der Stadt', 'City Secrets', 'Du kennst Schleichwege und kommst in Städten schneller voran.'],
+    ['Krimineller', 'Kontakt zur Unterwelt', 'Criminal Contact', 'Ein verlässlicher Mittelsmann verbindet dich mit dem kriminellen Netz.'],
+    ['Scharlatan', 'Falsche Identität', 'False Identity', 'Du hast eine zweite Identität mit passenden Papieren und kannst Schriftstücke fälschen.'],
+    ['Seemann', 'Schiffspassage', 'Ship’s Passage', 'Du kannst für dich und deine Gefährten eine freie Überfahrt bekommen und hilfst dafür an Bord.'],
+    ['Soldat', 'Militärischer Rang', 'Military Rank', 'Soldaten deiner früheren Truppe erkennen deinen Rang an.'],
+    ['Unterhaltungskünstler', 'Auf vielfachen Wunsch', 'By Popular Demand', 'Für Auftritte bekommst du Unterkunft und Verpflegung, und man erkennt dich wieder.'],
+    ['Volksheld', 'Ländliche Gastfreundschaft', 'Rustic Hospitality', 'Einfache Leute gewähren dir Unterschlupf und Rast.'],
+    ['Weiser', 'Forscher', 'Researcher', 'Weißt du etwas nicht, weißt du oft, wo oder bei wem man es erfahren kann.'],
+    ['Zunfthandwerker', 'Zunftmitgliedschaft', 'Guild Membership', 'Deine Zunft unterstützt dich mit Unterkunft, Beziehungen und Fürsprache.']
+  ];
+  function backgrounds() {
+    var groups = P().content.features, m, list = h('ul', { class: 'rows cflist' });
+    BGF.forEach(function (b) {
+      var name = b[1] + ' (Hintergrund: ' + b[0] + ')';
+      var done = groups.some(function (g) { return g.items.some(function (x) { return x.name.indexOf('Hintergrund: ' + b[0] + ')') >= 0; }); });
+      var long = b[3].length > 150;
+      var body = long ? h('div', { class: 'preview', text: b[3] }) : null; if (body) body.hidden = true;
+      list.appendChild(h('li', {}, [h('div', { class: 'prow' }, [
+        h(long ? 'button' : 'div', { class: long ? 'libname rowbtn' : 'libname', onclick: long ? function () { body.hidden = !body.hidden; } : null }, [h('b', { text: b[0] + ': ' + b[1] }), h('span', { class: 'muted small', text: 'engl. ' + b[2] + (b[4] ? ', voller Text, antippen' : '') }), long ? null : h('span', { class: 'small', text: b[3] })].filter(Boolean)),
+        h('button', { class: 'btn sm brass', disabled: done, text: done ? 'vorhanden' : 'Hinzufügen', onclick: function (e) {
+          var g = groups.filter(function (y) { return y.group === 'Hintergrund und Talente'; })[0];
+          if (!g) groups.push(g = { group: 'Hintergrund und Talente', items: [] });
+          g.items.push({ id: PR.newId(), name: name, text: b[3], act: '', options: [] });
+          api.save(); e.target.disabled = true; e.target.textContent = 'vorhanden';
+        } })
+      ]), body].filter(Boolean)));
+    });
+    m = modal('Hintergrund-Merkmale (2014)', h('div', {}, [
+      hint('Außer beim Tempeldiener sind es Kurzfassungen in eigenen Worten, die genauen Regeln stehen in deinem Buch. In den Regeln von 2024 geben Hintergründe stattdessen ein Talent.'),
+      list,
+      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Tempeldiener: SRD 5.1 von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
+    ]), true);
+  }
   function featureForm(it, g, i) {
     var opts = { v: (it.options || []).join(', ') };
     var d = h('details', { class: 'feat' }, [h('summary', { text: it.name || 'Ohne Namen' }), h('div', { class: 'in' }, [
@@ -699,6 +738,7 @@ window.WizConfig = function (api) {
       h('button', { class: 'btn brass', text: 'Klassenmerkmal aus Vorlage', onclick: templates }),
       h('button', { class: 'btn brass', text: 'Unterklasse wählen', onclick: subclasses }),
       h('button', { class: 'btn brass', text: 'Merkmale aus Text einfügen', onclick: pasteFeatures }),
+      h('button', { class: 'btn brass', text: 'Hintergrund-Merkmal', onclick: backgrounds }),
       h('button', { class: 'btn brass', text: 'Talent aus Liste', onclick: featModal }),
       h('button', { class: 'btn', text: 'Leere Gruppe hinzufügen', onclick: function () { groups.push({ group: 'Neue Gruppe', items: [] }); done(); } })
     ]));
