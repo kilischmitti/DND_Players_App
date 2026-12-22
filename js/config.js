@@ -205,25 +205,56 @@ window.WizConfig = function (api) {
   }
 
   /* ---------- Zauber ---------- */
-  function rollsToForm(sp) {
-    var f = { attack: false, save: '', half: false, dmg: '', type: '', up: '', bonus: true, heal: '', healUp: '' };
-    (sp.roll || []).forEach(function (r) {
-      if (r.kind === 'attack') f.attack = true;
-      if (r.kind === 'save') { f.save = r.abil; f.half = !!r.half; }
-      if (r.kind === 'dmg') { f.dmg = r.dice; f.type = r.type; f.up = r.up || ''; f.bonus = !!r.bonus; f.mod = !!r.mod; }
-      if (r.kind === 'heal') { f.heal = r.dice; f.healUp = r.up || ''; }
-    });
-    return f;
+  /* Bekannte Zauber aus beiden Bibliotheken, 2024 zuerst */
+  function known(name) {
+    var n = String(name || '').trim().toLowerCase();
+    return window.WIZ_SRD.concat(window.WIZ_SRD14).filter(function (s) { return s.name.toLowerCase() === n; });
   }
-  /* Nur Zauber, deren Würfe das Formular vollständig abbilden kann, werden neu aufgebaut. */
-  function simpleRolls(sp) {
-    var seen = {};
-    return (sp.roll || []).every(function (r) { if (['attack', 'save', 'dmg', 'heal'].indexOf(r.kind) < 0 || seen[r.kind] || r.later || r.upStep) return false; seen[r.kind] = 1; return true; });
+  function edition(s) { return s.id.indexOf('srd14-') === 0 ? '2014' : '2024'; }
+  function fillFrom(d, k) {
+    ['name', 'level', 'school', 'time', 'range', 'duration', 'comp', 'classes', 'conc', 'ritual', 'text', 'higher', 'source'].forEach(function (key) { d[key] = k[key]; });
+    d.roll = PR.clone(k.roll); d.effect = k.effect || '';
+  }
+  /* Alle Würfe eines Zaubers, einzeln einstellbar */
+  function rollEditor(d) {
+    var box = h('div', {}), set = P().state.settings;
+    var house = 'Hausregel: Modifikator ' + (set.damageBonusOn ? '+' + (+set.spellDamageBonus || 0) + ' ' : '') + 'zum Schaden addieren' + (set.damageBonusOn ? '' : ' (Bonus unter „Regeln“ einschalten)');
+    var KIND = { dmg: 'Schaden', heal: 'Heilung', sum: 'Summenwurf', darts: 'Geschosse' };
+    function find(kind) { return d.roll.filter(function (r) { return r.kind === kind; })[0]; }
+    function c(label, checked, fn) { return h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: checked, onchange: function (e) { fn(e.target.checked); } }), label]); }
+    function draw() {
+      box.innerHTML = '';
+      var save = find('save');
+      box.appendChild(h('h3', { style: 'margin:14px 0 0', text: 'Würfe' }));
+      box.appendChild(c('Zauberangriff', !!find('attack'), function (on) { if (on) d.roll.unshift({ kind: 'attack' }); else d.roll = d.roll.filter(function (r) { return r.kind !== 'attack'; }); }));
+      box.appendChild(select('Rettungswurf der Ziele', save ? save.abil : '', abilOptions('keiner'), function (v) {
+        var cur = find('save');
+        if (!v) d.roll = d.roll.filter(function (r) { return r.kind !== 'save'; });
+        else if (cur) cur.abil = v; else d.roll.push({ kind: 'save', abil: v, half: false });
+        draw();
+      }));
+      if (save) box.appendChild(c('Bei bestandenem Rettungswurf halber Schaden', !!save.half, function (on) { save.half = on; }));
+      d.roll.filter(function (r) { return KIND[r.kind]; }).forEach(function (r, i) {
+        var title = r.label && r.label !== KIND[r.kind] ? r.label : KIND[r.kind], nr = title + (i ? ' ' + (i + 1) : '');
+        var kids = [diceBuilder(nr, r, r.kind === 'darts' ? 'per' : 'dice')];
+        if (r.kind === 'dmg' || r.kind === 'darts') kids.push(typeSelect('Schadensart' + (i ? ' ' + (i + 1) : ''), r, 'type'));
+        if (r.kind !== 'darts' && +d.level > 0) kids.push(diceBuilder(nr + ' je höherem Grad', r, 'up'));
+        if (r.kind === 'dmg' && +d.level > 0) kids.push(select('Steigerung alle', r.upStep || 1, [[1, 'Grad'], [2, 'zwei Grade']], function (v) { r.upStep = +v > 1 ? +v : undefined; }));
+        if (r.kind === 'dmg' || r.kind === 'darts') kids.push(c(house, !!r.bonus, function (on) { r.bonus = on; }));
+        if (r.kind === 'dmg' || r.kind === 'heal') kids.push(c('Zauberwirken-Modifikator addieren', r.kind === 'heal' ? r.mod !== false : !!r.mod, function (on) { r.mod = on; }));
+        kids.push(h('button', { type: 'button', class: 'btn sm danger', text: 'Wurf entfernen', onclick: function () { d.roll.splice(d.roll.indexOf(r), 1); draw(); } }));
+        box.appendChild(h('div', { class: 'editcard' }, kids));
+      });
+      box.appendChild(h('div', { class: 'btnrow' }, [['dmg', '+ Schaden'], ['heal', '+ Heilung']].map(function (k) {
+        return h('button', { type: 'button', class: 'btn sm', text: k[1], onclick: function () { d.roll.push({ kind: k[0], label: KIND[k[0]], dice: '', type: '', bonus: k[0] === 'dmg' }); draw(); } });
+      })));
+      box.appendChild(hint('Zaubertricks mit Schaden wachsen automatisch auf Stufe 5, 11 und 17.'));
+    }
+    draw(); return box;
   }
   function spellModal(sp) {
     var isNew = !sp;
     var d = sp ? PR.clone(sp) : { id: PR.newId(), name: '', level: 0, school: '', time: '1 Aktion', range: '', duration: 'Unmittelbar', comp: 'V, G', classes: '', conc: false, ritual: false, text: '', higher: '', house: '', source: '', verbal: '', gestisch: '', effect: '', roll: [] };
-    var editable = simpleRolls(d), f = rollsToForm(d);
     function t(label, obj, key, ph) { return field(label, h('input', { type: 'text', value: obj[key] || '', placeholder: ph || '', oninput: function (e) { obj[key] = e.target.value; } })); }
     function a(label, key, rows) { return field(label, h('textarea', { rows: String(rows), value: d[key] || '', oninput: function (e) { d[key] = e.target.value; } })); }
     function c(label, obj, key) { return h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: !!obj[key], onchange: function (e) { obj[key] = e.target.checked; } }), label]); }
@@ -235,35 +266,41 @@ window.WizConfig = function (api) {
       return h('div', { class: 'bf' }, [h('span', { class: 'muted small', text: 'Zeitaufwand' }), h('select', { 'aria-label': 'Zeitaufwand', onchange: function (e) { var v = e.target.value; input.hidden = v !== '*'; d.time = v === '*' ? input.value : v; } },
         std.concat(['*']).map(function (o) { return h('option', { value: o, selected: o === (custom ? '*' : cur), text: o === '*' ? 'Eigener …' : o }); })), input]);
     }
-    var rollBox = editable ? h('div', {}, [
-      h('h3', { style: 'margin:14px 0 0', text: 'Würfe' }),
-      c('Zauberangriff', f, 'attack'),
-      h('div', { class: 'bgrid' }, [select('Rettungswurf der Ziele', f.save, abilOptions('keiner'), function (v) { f.save = v; }), typeSelect('Schadensart', f, 'type')]),
-      diceBuilder('Schaden', f, 'dmg'), diceBuilder('Schaden je höherem Grad', f, 'up'), diceBuilder('Heilung', f, 'heal'), diceBuilder('Heilung je höherem Grad', f, 'healUp'),
-      c('Attributsmodifikator zum Schaden addieren', f, 'mod'),
-      c('Bei bestandenem Rettungswurf halber Schaden', f, 'half'),
-      c('Zauberschaden-Hausregel gilt für diesen Zauber', f, 'bonus'),
-      hint('Zaubertricks mit Schaden wachsen automatisch auf Stufe 5, 11 und 17.')
-    ]) : hint('Dieser Zauber hat besondere Würfe (z. B. Folgeschaden oder mehrere Geschosse). Sie bleiben unverändert.');
+    d.roll = d.roll || [];
+    if (isNew) d.roll = [{ kind: 'dmg', label: 'Schaden', dice: '', type: '', bonus: true }];
+    if (!isNew && !d.roll.length) {
+      var hit = known(d.name), pref = /2014|5\.1(?!\d)/.test(d.source || '') ? '2014' : '2024';
+      var best = hit.filter(function (k) { return edition(k) === pref; })[0] || hit[0];
+      if (best) d.roll = PR.clone(best.roll);
+    }
+    var form = h('div', {});
+    function draw() {
+      form.innerHTML = '';
+      var hit = known(d.name);
+      var name = h('input', { type: 'text', value: d.name || '', list: 'spellnames', autocomplete: 'off', oninput: function (e) { d.name = e.target.value; }, onchange: function () {
+        var k = known(d.name); if (isNew && k.length) fillFrom(d, k[0]); else if (!k.length && !hit.length) return; draw();
+      } });
+      var names = {}; window.WIZ_SRD.concat(window.WIZ_SRD14).forEach(function (k) { names[k.name] = true; });
+      [
+        h('datalist', { id: 'spellnames' }, Object.keys(names).sort().map(function (n) { return h('option', { value: n }); })),
+        h('div', { class: 'bgrid' }, [field('Name', name), select('Grad', d.level, lvls, function (v) { d.level = +v; draw(); }), t('Schule', d, 'school'), timeSelect(), t('Reichweite', d, 'range', 'z. B. 18 m'), t('Wirkungsdauer', d, 'duration'), t('Komponenten', d, 'comp'), t('Klassen', d, 'classes'), t('Herkunft', d, 'source')]),
+        hit.length ? h('div', { class: 'btnrow' }, [h('span', { class: 'muted small', text: 'Bekannter Zauber, Werte übernehmen:' })].concat(hit.map(function (k) {
+          return h('button', { type: 'button', class: 'btn sm', text: 'Regelstand ' + edition(k), onclick: function () { fillFrom(d, k); draw(); toast('Werte nach ' + edition(k) + ' eingetragen.'); } });
+        }))) : null,
+        c('Konzentration', d, 'conc'), c('Ritual', d, 'ritual'),
+        a('Beschreibung', 'text', 6), a('Auf höheren Graden', 'higher', 2),
+        h('div', { class: 'bgrid' }, [t('Wirkwort', d, 'verbal'), t('Geste', d, 'gestisch'), t('Hausregel oder Hinweis', d, 'house')]),
+        rollEditor(d)
+      ].forEach(function (el) { if (el) form.appendChild(el); });
+    }
+    draw();
     var m = modal(isNew ? 'Neuer Zauber' : 'Zauber bearbeiten', h('div', {}, [
-      h('div', { class: 'bgrid' }, [t('Name', d, 'name'), select('Grad', d.level, lvls, function (v) { d.level = +v; }), t('Schule', d, 'school'), timeSelect(), t('Reichweite', d, 'range', 'z. B. 18 m'), t('Wirkungsdauer', d, 'duration'), t('Komponenten', d, 'comp'), t('Klassen', d, 'classes'), t('Herkunft', d, 'source')]),
-      c('Konzentration', d, 'conc'), c('Ritual', d, 'ritual'),
-      a('Beschreibung', 'text', 6), a('Auf höheren Graden', 'higher', 2),
-      h('div', { class: 'bgrid' }, [t('Wirkwort', d, 'verbal'), t('Geste', d, 'gestisch'), t('Hausregel oder Hinweis', d, 'house')]),
-      rollBox,
+      form,
       h('div', { class: 'btnrow', style: 'margin-top:14px' }, [
         h('button', { class: 'btn brass', text: 'Zauber speichern', onclick: function () {
           d.name = d.name.trim(); if (!d.name) { toast('Gib dem Zauber einen Namen.'); return; }
-          if (editable) {
-            var bad = [f.dmg, f.up, f.heal, f.healUp].filter(function (x) { if (!String(x).trim()) return false; try { D.parse(x); return false; } catch (e) { return true; } });
-            if (bad.length) { toast('Würfel nicht lesbar: ' + bad[0] + '. Beispiel: 2d6'); return; }
-            var r = [];
-            if (f.attack) r.push({ kind: 'attack' });
-            if (f.save) r.push({ kind: 'save', abil: f.save, half: f.half });
-            if (f.dmg.trim()) r.push({ kind: 'dmg', label: 'Schaden', dice: f.dmg.trim(), type: f.type.trim(), cantrip: d.level === 0, up: d.level > 0 && f.up.trim() ? f.up.trim() : undefined, bonus: f.bonus, mod: f.mod || undefined });
-            if (f.heal.trim()) r.push({ kind: 'heal', label: 'Heilung', dice: f.heal.trim(), up: f.healUp.trim() || undefined });
-            d.roll = r;
-          }
+          d.roll = d.roll.filter(function (r) { return r.kind === 'darts' ? r.per : (r.kind === 'dmg' || r.kind === 'heal' || r.kind === 'sum') ? r.dice : true; });
+          d.roll.forEach(function (r) { if (r.kind === 'dmg') { r.cantrip = d.level === 0 || undefined; if (d.level === 0) delete r.up; } });
           var list = P().content.spells;
           if (isNew) list.push(d); else list[list.indexOf(sp)] = d;
           m.close(); done();

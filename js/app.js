@@ -267,7 +267,7 @@
       var f = spellDice(sp, r, castLvl), b = (r.bonus ? dmgBonus() : 0) + (r.mod ? spellMod() : 0);
       out.push(dicePill(r.label + ', ' + r.type, f, b, crit)); ui.crit = false;
     } else if (r.kind === 'heal') {
-      out.push(dicePill(r.label, D.addDice(r.dice, r.up, Math.max(0, castLvl - sp.level)), spellMod(), false));
+      out.push(dicePill(r.label, D.addDice(r.dice, r.up, Math.max(0, castLvl - sp.level)), r.mod === false ? 0 : spellMod(), false));
     } else if (r.kind === 'sum') {
       out.push(dicePill(r.label, D.addDice(r.dice, r.up, Math.max(0, castLvl - sp.level)), 0, false));
     } else if (r.kind === 'darts') {
@@ -660,7 +660,7 @@
   function rollLabel(sp, r, castLvl) {
     if (r.kind === 'attack') return 'Zauberangriff ' + sg(spellAtk());
     if (r.kind === 'dmg') { var f = spellDice(sp, r, castLvl), b = r.bonus ? dmgBonus() : 0; if (r.mod) b += spellMod(); return r.label + ': ' + f.replace(/d/g, 'W') + (b ? sg(b) : '') + ' ' + r.type; }
-    if (r.kind === 'heal') return r.label + ': ' + D.addDice(r.dice, r.up, Math.max(0, castLvl - sp.level)).replace(/d/g, 'W') + '+' + spellMod();
+    if (r.kind === 'heal') return r.label + ': ' + D.addDice(r.dice, r.up, Math.max(0, castLvl - sp.level)).replace(/d/g, 'W') + (r.mod === false ? '' : '+' + spellMod());
     if (r.kind === 'sum') return r.label + ': ' + D.addDice(r.dice, r.up, Math.max(0, castLvl - sp.level)).replace(/d/g, 'W');
     if (r.kind === 'darts') return 'Pfeile: ' + (3 + Math.max(0, castLvl - 1)) + ' × ' + r.per.replace(/d/g, 'W') + (r.bonus && dmgBonus() ? '+' + dmgBonus() : '');
     return '';
