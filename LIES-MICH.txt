@@ -1,4 +1,4 @@
-Wizbolt, Begleiter für Electrognomus (Version 1)
+Wizbolt, DND-Spielerbegleiter (Version 2)
 
 Inhalt: index.html, style.css, manifest.json, sw.js, Ordner js und icons.
 Alle Dateien müssen zusammen im selben Ordner liegen.
@@ -13,8 +13,9 @@ AUF DEM IPAD NUTZEN (Weg über GitHub Pages, kostenlos)
 5. Teilen-Symbol > "Zum Home-Bildschirm". Danach startet Wizbolt wie eine App und läuft offline.
 
 WICHTIG
-- Deine Daten (TP, Zauberplätze, Notizen) liegen nur im Browserspeicher des iPads.
-  Unter "Daten" regelmäßig "Sicherung speichern" drücken.
+- Deine Charaktere liegen nur im Browserspeicher des Geräts.
+  Unter "Profil" regelmäßig "Profil als Datei speichern" drücken. Ältere Sicherungen lassen sich dort laden.
 - Neue Version einspielen: Dateien im Repository ersetzen und in sw.js die Nummer bei CACHE erhöhen
   (z. B. wizbolt-v2). Dann lädt das iPad die neuen Dateien beim nächsten Öffnen mit Internet.
-- Hausregeln und Texte stehen in js/data.js. Der Schadensbonus lässt sich unter Daten ein- und ausschalten.
+- Jeder Spieler legt seinen Charakter unter "Profil" an oder lädt eine Profildatei.
+  Wizbolt ist als Beispiel enthalten (js/data.js).

@@ -376,3 +376,20 @@ details.feat .in .house { margin-top: 10px; border-left: 3px solid var(--brass);
 .dz.d2 .n { color: #fff1c9; font-size: 44px; padding-top: 0; }
 .dz.d2.landed { animation: coinFlip .9s cubic-bezier(.3,.7,.35,1) both, dieLand .35s ease-out .9s both; }
 @keyframes coinFlip { 0% { transform: translateY(-340px) rotateX(0) scale(.6); opacity: 0 } 12% { opacity: 1 } 55% { transform: translateY(0) rotateX(1260deg) scale(1.1) } 70% { transform: translateY(-70px) rotateX(1500deg) scale(1.05) } 86% { transform: translateY(0) rotateX(1680deg) scale(1.02) } 100% { transform: translateY(0) rotateX(1800deg) scale(1) } }
+
+/* Konfiguration */
+.modal { max-height: 90vh; overflow-y: auto; }
+.panel + .panel { margin-top: 14px; }
+.bf select { font: inherit; font-size: 17px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--slate); color: var(--text); padding: 6px 10px; width: 100%; }
+.modal input[type=text], .modal textarea { max-width: 100%; }
+.slotsgrid { grid-template-columns: repeat(5, 1fr); }
+.editcard, .resrow { width: 100%; align-items: end; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.listed > .feat { width: 100%; }
+.grpname { flex: 1; font-size: 19px; }
+.prow { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.prow b { flex: 1; }
+.imgpick { display: flex; flex-direction: column; gap: 8px; }
+.imgpick img, .imgpick .imgempty { width: 160px; height: 160px; object-fit: cover; border-radius: 12px; border: 2px solid var(--brass); }
+.imgempty { display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; min-height: 120px; }
+@media (max-width: 700px) { .slotsgrid { grid-template-columns: repeat(3, 1fr); } }
+.modal label.sw, .panel label.sw { display: flex; align-items: center; gap: 10px; min-height: 40px; }

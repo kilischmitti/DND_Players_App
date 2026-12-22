@@ -1,4 +1,4 @@
-/* Daten für Electrognomus Wizbolt.
+/* Beispielprofil Electrognomus Wizbolt und gemeinsame Regeldaten.
    Quellen: Charakterbogen (Goodnotes-PDF), Dice Ex Screenshots, deine Zaubertexte.
    Hausregeln stehen in `house`-Feldern und sind getrennt vom Regeltext. */
 

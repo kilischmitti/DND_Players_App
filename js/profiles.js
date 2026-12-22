@@ -1,0 +1,169 @@
+/* Profilverwaltung: mehrere Charaktere, jeder mit eigenen Daten, Inhalten und Spielstand. */
+(function () {
+  'use strict';
+  var INDEX = 'dnd-index', PRE = 'dnd-p-', OLD = 'wizbolt-v1';
+  var LV = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+  function merge(base, over) {
+    if (!isObj(over)) return base;
+    Object.keys(over).forEach(function (k) {
+      if (k === '__proto__' || k === 'constructor') return;
+      var v = over[k];
+      if (isObj(v) && isObj(base[k])) merge(base[k], v); else if (v !== undefined) base[k] = v;
+    });
+    return base;
+  }
+  function newId() { return 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+  function zeroSlots() { var o = {}; LV.forEach(function (l) { o[l] = 0; }); return o; }
+
+  function blankChar() {
+    return {
+      name: 'Neuer Charakter', player: '', race: '', klass: '', background: '', level: 1, xp: 0,
+      abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+      saveProf: {}, skillProf: {},
+      hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1,
+      spellAbility: '', slotsMax: zeroSlots(), prepMax: null, heavyLoad: null,
+      load: { mode: 'manuell', belastet: null, traglast: null, max: null },
+      traits: { arcaneRecovery: false, gnomeCunning: false, artificerLore: false, mageArmor: false, magicInitiate: false, pactSlots: false, allHitDice: false },
+      resources: [],
+      bio: {
+        alter: '', geschlecht: '', gesinnung: '', glaube: '', groessenkat: '', groesse: '', gewicht: '', augen: '', haar: '', haut: '',
+        trait: '', ideal: '', bond: '', flaw: '', aussehen: '', story: '', backgroundText: '', talents: '', portrait: '', groupImage: '',
+        orga: '', allies: [], languages: [], tools: [], weapons: [], armor: ''
+      }
+    };
+  }
+  function blankState() {
+    return {
+      hp: 8, temp: 0, hitDice: 1, slotsUsed: zeroSlots(), resUsed: {}, death: { s: 0, f: 0 }, lastBackup: null,
+      inspiration: false, mageArmor: false, recoveryUsed: false, concentration: null, initiative: null,
+      miUsed: false, mi: { klass: '', cantrips: ['', ''], spell: '' }, prepared: {}, notes: [],
+      inv: { coins: { PM: 0, GM: 0, EM: 0, SM: 0, KM: 0 }, items: [] },
+      settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true }
+    };
+  }
+
+  /* Eingelesene Daten auf eine sichere Form bringen, damit eine fehlerhafte Datei die App nicht blockiert. */
+  function goodDice(f) { try { window.WizDice.parse(String(f)); return true; } catch (e) { return false; } }
+  function objects(a) { return Array.isArray(a) ? a.filter(isObj) : []; }
+  function str(v) { return v === null || v === undefined ? '' : String(v); }
+  function normSpell(s) {
+    var o = {
+      id: str(s.id) || newId(), name: str(s.name) || 'Ohne Namen', level: Math.max(0, Math.min(9, Math.floor(+s.level || 0))),
+      school: str(s.school), time: str(s.time), range: str(s.range), duration: str(s.duration), comp: str(s.comp), classes: str(s.classes),
+      conc: !!s.conc, ritual: !!s.ritual, text: str(s.text), higher: str(s.higher), house: str(s.house), source: str(s.source),
+      verbal: str(s.verbal), gestisch: str(s.gestisch), effect: str(s.effect)
+    };
+    o.roll = objects(s.roll).filter(function (r) {
+      if (r.kind === 'attack' || r.kind === 'save') return true;
+      if (r.kind === 'darts') return goodDice(r.per);
+      return (r.kind === 'dmg' || r.kind === 'heal' || r.kind === 'sum') && goodDice(r.dice) && (!r.up || goodDice(r.up));
+    });
+    o.roll.forEach(function (r) { r.label = str(r.label) || 'Wurf'; r.type = str(r.type); if (r.kind === 'save' && !/^(STR|DEX|CON|INT|WIS|CHA)$/.test(r.abil)) r.abil = 'DEX'; });
+    return o;
+  }
+  function normalize(p) {
+    var c = merge(blankChar(), p.char), s = merge(blankState(), p.state), k = isObj(p.content) ? p.content : {};
+    ['allies', 'languages', 'tools', 'weapons'].forEach(function (f) { if (!Array.isArray(c.bio[f])) c.bio[f] = []; });
+    c.bio.allies = objects(c.bio.allies);
+    ['portrait', 'groupImage'].forEach(function (f) { if (!/^(data:image\/(jpeg|png|webp);base64,|img\/)/.test(c.bio[f] || '')) c.bio[f] = ''; });
+    c.level = Math.max(1, Math.min(20, Math.floor(+c.level || 1)));
+    c.resources = objects(c.resources);
+    s.notes = objects(s.notes);
+    if (!isObj(s.inv) || !Array.isArray(s.inv.items)) s.inv = blankState().inv;
+    s.inv.items = objects(s.inv.items); s.inv.items.forEach(function (i) { i.name = str(i.name); i.qty = +i.qty || 0; });
+    if (!isObj(s.inv.coins)) s.inv.coins = blankState().inv.coins;
+    return {
+      id: str(p.id) || newId(), char: c, state: s,
+      content: {
+        spells: objects(k.spells).map(normSpell),
+        weapons: objects(k.weapons).filter(function (w) { return goodDice(w.dice); }),
+        features: objects(k.features).map(function (g) { return { group: str(g.group), items: objects(g.items) }; })
+      }
+    };
+  }
+
+  /* Wizbolt als Beispielprofil (bzw. Ziel der Übernahme des bisherigen Spielstands). */
+  function wizbolt() {
+    var c = clone(window.WIZ_DEFAULT_CHAR), s = clone(window.WIZ_DEFAULT_STATE), F = window.WIZ_FLAVOR || {};
+    c.spellAbility = 'INT';
+    c.traits = { arcaneRecovery: true, gnomeCunning: true, artificerLore: true, mageArmor: true, magicInitiate: true };
+    c.load = { mode: 'haus' };
+    c.bio.portrait = 'img/portrait.jpg'; c.bio.groupImage = 'img/gruppe.jpg';
+    c.bio.backgroundText = 'Fertigkeiten: Arkane Kunde, Geschichte\nSprachen: zwei nach Wahl (gewählt: Drakonisch, Elbisch)\nAusrüstung: Flasche mit schwarzer Tinte, Schreibfeder, kleines Messer, Brief eines verstorbenen Kollegen (mit einer Frage, die du noch nicht beantworten konntest), Satz gewöhnlicher Kleidung, Beutel mit 10 GM\nMerkmal Forscher: siehe Merkmale';
+    c.bio.talents = 'Scharfer Verstand (Stufe 4)\nEingeweihter der Magie (Herkunft, 2024-Regeln)';
+    s.inv = clone(window.WIZ_DEFAULT_INV);
+    var spells = clone(window.WIZ_SPELLS);
+    spells.forEach(function (sp) {
+      var want = sp.name.toLowerCase();
+      var key = Object.keys(F).filter(function (x) { x = x.toLowerCase(); return x === want || x === want.replace('person ', 'personen '); })[0];
+      if (key) { sp.verbal = F[key].verbal; sp.gestisch = F[key].gestisch; }
+    });
+    return { id: 'wizbolt', char: c, state: s, content: { spells: spells, weapons: clone(window.WIZ_WEAPONS), features: clone(window.WIZ_FEATURES) } };
+  }
+  /* Alter Speicherstand oder alte Sicherung (nur char und state) -> Profil */
+  function fromOld(o) {
+    var p = wizbolt(), oc = o.char || {};
+    merge(p.char, oc); merge(p.state, o.state);
+    if (!oc.migV) { p.char.hitDiceMax = 5; p.state.hitDice = Math.min(5, (+p.state.hitDice || 0) + 1); }
+    var b = p.char.bio;
+    if (b.groesse === '100 cm') b.groesse = '1,00 m';
+    (b.allies || []).forEach(function (a) { if (a.name === 'Rhaege') a.name = 'Rhaeger'; if (a.name === 'Star') a.name = 'Stor'; });
+    if (!p.state.inv) p.state.inv = clone(window.WIZ_DEFAULT_INV);
+    return normalize(p);
+  }
+
+  function readIndex() {
+    try { var i = JSON.parse(localStorage.getItem(INDEX)); if (i && Array.isArray(i.list)) return i; } catch (e) { /* neu anlegen */ }
+    return null;
+  }
+  function writeIndex(i) { localStorage.setItem(INDEX, JSON.stringify(i)); }
+  function write(p) {
+    localStorage.setItem(PRE + p.id, JSON.stringify(p));
+    var i = readIndex() || { active: p.id, list: [] };
+    var e = i.list.filter(function (x) { return x.id === p.id; })[0];
+    if (!e) i.list.push(e = { id: p.id });
+    e.name = p.char.name; writeIndex(i);
+  }
+  function read(id) {
+    try { var o = JSON.parse(localStorage.getItem(PRE + id)); return o ? normalize(o) : null; } catch (e) { return null; }
+  }
+  window.WizProfiles = {
+    LV: LV, clone: clone, newId: newId,
+    list: function () { var i = readIndex(); return i ? i.list : []; },
+    /* Aktives Profil laden. Beim ersten Start wird ein vorhandener Wizbolt-Stand übernommen (der alte Eintrag bleibt liegen). */
+    active: function () {
+      var i = readIndex();
+      if (!i) {
+        try {
+          var raw = localStorage.getItem(OLD);
+          if (raw) { var p = fromOld(JSON.parse(raw)); write(p); return p; }
+        } catch (e) { /* nichts zu übernehmen */ }
+        return null;
+      }
+      var id = i.list.some(function (x) { return x.id === i.active; }) ? i.active : (i.list[0] || {}).id;
+      return id ? read(id) : null;
+    },
+    save: write,
+    open: function (id) { var p = read(id); if (p) { var i = readIndex(); i.active = id; writeIndex(i); } return p; },
+    add: function (p) { write(p); var i = readIndex(); i.active = p.id; writeIndex(i); return p; },
+    remove: function (id) {
+      var i = readIndex(); if (!i) return;
+      i.list = i.list.filter(function (x) { return x.id !== id; });
+      if (i.active === id) i.active = (i.list[0] || {}).id || null;
+      writeIndex(i); localStorage.removeItem(PRE + id);
+    },
+    blank: function () { return normalize({ id: newId(), char: blankChar(), state: blankState() }); },
+    example: function () { var p = normalize(wizbolt()); if (localStorage.getItem(PRE + p.id)) p.id = newId(); return p; },
+    copy: function (p) { var c = clone(p); c.id = newId(); c.char.name += ' (Kopie)'; return c; },
+    fileText: function (p) { return JSON.stringify({ app: 'dnd-profil', version: 2, exported: new Date().toISOString(), id: p.id, char: p.char, content: p.content, state: p.state }, null, 1); },
+    parseFile: function (text) {
+      var o = JSON.parse(text);
+      if (o && o.app === 'wizbolt' && o.char && o.state) return fromOld(o);
+      if (o && o.app === 'dnd-profil' && o.char) return normalize(o);
+      throw new Error('Das ist keine Profildatei dieser App.');
+    }
+  };
+})();
