@@ -548,18 +548,52 @@ window.WizConfig = function (api) {
   }
   var openFeat = null;
   function templates() {
-    var groups = P().content.features, m;
-    function group() {
-      var g = groups.filter(function (x) { return x.group === 'Fähigkeiten'; })[0];
-      if (!g) groups.push(g = { group: 'Fähigkeiten', items: [] });
-      return g;
+    var groups = P().content.features, m, list = h('ul', { class: 'rows cflist' }), count = h('p', { class: 'muted small' });
+    var own = String(P().char.klass || ''), level = +P().char.level || 1;
+    var classes = [];
+    window.WIZ_CLASSFEATURES.forEach(function (t) { if (classes.indexOf(t.klass) < 0) classes.push(t.klass); });
+    var f = { q: '', ed: '2024', upTo: true, klass: classes.filter(function (k) { return own.indexOf(k) >= 0; })[0] || '' };
+    /* Voreinstellungen (Würfel, Aufladungen, Auswahl) aus den handgepflegten Vorlagen übernehmen */
+    var preset = {};
+    window.WIZ_TEMPLATES.forEach(function (t) { preset[t.klass + '|' + t.name] = t; });
+    var all = window.WIZ_CLASSFEATURES.concat(window.WIZ_TEMPLATES.filter(function (t) { return !window.WIZ_CLASSFEATURES.some(function (c) { return c.klass === t.klass && c.name === t.name; }); }));
+    function has(name) { return groups.some(function (g) { return g.items.some(function (x) { return x.name === name; }); }); }
+    function add(t) {
+      var x = preset[t.klass + '|' + t.name] || {}, g = groups.filter(function (y) { return y.group === 'Klassenmerkmale'; })[0];
+      if (!g) groups.push(g = { group: 'Klassenmerkmale', items: [] });
+      var it = { id: PR.newId(), name: t.name, text: t.text, act: x.act || t.act || '', options: x.options ? x.options.slice() : [] };
+      ['scale', 'uses', 'reset', 'dice', 'dtype', 'heal', 'addLevel', 'magic'].forEach(function (k) { if (x[k] !== undefined) it[k] = x[k]; });
+      g.items.push(it);
+      if (x.trait) P().char.traits[x.trait] = true;
+      api.save();
     }
-    m = modal('Vorlagen aus den Grundregeln', h('div', {}, [h('ul', { class: 'rows' }, window.WIZ_TEMPLATES.map(function (t) {
-      return h('li', { class: 'prow' }, [h('b', { text: t.name }), h('span', { class: 'muted small', text: t.klass }), h('button', { class: 'btn sm brass', text: 'Hinzufügen', onclick: function (e) {
-        var it = PR.clone(t); delete it.klass; delete it.trait; it.id = PR.newId(); it.options = it.options || [];
-        group().items.push(it); if (t.trait) P().char.traits[t.trait] = true; api.save(); e.target.disabled = true; e.target.textContent = 'hinzugefügt';
-      } })]);
-    })), h('div', { class: 'btnrow' }, [h('button', { class: 'btn', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])]), true);
+    function draw() {
+      list.innerHTML = '';
+      var found = all.filter(function (t) {
+        return (!f.klass || t.klass === f.klass) && (!t.ed || t.ed === f.ed) && (!f.upTo || !t.level || t.level <= level) && (!f.q || (t.name + ' ' + (t.sub || '')).toLowerCase().indexOf(f.q) >= 0);
+      }).sort(function (a, b) { return a.klass.localeCompare(b.klass, 'de') || (a.level || 0) - (b.level || 0) || a.name.localeCompare(b.name, 'de'); });
+      count.textContent = found.length + ' Merkmale. Tippe auf einen Namen für die Beschreibung.';
+      found.forEach(function (t) {
+        var body = h('div', { class: 'preview', text: t.text }); body.hidden = true;
+        var done = has(t.name);
+        list.appendChild(h('li', {}, [h('div', { class: 'prow' }, [
+          h('button', { class: 'libname rowbtn', onclick: function () { body.hidden = !body.hidden; } }, [h('b', { text: t.name }), h('span', { class: 'muted small', text: [t.level ? 'Stufe ' + t.level : '', t.klass, t.sub ? 'Unterklasse ' + t.sub : ''].filter(Boolean).join(', ') })]),
+          h('button', { class: 'btn sm brass', disabled: done, text: done ? 'hinzugefügt' : 'Hinzufügen', onclick: function (e) { add(t); e.target.disabled = true; e.target.textContent = 'hinzugefügt'; } })
+        ]), body]));
+      });
+    }
+    var upTo = h('input', { type: 'checkbox', checked: true, onchange: function (e) { f.upTo = e.target.checked; draw(); } });
+    m = modal('Klassenmerkmale aus den Grundregeln', h('div', {}, [
+      h('div', { class: 'bgrid' }, [
+        field('Suche', h('input', { type: 'text', 'aria-label': 'Suche', oninput: function (e) { f.q = e.target.value.toLowerCase(); draw(); } })),
+        select('Klasse', f.klass, [['', 'alle']].concat(classes.map(function (k) { return [k, k]; })), function (v) { f.klass = v; draw(); }),
+        select('Regelstand', f.ed, [['2024', '2024'], ['2014', '2014']], function (v) { f.ed = v; draw(); })
+      ]),
+      h('label', { class: 'check' }, [upTo, ' nur bis Stufe ' + level]),
+      count, list,
+      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'SRD 5.2.1 (2024) und 5.1 (2014) von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
+    ]), true);
+    draw();
   }
   function featureForm(it, g, i) {
     var opts = { v: (it.options || []).join(', ') };
@@ -590,7 +624,7 @@ window.WizConfig = function (api) {
       box.appendChild(h('button', { class: 'btn sm', text: 'Merkmal hinzufügen', onclick: function () { var n = { id: PR.newId(), name: 'Neues Merkmal', text: '', act: '', options: [] }; openFeat = n.id; g.items.push(n); done(); } }));
     });
     box.appendChild(h('div', { class: 'btnrow' }, [
-      h('button', { class: 'btn brass', text: 'Aus Vorlage hinzufügen', onclick: templates }),
+      h('button', { class: 'btn brass', text: 'Klassenmerkmal aus Vorlage', onclick: templates }),
       h('button', { class: 'btn brass', text: 'Talent aus Liste', onclick: featModal }),
       h('button', { class: 'btn', text: 'Leere Gruppe hinzufügen', onclick: function () { groups.push({ group: 'Neue Gruppe', items: [] }); done(); } })
     ]));
@@ -618,7 +652,7 @@ window.WizConfig = function (api) {
       check('Magierrüstung als Auswahl an der Rüstungsklasse', C.traits, 'mageArmor', true),
       C.traits.mageArmor ? h('div', { class: 'bgrid' }, [num('RK mit Magierrüstung (ohne Geschicklichkeit)', C, 'mageArmorAC', 1, 30)]) : null,
       check('Talent Eingeweihter der Magie', C.traits, 'magicInitiate'),
-      hint('Weitere Fähigkeiten wie Raffinierte Aktion, Kampfrausch oder Tatendrang fügst du unter „Merkmale“ als Vorlage hinzu.')
+      hint('Weitere Fähigkeiten wie Raffinierte Aktion, Kampfrausch oder Tatendrang fügst du unter „Merkmale“ über „Klassenmerkmal aus Vorlage“ hinzu.')
     ]));
     root.appendChild(panel('Hausregeln und Regelstand', [
       check('Lange Rast gibt alle Trefferwürfel zurück (2024). Ohne Haken: die Hälfte (2014)', C.traits, 'allHitDice'),

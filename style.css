@@ -471,3 +471,11 @@ details.cond p { white-space: pre-line; margin: 6px 0 0; }
 
 .hp-amount { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: 14px; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid var(--brass); }
 .btn.rest { border-color: var(--ok); color: var(--ok); background: none; }
+
+.feat .in { white-space: pre-line; }
+.feat .in .bgrid, .feat .in .btnrow, .feat .in label { white-space: normal; }
+.prow .libname.rowbtn { background: none; border: 0; color: var(--text); font: inherit; text-align: left; padding: 0; }
+.rows .preview { white-space: pre-line; margin: 4px 0 8px; }
+.rows.cflist > li { display: block; }
+.cflist .prow { display: flex; align-items: center; gap: 10px; }
+.cflist .prow .libname { flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
