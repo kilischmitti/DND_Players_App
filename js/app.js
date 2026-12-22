@@ -723,7 +723,7 @@
       features().filter(function (f) { return key ? f.act === key : !f.act && (featureDice(f) || +f.uses > 0); }).forEach(function (f) {
         var dice = featureDice(f), left = +f.uses > 0 ? +f.uses - Math.min(+f.uses, ST.resUsed[f.id] || 0) : null;
         items.push(h('div', { class: 'wrow' }, [
-          h('button', { class: 'rowbtn', onclick: function () { if (dice || left !== null) useFeature(f); else { ui.tab = 'merkmale'; render(); } } }, [h('span', { class: 'nm', text: f.name }), h('span', { class: 'muted small', text: [dice ? deWuerfel(dice) + (f.addLevel ? '+' + CHAR.level : '') : '', f.dtype || '', left !== null ? left + '/' + f.uses : ''].filter(Boolean).join(' ') })]),
+          h('button', { class: 'rowbtn', onclick: function () { if (dice || left !== null) useFeature(f); else { ui.tab = 'merkmale'; render(); } } }, [h('span', { class: 'nm', text: f.name }), h('span', { class: 'muted small', text: [dice ? deWuerfel(dice) + (f.addLevel ? '+' + CHAR.level : '') : '', f.dtype || '', left !== null ? left + '/' + f.uses : '', f.duration ? 'Dauer: ' + f.duration : ''].filter(Boolean).join(' ') })]),
           f.options && f.options.length ? h('div', { class: 'opts' }, f.options.map(function (o) {
             return h('button', { class: 'tag', text: o, onclick: function () {
               if (!spend(f)) return;
@@ -930,7 +930,7 @@
       root.appendChild(h('h2', { style: 'margin:18px 0 8px', text: g.group }));
       g.items.forEach(function (it) {
         var kind = { aktion: 'Aktion', bonus: 'Bonusaktion', reaktion: 'Reaktion' }[it.act];
-        var d = h('details', { class: 'feat' }, [h('summary', {}, [it.name, kind ? h('span', { class: 'badge p', text: kind, style: 'margin-left:10px' }) : null]), h('div', { class: 'in' }, [it.text, it.house ? h('div', { class: 'house', text: it.house }) : null, it.action === 'recovery' && CHAR.traits.arcaneRecovery ? h('div', { style: 'margin-top:10px' }, [h('button', { class: 'btn sm', text: 'Arkane Erholung', onclick: recoveryModal })]) : null])]);
+        var d = h('details', { class: 'feat' }, [h('summary', {}, [it.name, kind ? h('span', { class: 'badge p', text: kind, style: 'margin-left:10px' }) : null]), h('div', { class: 'in' }, [it.duration ? h('div', { class: 'muted small', text: 'Wirkungsdauer: ' + it.duration }) : null, it.text, it.house ? h('div', { class: 'house', text: it.house }) : null, it.action === 'recovery' && CHAR.traits.arcaneRecovery ? h('div', { style: 'margin-top:10px' }, [h('button', { class: 'btn sm', text: 'Arkane Erholung', onclick: recoveryModal })]) : null])]);
         root.appendChild(d);
         if (it.action === 'mi' && CHAR.traits.magicInitiate) { root.appendChild(miPanel()); hasPanel = true; }
       });

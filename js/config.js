@@ -568,7 +568,8 @@ window.WizConfig = function (api) {
         text('Name', it, 'name'),
         select('Aktionsart', it.act || '', ACT, function (v) { it.act = v; done(); }),
         field('Auswahlmöglichkeiten (mit Komma)', h('input', { type: 'text', value: opts.v, placeholder: 'z. B. Rückzug, Spurt', oninput: function (e) { it.options = e.target.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean); api.save(); } })),
-        typeSelect('Schadensart', it, 'dtype', api.save)
+        typeSelect('Schadensart', it, 'dtype', api.save),
+        text('Wirkungsdauer', it, 'duration', { placeholder: 'z. B. 1 Minute oder bis Zugende' })
       ].concat(chargeFields(it))),
       it.scale ? hint('Die Würfel wachsen automatisch mit der Stufe.') : diceBuilder('Würfel', it, 'dice', api.save),
       h('div', { class: 'btnrow' }, [check('magisch', it, 'magic'), check('heilt Trefferpunkte', it, 'heal'), check('Stufe addieren', it, 'addLevel')]),
