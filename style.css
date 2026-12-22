@@ -430,3 +430,14 @@ details.feat .in .house { margin-top: 10px; border-left: 3px solid var(--brass);
 .libinfo dd { margin: 0; }
 .libfoot { position: sticky; bottom: -18px; margin: 10px -20px -18px; padding: 10px 20px 14px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 14px; }
 .libfoot p { flex: 1; margin: 0; font-size: 12px; }
+
+/* Konfigurationsmodus, Sichern und Laden, Listen */
+.top.config { border-top: 5px solid var(--brass); }
+.ident p.cfgbadge { display: inline-block; background: var(--brass); color: #231a0b; font-weight: 700; border-radius: 999px; padding: 3px 14px; margin-top: 4px; opacity: 1; }
+.iobtn { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; padding: 8px; flex: none; }
+.iobox { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-top: 12px; }
+.iobox h3 { margin: 0; }
+.iobox.save { border-color: var(--brass); }
+.iobox.load { border-style: dashed; }
+.prow .libname { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 6px 0; }
+.prow .libname b { flex: none; }

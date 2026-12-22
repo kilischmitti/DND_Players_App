@@ -104,6 +104,18 @@ window.WizConfig = function (api) {
       fi
     ]);
   }
+  function backup() {
+    var cur = P(), fi = fileInput(), m;
+    fi.addEventListener('change', function () { m.close(); });
+    m = modal('Sichern und Laden', h('div', {}, [
+      h('div', { class: 'iobox save' }, [h('h3', { text: '⬇ Sichern' }), h('p', { class: 'muted small', text: '„' + cur.char.name + '“ mit Zaubern, Inventar, Notizen, Bildern und Spielstand als Datei speichern.' }),
+        h('button', { class: 'btn brass', text: 'Profil als Datei speichern', onclick: function () { m.close(); download(); } }),
+        hint(cur.state.lastBackup ? 'Zuletzt gespeichert: ' + new Date(cur.state.lastBackup).toLocaleString('de-DE') : 'Noch keine Profildatei gespeichert.')]),
+      h('div', { class: 'iobox load' }, [h('h3', { text: '⬆ Laden' }), h('p', { class: 'muted small', text: 'Einen Charakter aus einer gespeicherten Datei holen.' }),
+        h('button', { class: 'btn', text: 'Profildatei auswählen', onclick: function () { fi.click(); } }), fi]),
+      h('div', { class: 'btnrow', style: 'margin-top:14px' }, [h('button', { class: 'btn ghost', text: 'Schließen', onclick: function () { m.close(); } })])
+    ]));
+  }
   function profiles(root) {
     var cur = P();
     root.appendChild(panel('Charaktere auf diesem Gerät', [
@@ -117,15 +129,12 @@ window.WizConfig = function (api) {
           } })
         ]);
       })),
-      h('div', { style: 'margin-top:14px' }, [startButtons()])
-    ]));
-    root.appendChild(panel('Profildatei', [
-      h('p', { class: 'muted', text: 'Die Datei enthält den ganzen Charakter mit Zaubern, Inventar, Notizen, Bildern und Spielstand. Damit sicherst du ihn oder bringst ihn auf ein anderes Gerät.' }),
-      h('div', { class: 'btnrow' }, [
-        h('button', { class: 'btn brass', text: 'Profil als Datei speichern', onclick: download }),
-        h('button', { class: 'btn', text: 'Profil duplizieren', onclick: function () { api.add(PR.copy(cur)); } })
+      h('div', { class: 'btnrow', style: 'margin-top:14px' }, [
+        h('button', { class: 'btn brass', text: 'Neuen Charakter anlegen', onclick: create }),
+        h('button', { class: 'btn', text: 'Profil duplizieren', onclick: function () { api.add(PR.copy(cur)); } }),
+        h('button', { class: 'btn', text: 'Beispiel Wizbolt öffnen', onclick: function () { api.add(PR.example()); api.tab('held'); } })
       ]),
-      hint(cur.state.lastBackup ? 'Zuletzt gespeichert: ' + new Date(cur.state.lastBackup).toLocaleString('de-DE') : 'Noch keine Profildatei gespeichert.')
+      hint('Speichern und Laden von Dateien findest du oben rechts über das Disketten-Symbol.')
     ]));
   }
 
@@ -383,6 +392,46 @@ window.WizConfig = function (api) {
   function chargeFields(x) {
     return [num('Aufladungen', x, 'uses', 0, 99), +x.uses > 0 ? select('Zurück nach', x.reset || 'lang', RESET, function (v) { x.reset = v; done(); }) : null];
   }
+  function rangeOf(w) {
+    var thrown = /Wurfwaffe \(Reichweite ([^)]+)\)/.exec(w.props), shot = /Geschosse \(Reichweite ([^,)]+)/.exec(w.props);
+    if (w.ranged && shot) return shot[1] + ' m';
+    var reach = /Weitreichend/.test(w.props) ? '3 m' : '1,5 m';
+    return thrown ? reach + ', Wurf ' + thrown[1] + ' m' : reach;
+  }
+  function rangeSelect(w) {
+    var opts = ['1,5 m', '3 m'];
+    window.WIZ_WEAPONDB.forEach(function (d) { var r = rangeOf(d); if (opts.indexOf(r) < 0) opts.push(r); });
+    var custom = !!w.range && opts.indexOf(w.range) < 0;
+    var input = h('input', { type: 'text', value: custom ? w.range : '', placeholder: 'z. B. 18 m', 'aria-label': 'Eigene Reichweite', oninput: function (e) { w.range = e.target.value; api.save(); } });
+    input.hidden = !custom;
+    return h('div', { class: 'bf' }, [h('span', { class: 'muted small', text: 'Reichweite' }), h('select', { 'aria-label': 'Reichweite', onchange: function (e) {
+      var v = e.target.value; input.hidden = v !== '*'; w.range = v === '*' ? input.value : v; api.save();
+    } }, [''].concat(opts, ['*']).map(function (o) { return h('option', { value: o, selected: o === (custom ? '*' : w.range || ''), text: o === '*' ? 'Eigene …' : o || 'keine' }); })), input]);
+  }
+  function fromDb(d) {
+    var a = P().char.abilities, finesse = /Finesse/.test(d.props);
+    var note = [d.props.replace(/ \(Reichweite [^)]*\)/g, ''), 'Meisterschaft: ' + d.mastery].filter(Boolean).join(', ');
+    return { id: PR.newId(), name: d.name, abil: finesse ? (a.DEX >= a.STR ? 'DEX' : 'STR') : d.ranged ? 'DEX' : 'STR', prof: true, addMod: true, act: 'aktion', dice: d.dice, atkBonus: 0, type: d.type, magic: false, uses: 0, reset: 'lang', range: rangeOf(d), note: note };
+  }
+  function weaponLibrary() {
+    var f = { q: '', cat: '' }, open = h('ul', { class: 'rows' }), m;
+    function draw() {
+      open.innerHTML = '';
+      window.WIZ_WEAPONDB.filter(function (d) { return (!f.q || d.name.toLowerCase().indexOf(f.q) >= 0) && (!f.cat || f.cat === (d.war ? 'k' : 'e') + (d.ranged ? 'f' : 'n')); }).forEach(function (d) {
+        open.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: d.name }), h('span', { class: 'muted small', text: [d.dice.replace('d', 'W') + ' ' + d.type, d.props, 'Meisterschaft: ' + d.mastery, d.kg ? String(d.kg).replace('.', ',') + ' kg' : ''].filter(Boolean).join(', ') })]),
+          h('button', { class: 'btn sm brass', text: 'Hinzufügen', onclick: function (e) { P().content.weapons.push(fromDb(d)); api.save(); e.target.textContent = 'Noch eine'; toast(d.name + ' hinzugefügt.'); } })]));
+      });
+    }
+    m = modal('Waffenliste', h('div', {}, [
+      h('div', { class: 'bgrid' }, [
+        field('Suche', h('input', { type: 'text', oninput: function (e) { f.q = e.target.value.toLowerCase(); draw(); } })),
+        select('Art', '', [['', 'alle'], ['en', 'Einfach, Nahkampf'], ['ef', 'Einfach, Fernkampf'], ['kn', 'Kriegswaffe, Nahkampf'], ['kf', 'Kriegswaffe, Fernkampf']], function (v) { f.cat = v; draw(); })
+      ]),
+      hint('„Geübt“ ist vorausgewählt. Prüfe das passend zu deiner Klasse.'), open,
+      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Regelstand 2024, SRD 5.2.1 von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
+    ]), true);
+    draw();
+  }
   function waffen(root) {
     var list = P().content.weapons, box = h('div', { class: 'listed' });
     list.forEach(function (w, i) {
@@ -393,14 +442,15 @@ window.WizConfig = function (api) {
           select('Attribut', w.abil, abilOptions(), function (v) { w.abil = v; done(); }),
           num('Zusätzlicher Angriffsbonus', w, 'atkBonus', -10, 20),
           typeSelect('Schadensart', w, 'type', api.save),
-          text('Reichweite', w, 'range'), text('Notiz', w, 'note')
+          rangeSelect(w), text('Notiz', w, 'note')
         ].concat(chargeFields(w))),
         diceBuilder('Schadenswürfel', w, 'dice', api.save),
         h('div', { class: 'btnrow' }, [check('geübt', w, 'prof'), check('Attributsmodifikator zum Schaden', w, 'addMod'), check('magisch', w, 'magic'),
           h('button', { class: 'btn sm danger', text: 'Entfernen', onclick: function () { list.splice(i, 1); done(); } })])
       ]));
     });
-    box.appendChild(h('button', { class: 'btn brass', text: 'Waffe oder Angriff hinzufügen', onclick: function () { list.push({ id: PR.newId(), name: 'Neue Waffe', abil: 'STR', prof: true, addMod: true, act: 'aktion', dice: '1d6', atkBonus: 0, type: 'Wucht', magic: false, uses: 0, reset: 'lang', range: 'Nahkampf', note: '' }); done(); } }));
+    box.appendChild(h('button', { class: 'btn brass', text: 'Waffe aus Liste wählen', style: 'margin-right:8px', onclick: weaponLibrary }));
+    box.appendChild(h('button', { class: 'btn', text: 'Eigene Waffe oder Angriff', onclick: function () { list.push({ id: PR.newId(), name: 'Neue Waffe', abil: 'STR', prof: true, addMod: true, act: 'aktion', dice: '1d6', atkBonus: 0, type: 'Wucht', magic: false, uses: 0, reset: 'lang', range: '1,5 m', note: '' }); done(); } }));
     root.appendChild(panel('Waffen und Angriffe', [hint('Auch magische Gegenstände mit Aufladungen passen hierher.'), box]));
   }
   var openFeat = null;
@@ -477,6 +527,7 @@ window.WizConfig = function (api) {
     ]));
     root.appendChild(panel('Hausregeln und Regelstand', [
       check('Lange Rast gibt alle Trefferwürfel zurück (2024). Ohne Haken: die Hälfte (2014)', C.traits, 'allHitDice'),
+      select('Sprungweiten', C.jumpMode, [['haus', 'Formel eurer Runde (Stärke und Geschicklichkeit)'], ['standard', 'Grundregel (nur Stärke)']], function (v) { C.jumpMode = v; done(); }),
       check('Fester Bonus auf Zauberschaden (Hausregel)', set, 'damageBonusOn', true),
       set.damageBonusOn ? h('div', { class: 'bgrid' }, [num('Bonus pro Schadenswurf', set, 'spellDamageBonus', 0, 30)]) : null,
       check('Würfelanimation in der Bildmitte', set, 'diceAnim')
@@ -494,6 +545,7 @@ window.WizConfig = function (api) {
     startScreen: function (root) {
       root.appendChild(panel('Willkommen', [h('p', { text: 'Lege deinen Charakter an, lade eine Profildatei oder sieh dir zuerst das Beispiel an.' }), startButtons()]));
     },
+    backup: backup,
     tabs: SUBS,
     current: function () { return sub; },
     show: function (x) { sub = x; },

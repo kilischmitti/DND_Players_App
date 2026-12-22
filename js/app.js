@@ -389,9 +389,13 @@
   function renderHead() {
     var el = $('top'); el.innerHTML = '';
     if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Wizbolt' }), h('p', { text: 'Noch kein Charakter' })])])); return; }
+    el.classList.toggle('config', ui.tab === 'profil');
+    var io = h('button', { class: 'btn iobtn', title: 'Sichern und Laden', 'aria-label': 'Sichern und Laden', onclick: function () { CONFIG.backup(); } });
+    io.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4M7 20v-6h10v6"/></svg>';
     if (ui.tab === 'profil') {
       el.appendChild(h('div', { class: 'top-row' }, [
-        h('div', { class: 'ident' }, [h('h1', { text: CHAR.name }), h('p', { text: 'Charakter einrichten' })]),
+        h('div', { class: 'ident' }, [h('h1', { text: CHAR.name }), h('p', { class: 'cfgbadge', text: '⚙ Konfigurationsmodus' })]),
+        io,
         h('button', { class: 'btn brass', text: 'Konfiguration abschließen', onclick: function () { ui.tab = 'held'; render(); renderTray(); window.scrollTo(0, 0); } })
       ]));
       el.appendChild(h('div', { class: 'tabs', role: 'tablist' }, CONFIG.tabs.map(function (t) {
@@ -408,7 +412,8 @@
         h('p', { text: [CHAR.race, CHAR.klass, 'Stufe ' + CHAR.level].filter(Boolean).join(', ') })
       ]),
       ST.initiative !== null && ST.initiative !== undefined ? h('button', { class: 'init-badge', title: 'Initiative ändern', onclick: initiativeModal }, [h('span', { class: 'v', text: String(ST.initiative) }), h('span', { class: 'l', text: 'Initiative' })]) : null,
-      h('div', { class: 'mode', role: 'group', 'aria-label': 'Nächster d20-Wurf' }, modeBtns)
+      h('div', { class: 'mode', role: 'group', 'aria-label': 'Nächster d20-Wurf' }, modeBtns),
+      io
     ]);
     el.appendChild(row);
     if (ST.concentration) el.appendChild(h('div', { class: 'conc' }, [
@@ -897,7 +902,8 @@
       P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Waffenübung' })); P.appendChild(listEditor(B.weapons, 'Waffe'));
     } else if (sub === 'sprung') {
       var str = CHAR.abilities.STR, sm = mod('STR');
-      var lj = str * 0.3, hj = Math.max(0, 3 + sm) * 0.3, hM = heightM(B.groesse);
+      var dex = CHAR.abilities.DEX, dm = mod('DEX'), haus = CHAR.jumpMode !== 'standard';
+      var lj = haus ? str * 0.25 + dex * 0.5 + 0.3 : str * 0.3, hj = Math.max(0, 3 + sm + (haus ? dm : 0)) * 0.3, hM = heightM(B.groesse);
       P.appendChild(h('h2', { text: 'Sprung' }));
       P.appendChild(h('div', { class: 'grid vitals' }, [
         statBtn('Weitsprung mit Anlauf', mTxt(lj)), statBtn('Weitsprung ohne Anlauf', mTxt(lj / 2)),
@@ -905,12 +911,12 @@
       ]));
       P.appendChild(h('ul', { class: 'plain', style: 'margin-top:14px' }, [
         h('li', { text: 'Anlauf: mindestens 3 m Laufstrecke direkt vor dem Sprung. Ohne Anlauf zählt nur die halbe Weite oder Höhe.' }),
-        h('li', { text: 'Weitsprung = Stärkewert × 0,3 m (Stärke ' + str + '). Hochsprung = (3 ' + (sm < 0 ? '− ' + Math.abs(sm) : '+ ' + sm) + ') × 0,3 m.' }),
+        h('li', { text: haus ? 'Weitsprung = Stärkewert ' + str + ' × 0,25 + Geschicklichkeitswert ' + dex + ' × 0,5 + 0,3 m. Hochsprung = (Stärkemod ' + sg(sm) + ', Geschicklichkeitsmod ' + sg(dm) + ', + 3) × 0,3 m.' : 'Weitsprung = Stärkewert × 0,3 m (Stärke ' + str + '). Hochsprung = (3 ' + (sm < 0 ? '− ' + Math.abs(sm) : '+ ' + sm) + ') × 0,3 m.' }),
         h('li', { text: 'Jeder Meter, den du springst, kostet 1 Meter Bewegung. Beim Hochsprung kannst du zusätzlich die Arme strecken: Reichweite = Sprunghöhe + 1,5-fache Körpergröße' + (hM ? ' (bei ' + mTxt(hM) + ' sind das zusätzlich ' + mTxt(hM * 1.5) + ')' : '') + '.' }),
         h('li', { text: 'Bei schwierigem Gelände oder Hindernissen verlangt der SL einen Stärkewurf (Athletik).' })
       ]));
       P.appendChild(h('div', { class: 'btnrow', style: 'margin-top:12px' }, [h('button', { class: 'btn spark', text: 'Athletik würfeln ' + sg(mod('STR') + (CHAR.skillProf.athletics === 2 ? 2 * pb() : CHAR.skillProf.athletics ? pb() : 0)), onclick: function () { rollCheck('Athletik, Sprung', mod('STR') + (CHAR.skillProf.athletics === 2 ? 2 * pb() : CHAR.skillProf.athletics ? pb() : 0), 'Stärke'); } })]));
-      P.appendChild(h('p', { class: 'muted small', text: 'Berechnung nach den Grundregeln 5e (2014).' }));
+      P.appendChild(h('p', { class: 'muted small', text: haus ? 'Weiten nach der Formel eurer Runde, umstellbar unter „Profil“, „Regeln“. Ohne Anlauf wie bisher die Hälfte.' : 'Berechnung nach den Grundregeln 5e (2014).' }));
     }
     root.appendChild(P);
   }
@@ -989,7 +995,8 @@
     } });
     root.appendChild(h('div', { class: 'btnrow', style: 'justify-content:space-between;margin:18px 0 8px' }, [
       h('h2', { style: 'margin:0', text: 'Gegenstände (' + INV.items.length + ')' }),
-      h('button', { class: 'btn brass', text: 'Neuer Gegenstand', onclick: function () { itemModal(null); } })
+      h('div', { class: 'btnrow' }, [h('button', { class: 'btn brass', text: 'Aus Liste wählen', onclick: itemLibrary }),
+        h('button', { class: 'btn', text: 'Eigener Gegenstand', onclick: function () { itemModal(null); } })])
     ]));
     root.appendChild(h('div', { class: 'filters' }, chips.map(function (x) {
       return h('button', { class: 'chip', 'aria-pressed': String(c.loc === x[0]), text: x[1], onclick: function () { c.loc = x[0]; render(); } });
@@ -1020,7 +1027,8 @@
     li.appendChild(h('button', { class: 'btn sm ghost locbtn', title: 'Ort wechseln', text: short[it.where] || 'Sonst.', onclick: function () { it.where = order[(order.indexOf(it.where) + 1) % order.length]; save(); render(); } }));
     function setQty(n) {
       n = Math.max(0, n);
-      if (it.qty > 0 && it.weight) it.weight = Math.round(it.weight / it.qty * n * 100) / 100;
+      if (it.qty > 0 && it.weight) it.per = it.weight / it.qty;
+      if (it.per) it.weight = Math.round(it.per * n * 1000) / 1000;
       it.qty = n; save(); render();
     }
     li.appendChild(h('div', { class: 'stepper sm' }, [
@@ -1030,6 +1038,32 @@
     ]));
     li.appendChild(h('span', { class: 'w num', title: 'Gesamtgewicht der Zeile', text: it.weight === null || it.weight === undefined ? '–' : fmtW(it.weight) }));
     return li;
+  }
+  function itemLibrary() {
+    var f = { q: '', cat: '' }, list = h('ul', { class: 'rows' }), m;
+    var where = invCtx().loc === 'all' ? 'pack' : invCtx().loc;
+    var cats = []; window.WIZ_ITEMDB.forEach(function (i) { if (cats.indexOf(i.cat) < 0) cats.push(i.cat); });
+    function draw() {
+      list.innerHTML = '';
+      window.WIZ_ITEMDB.filter(function (i) { return (!f.q || i.n.toLowerCase().indexOf(f.q) >= 0) && (!f.cat || i.cat === f.cat); }).sort(function (a, b) { return a.n.localeCompare(b.n, 'de'); }).forEach(function (i) {
+        list.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: i.n }), h('span', { class: 'muted small', text: i.cat + ', ' + (i.kg === null ? 'ohne Gewichtsangabe' : fmtW(i.kg) + ' kg') })]),
+          h('button', { class: 'btn sm brass', text: 'Hinzufügen', onclick: function (e) {
+            var have = ST.inv.items.filter(function (x) { return x.name === i.n && x.where === where && !x.unit; })[0];
+            if (have) { if (have.qty > 0 && have.weight) have.per = have.weight / have.qty; have.qty++; if (i.kg !== null) have.weight = Math.round((have.per || i.kg) * have.qty * 1000) / 1000; }
+            else ST.inv.items.unshift({ id: 'i' + Date.now() + Math.floor(Math.random() * 1000), name: i.n, qty: 1, unit: '', weight: i.kg, where: where, counts: true, mark: '' });
+            save(); e.target.textContent = 'Noch eins'; toast(i.n + ' hinzugefügt.');
+          } })]));
+      });
+    }
+    var sel = h('select', { 'aria-label': 'Art', onchange: function (e) { f.cat = e.target.value; draw(); } }, [['', 'alle']].concat(cats.map(function (c) { return [c, c]; })).map(function (o) { return h('option', { value: o[0], text: o[1] }); }));
+    var to = h('select', { 'aria-label': 'Ablegen in', onchange: function (e) { where = e.target.value; } }, LOC.map(function (l) { return h('option', { value: l[0], selected: l[0] === where, text: l[1] }); }));
+    function bf(label, el) { return h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), el]); }
+    m = modal('Gegenstandsliste', h('div', {}, [
+      h('div', { class: 'bgrid' }, [bf('Suche', h('input', { type: 'text', 'aria-label': 'Suche', oninput: function (e) { f.q = e.target.value.toLowerCase(); draw(); } })), bf('Art', sel), bf('Ablegen in', to)]),
+      list,
+      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Regelstand 2024, SRD 5.2.1 von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); render(); } })])
+    ]), true);
+    draw();
   }
   function itemModal(it) {
     var isNew = !it, d = it ? { name: it.name, qty: it.qty, unit: it.unit || '', weight: it.weight, where: it.where, counts: it.counts !== false } : { name: '', qty: 1, unit: '', weight: null, where: invCtx().loc === 'all' ? 'misc' : invCtx().loc, counts: true };
@@ -1048,6 +1082,7 @@
           var w = wt.value.trim() === '' ? null : parseFloat(wt.value.replace(',', '.'));
           if (w !== null && isNaN(w)) { toast('Gewicht als Zahl eingeben, z. B. 2,5.'); return; }
           var rec = { name: nm, qty: Math.max(0, parseInt(qty.value, 10) || 0), unit: unit.value.trim(), weight: w, where: loc.value };
+          if (it) delete it.per;
           if (isNew) { ST.inv.items.unshift(Object.assign({ id: 'i' + Date.now(), counts: true, mark: '' }, rec)); } else { Object.assign(it, rec); }
           save(); m.close(); render();
         } }),
