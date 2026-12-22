@@ -1070,13 +1070,14 @@
     return li;
   }
   function itemLibrary() {
-    var f = { q: '', cat: '' }, list = h('ul', { class: 'rows' }), m;
+    var f = { q: '', cat: '', ed: '' }, list = h('ul', { class: 'rows' }), m;
+    var all = window.WIZ_merge(window.WIZ_ITEMDB, window.WIZ_ITEMDB14, function (i) { return i.n + '|' + i.kg; });
     var where = invCtx().loc === 'all' ? 'pack' : invCtx().loc;
-    var cats = []; window.WIZ_ITEMDB.forEach(function (i) { if (cats.indexOf(i.cat) < 0) cats.push(i.cat); });
+    var cats = []; all.forEach(function (i) { if (cats.indexOf(i.cat) < 0) cats.push(i.cat); });
     function draw() {
       list.innerHTML = '';
-      window.WIZ_ITEMDB.filter(function (i) { return (!f.q || i.n.toLowerCase().indexOf(f.q) >= 0) && (!f.cat || i.cat === f.cat); }).sort(function (a, b) { return a.n.localeCompare(b.n, 'de'); }).forEach(function (i) {
-        list.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: i.n }), h('span', { class: 'muted small', text: i.cat + ', ' + (i.kg === null ? 'ohne Gewichtsangabe' : fmtW(i.kg) + ' kg') })]),
+      all.filter(function (i) { return (!f.ed || i.ed === f.ed || i.ed === 'beide') && (!f.q || i.n.toLowerCase().indexOf(f.q) >= 0) && (!f.cat || i.cat === f.cat); }).sort(function (a, b) { return a.n.localeCompare(b.n, 'de'); }).forEach(function (i) {
+        list.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: i.n }), h('span', { class: 'muted small', text: i.cat + ', ' + (i.kg === null ? 'ohne Gewichtsangabe' : fmtW(i.kg) + ' kg') + (i.ed === 'beide' ? '' : ', Regeln ' + i.ed) })]),
           h('button', { class: 'btn sm brass', text: 'Hinzufügen', onclick: function (e) {
             var have = ST.inv.items.filter(function (x) { return x.name === i.n && x.where === where && !x.unit; })[0];
             if (have) { if (have.qty > 0 && have.weight) have.per = have.weight / have.qty; have.qty++; if (i.kg !== null) have.weight = Math.round((have.per || i.kg) * have.qty * 1000) / 1000; }
@@ -1089,9 +1090,9 @@
     var to = h('select', { 'aria-label': 'Ablegen in', onchange: function (e) { where = e.target.value; } }, LOC.map(function (l) { return h('option', { value: l[0], selected: l[0] === where, text: l[1] }); }));
     function bf(label, el) { return h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), el]); }
     m = modal('Gegenstandsliste', h('div', {}, [
-      h('div', { class: 'bgrid' }, [bf('Suche', h('input', { type: 'text', 'aria-label': 'Suche', oninput: function (e) { f.q = e.target.value.toLowerCase(); draw(); } })), bf('Art', sel), bf('Ablegen in', to)]),
+      h('div', { class: 'bgrid' }, [bf('Suche', h('input', { type: 'text', 'aria-label': 'Suche', oninput: function (e) { f.q = e.target.value.toLowerCase(); draw(); } })), bf('Art', sel), bf('Regelstand', h('select', { 'aria-label': 'Regelstand', onchange: function (e) { f.ed = e.target.value; draw(); } }, [['', 'beide'], ['2024', '2024'], ['2014', '2014']].map(function (o) { return h('option', { value: o[0], text: o[1] }); }))), bf('Ablegen in', to)]),
       list,
-      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Regelstand 2024, SRD 5.2.1 von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); render(); } })])
+      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'SRD 5.1 (2014) und 5.2.1 (2024) von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); render(); } })])
     ]), true);
     draw();
   }

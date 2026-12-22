@@ -490,7 +490,7 @@ window.WizConfig = function (api) {
   }
   function rangeSelect(w) {
     var opts = ['1,5 m', '3 m'];
-    window.WIZ_WEAPONDB.forEach(function (d) { var r = rangeOf(d); if (opts.indexOf(r) < 0) opts.push(r); });
+    window.WIZ_WEAPONDB.concat(window.WIZ_WEAPONDB14).forEach(function (d) { var r = rangeOf(d); if (opts.indexOf(r) < 0) opts.push(r); });
     var custom = !!w.range && opts.indexOf(w.range) < 0;
     var input = h('input', { type: 'text', value: custom ? w.range : '', placeholder: 'z. B. 18 m', 'aria-label': 'Eigene Reichweite', oninput: function (e) { w.range = e.target.value; api.save(); } });
     input.hidden = !custom;
@@ -500,25 +500,28 @@ window.WizConfig = function (api) {
   }
   function fromDb(d) {
     var a = P().char.abilities, finesse = /Finesse/.test(d.props);
-    var note = [d.props.replace(/ \(Reichweite [^)]*\)/g, ''), 'Meisterschaft: ' + d.mastery].filter(Boolean).join(', ');
+    var note = [d.props.replace(/ \(Reichweite [^)]*\)/g, ''), d.mastery ? 'Meisterschaft: ' + d.mastery : ''].filter(Boolean).join(', ');
     return { id: PR.newId(), name: d.name, abil: finesse ? (a.DEX >= a.STR ? 'DEX' : 'STR') : d.ranged ? 'DEX' : 'STR', prof: true, addMod: true, act: 'aktion', dice: d.dice, atkBonus: 0, type: d.type, magic: false, uses: 0, reset: 'lang', range: rangeOf(d), note: note };
   }
   function weaponLibrary() {
-    var f = { q: '', cat: '' }, open = h('ul', { class: 'rows' }), m;
+    var f = { q: '', cat: '', ed: '' }, open = h('ul', { class: 'rows' }), m;
+    var all = window.WIZ_merge(window.WIZ_WEAPONDB, window.WIZ_WEAPONDB14, function (d) { return [d.name, d.dice, d.kg, d.props.replace(/, (Pfeil|Bolzen|Kugel|Blasrohrpfeil)\)/, ')')].join('|'); });
+    all.sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
     function draw() {
       open.innerHTML = '';
-      window.WIZ_WEAPONDB.filter(function (d) { return (!f.q || d.name.toLowerCase().indexOf(f.q) >= 0) && (!f.cat || f.cat === (d.war ? 'k' : 'e') + (d.ranged ? 'f' : 'n')); }).forEach(function (d) {
-        open.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: d.name }), h('span', { class: 'muted small', text: [d.dice.replace('d', 'W') + ' ' + d.type, d.props, 'Meisterschaft: ' + d.mastery, d.kg ? String(d.kg).replace('.', ',') + ' kg' : ''].filter(Boolean).join(', ') })]),
+      all.filter(function (d) { return (!f.ed || d.ed === f.ed || d.ed === 'beide') && (!f.q || d.name.toLowerCase().indexOf(f.q) >= 0) && (!f.cat || f.cat === (d.war ? 'k' : 'e') + (d.ranged ? 'f' : 'n')); }).forEach(function (d) {
+        open.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: d.name }), h('span', { class: 'muted small', text: [d.dice.replace('d', 'W') + ' ' + d.type, d.props, d.mastery ? 'Meisterschaft: ' + d.mastery : '', d.kg ? String(d.kg).replace('.', ',') + ' kg' : '', d.ed === 'beide' ? 'Regeln 2014 und 2024' : 'Regeln ' + d.ed].filter(Boolean).join(', ') })]),
           h('button', { class: 'btn sm brass', text: 'Hinzufügen', onclick: function (e) { P().content.weapons.push(fromDb(d)); api.save(); e.target.textContent = 'Noch eine'; toast(d.name + ' hinzugefügt.'); } })]));
       });
     }
     m = modal('Waffenliste', h('div', {}, [
       h('div', { class: 'bgrid' }, [
         field('Suche', h('input', { type: 'text', oninput: function (e) { f.q = e.target.value.toLowerCase(); draw(); } })),
-        select('Art', '', [['', 'alle'], ['en', 'Einfach, Nahkampf'], ['ef', 'Einfach, Fernkampf'], ['kn', 'Kriegswaffe, Nahkampf'], ['kf', 'Kriegswaffe, Fernkampf']], function (v) { f.cat = v; draw(); })
+        select('Art', '', [['', 'alle'], ['en', 'Einfach, Nahkampf'], ['ef', 'Einfach, Fernkampf'], ['kn', 'Kriegswaffe, Nahkampf'], ['kf', 'Kriegswaffe, Fernkampf']], function (v) { f.cat = v; draw(); }),
+        select('Regelstand', '', [['', 'beide'], ['2024', '2024'], ['2014', '2014']], function (v) { f.ed = v; draw(); })
       ]),
       hint('„Geübt“ ist vorausgewählt. Prüfe das passend zu deiner Klasse.'), open,
-      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Regelstand 2024, SRD 5.2.1 von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
+      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'SRD 5.1 (2014) und 5.2.1 (2024) von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
     ]), true);
     draw();
   }
