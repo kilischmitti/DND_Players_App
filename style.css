@@ -465,3 +465,6 @@ details.cond p { white-space: pre-line; margin: 6px 0 0; }
 .mode button.remind { box-shadow: inset 0 0 0 2px var(--danger); }
 .mode button.adv.remind { box-shadow: inset 0 0 0 2px var(--brass); }
 .modehint { margin: 6px 0 0; font-size: 14px; text-align: right; color: var(--text); }
+
+/* Als App vom Home-Bildschirm: Abstand zur durchscheinenden iPad-Statusleiste (Liquid Glass dunkelt den oberen Rand ab). */
+@media (display-mode: standalone) { .top { padding-top: calc(env(safe-area-inset-top) + 30px); } }

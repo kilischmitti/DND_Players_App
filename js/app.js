@@ -636,7 +636,7 @@
     'Festgesetzt': { s: [VS_ADV, 'Deine Angriffe haben Nachteil', 'Nachteil bei Geschicklichkeitsrettungswürfen'] },
     'Gelähmt': { s: [AUTOFAIL, VS_ADV, CRIT] },
     'Gepackt': { s: ['Nachteil bei Angriffen auf alle außer die packende Kreatur'] },
-    'Kampfunfähig': { s: ['Nachteil beim Initiativewurf'], e: ['Keine Aktionen, Bonusaktionen oder Reaktionen', 'Konzentration endet', 'Du kannst nicht sprechen'] },
+    'Kampfunfähig': { s: ['Nachteil beim Initiativewurf'], e: ['Keine Aktionen, Bonusaktionen oder Reaktionen', 'Konzentration endet'] },
     'Liegend': { s: ['Deine Angriffe haben Nachteil', 'Angriffe aus höchstens 1,5 m haben Vorteil gegen dich'], v: ['Angriffe aus größerer Entfernung haben Nachteil gegen dich'] },
     'Taub': { e: ['Würfe, die Gehör brauchen, misslingen'] },
     'Unsichtbar': { v: ['Vorteil beim Initiativewurf', 'Deine Angriffe haben Vorteil', 'Angriffe gegen dich haben Nachteil', 'Effekte, für die man dich sehen muss, treffen dich nicht'] },
