@@ -164,7 +164,7 @@
   function showRoll(title, sub, pills) {
     var entry = { title: title, sub: sub || '', pills: pills, ts: new Date() };
     ui.last = entry; ui.history.unshift(entry); if (ui.history.length > 60) ui.history.pop();
-    var done = function () { renderTray(true); renderHead(); if (ui.drawer) renderDrawer(); };
+    var done = function () { if (document.getElementById('formula')) render(); renderTray(true); renderHead(); if (ui.drawer) renderDrawer(); };
     playDice(entry, done);
   }
 
@@ -463,7 +463,7 @@
         h('span', { class: 't', text: e.ts.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) })
       ]);
     })) : h('div', { class: 'empty', text: 'Noch keine Würfe.' });
-    el.appendChild(h('div', { class: 'in' }, [h('div', { class: 'btnrow', style: 'justify-content:space-between;margin:6px 0' }, [h('h3', { text: 'Verlauf' }), h('button', { class: 'btn sm ghost', text: 'Leeren', onclick: function () { ui.history = []; renderDrawer(); } })]), list]));
+    el.appendChild(h('div', { class: 'in' }, [h('div', { class: 'btnrow', style: 'justify-content:space-between;margin:6px 0' }, [h('h3', { text: 'Verlauf' }), h('button', { class: 'btn sm ghost', text: 'Leeren', onclick: function () { ui.history = []; renderDrawer(); if (document.getElementById('formula')) render(); } })]), list]));
   }
 
   /* ---------- Tab: Held ---------- */
@@ -868,13 +868,13 @@
   }
 
   /* ---------- Tab: Würfel ---------- */
-  var freeCount = 1, freeMod = 0;
+  var freeCount = 1, freeMod = 0, freeFormula = '';
   function renderDice(root) {
     var sides = [[2, 'Münze'], [4, ''], [6, ''], [8, ''], [10, ''], [12, ''], [20, ''], [100, 'Prozent']];
     function stepper(label, get, set, min, max) {
       return h('div', { class: 'stepper' }, [h('span', { class: 'muted', text: label }), h('button', { class: 'btn', 'aria-label': label + ' verringern', text: '−', onclick: function () { set(Math.max(min, get() - 1)); render(); } }), h('b', { text: label === 'Bonus' ? sg(get()) : String(get()) }), h('button', { class: 'btn', 'aria-label': label + ' erhöhen', text: '+', onclick: function () { set(Math.min(max, get() + 1)); render(); } })]);
     }
-    var input = h('input', { type: 'text', id: 'formula', placeholder: 'z. B. 2d6+3 oder 1W20-1', 'aria-label': 'Würfelformel', inputmode: 'text', onkeydown: function (e) { if (e.key === 'Enter') go(); } });
+    var input = h('input', { type: 'text', id: 'formula', value: freeFormula, oninput: function (e) { freeFormula = e.target.value; }, placeholder: 'z. B. 2d6+3 oder 1W20-1', 'aria-label': 'Würfelformel', inputmode: 'text', onkeydown: function (e) { if (e.key === 'Enter') go(); } });
     function go() {
       try {
         var f = input.value.trim(); if (!f) return;
