@@ -23,10 +23,10 @@
       name: 'Neuer Charakter', player: '', race: '', klass: '', background: '', level: 1, xp: 0,
       abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
       saveProf: {}, skillProf: {},
-      hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1,
+      hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1, armorType: 'manual', armorMagic: 0, shield: false, shieldMagic: 0, armorProf: {}, saveAdv: {}, doubleSkill: '', doubleLabel: '', darkvision: '',
       spellAbility: '', slotsMax: zeroSlots(), prepMax: null, heavyLoad: null,
       load: { mode: 'manuell', belastet: null, traglast: null, max: null },
-      traits: { arcaneRecovery: false, gnomeCunning: false, artificerLore: false, mageArmor: false, magicInitiate: false, pactSlots: false, allHitDice: false },
+      traits: { arcaneRecovery: false, mageArmor: false, magicInitiate: false, pactSlots: false, allHitDice: false, reliable: false, jack: false, lucky: false, crit19: false },
       resources: [],
       bio: {
         alter: '', geschlecht: '', gesinnung: '', glaube: '', groessenkat: '', groesse: '', gewicht: '', augen: '', haar: '', haut: '',
@@ -38,7 +38,7 @@
   function blankState() {
     return {
       hp: 8, temp: 0, hitDice: 1, slotsUsed: zeroSlots(), resUsed: {}, death: { s: 0, f: 0 }, lastBackup: null,
-      inspiration: false, mageArmor: false, recoveryUsed: false, concentration: null, initiative: null,
+      inspiration: false, mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
       miUsed: false, mi: { klass: '', cantrips: ['', ''], spell: '' }, prepared: {}, notes: [],
       inv: { coins: { PM: 0, GM: 0, EM: 0, SM: 0, KM: 0 }, items: [] },
       settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true }
@@ -71,6 +71,10 @@
     ['portrait', 'groupImage'].forEach(function (f) { if (!/^(data:image\/(jpeg|png|webp);base64,|img\/)/.test(c.bio[f] || '')) c.bio[f] = ''; });
     c.level = Math.max(1, Math.min(20, Math.floor(+c.level || 1)));
     c.resources = objects(c.resources);
+    /* ältere Schalter in die allgemeinen Einstellungen überführen */
+    if (c.traits.gnomeCunning) c.saveAdv = { INT: true, WIS: true, CHA: true };
+    if (c.traits.artificerLore) { c.doubleSkill = 'history'; c.doubleLabel = 'Artefakt'; }
+    delete c.traits.gnomeCunning; delete c.traits.artificerLore;
     s.notes = objects(s.notes);
     if (!isObj(s.inv) || !Array.isArray(s.inv.items)) s.inv = blankState().inv;
     s.inv.items = objects(s.inv.items); s.inv.items.forEach(function (i) { i.name = str(i.name); i.qty = +i.qty || 0; });
@@ -79,8 +83,19 @@
       id: str(p.id) || newId(), char: c, state: s,
       content: {
         spells: objects(k.spells).map(normSpell),
-        weapons: objects(k.weapons).filter(function (w) { return goodDice(w.dice); }),
-        features: objects(k.features).map(function (g) { return { group: str(g.group), items: objects(g.items) }; })
+        weapons: objects(k.weapons).map(function (w) {
+          var o = merge({ id: newId(), name: '', abil: 'STR', prof: true, addMod: true, act: 'aktion', dice: '1d6', atkBonus: 0, type: 'Wucht', magic: false, uses: 0, reset: 'lang', range: '', note: '' }, w);
+          if (o.dice && !goodDice(o.dice)) o.dice = '';
+          return o;
+        }),
+        features: objects(k.features).map(function (g) {
+          return { group: str(g.group), items: objects(g.items).map(function (it) {
+            if (!it.id) it.id = newId();
+            if (it.dice && !goodDice(it.dice)) it.dice = '';
+            if (!Array.isArray(it.options)) it.options = [];
+            return it;
+          }) };
+        })
       }
     };
   }

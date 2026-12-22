@@ -59,14 +59,53 @@
   function pb() { return D.profBonus(CHAR.level); }
   function mod(a) { return D.abilityMod(CHAR.abilities[a]); }
   function saveBonus(a) { return mod(a) + (CHAR.saveProf[a] ? pb() : 0); }
-  function skillBonus(s) { return mod(s.abil) + (CHAR.skillProf[s.id] === 2 ? 2 * pb() : CHAR.skillProf[s.id] ? pb() : 0); }
+  function skillBonus(s) { return mod(s.abil) + (CHAR.skillProf[s.id] === 2 ? 2 * pb() : CHAR.skillProf[s.id] ? pb() : CHAR.traits.jack ? Math.floor(pb() / 2) : 0); }
   function isCaster() { return !!CHAR.spellAbility; }
   function spellMod() { return isCaster() ? mod(CHAR.spellAbility) : 0; }
   function initBonus() { return mod('DEX') + (+CHAR.initBonus || 0); }
   function spells() { return PROF.content.spells; }
   function spellAtk() { return pb() + spellMod(); }
   function spellDC() { return 8 + pb() + spellMod(); }
-  function armor() { return ST.mageArmor && CHAR.traits.mageArmor ? CHAR.mageArmorAC + mod('DEX') : CHAR.baseAC; }
+  function armorDef() { return window.WIZ_ARMOR.filter(function (a) { return a.id === CHAR.armorType; })[0] || null; }
+  function hasSpell(name) { return spells().some(function (s) { return s.name === name; }); }
+  function mageOn() { return !!ST.mageArmor && (CHAR.traits.mageArmor || hasSpell('Magierrüstung')); }
+  function armor() {
+    var a = armorDef(), v;
+    if (mageOn()) v = CHAR.mageArmorAC + mod('DEX');
+    else if (!a) v = CHAR.baseAC + (+CHAR.armorMagic || 0);
+    else v = a.ac + (a.cat === 'light' ? mod('DEX') : a.cat === 'medium' ? Math.min(2, mod('DEX')) : 0) + (+CHAR.armorMagic || 0);
+    if (CHAR.shield) v += 2 + (+CHAR.shieldMagic || 0);
+    if (ST.shieldSpell) v += 5;
+    return v;
+  }
+  function armorText() {
+    var t = [], a = armorDef();
+    if (mageOn()) t.push('Magierrüstung'); else if (a) t.push(a.name + (+CHAR.armorMagic ? ' +' + CHAR.armorMagic : '')); else if (+CHAR.armorMagic) t.push('magisch +' + CHAR.armorMagic);
+    if (CHAR.shield) t.push('Schild' + (+CHAR.shieldMagic ? ' +' + CHAR.shieldMagic : ''));
+    if (ST.shieldSpell) t.push('Zauber Schild');
+    return t.join(', ');
+  }
+  function armorModal() {
+    var body = h('div'), m;
+    function sel(label, value, opts, fn) { return h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), h('select', { 'aria-label': label, onchange: function (e) { fn(e.target.value); save(); render(); draw(); } }, opts.map(function (o) { return h('option', { value: o[0], selected: String(o[0]) === String(value), text: o[1] }); }))]); }
+    function chk(label, obj, key) { return h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: !!obj[key], onchange: function (e) { obj[key] = e.target.checked; save(); render(); draw(); } }), label]); }
+    var plus = [[0, 'nicht magisch'], [1, '+1'], [2, '+2'], [3, '+3']];
+    function draw() {
+      body.innerHTML = '';
+      var a = armorDef(), warn = [];
+      if (a && !CHAR.armorProf[a.cat]) warn.push('Mit dieser Rüstung bist du nicht vertraut: Nachteil auf Stärke- und Geschicklichkeitswürfe, kein Zauberwirken.');
+      if (CHAR.shield && !CHAR.armorProf.shield) warn.push('Ohne Vertrautheit mit Schilden zählt der Bonus nach den Regeln nicht.');
+      [h('p', {}, ['Rüstungsklasse ', h('b', { class: 'num', text: String(armor()) })]),
+        sel('Rüstung', CHAR.armorType, [['manual', 'Grundwert aus dem Profil (' + CHAR.baseAC + ')']].concat(window.WIZ_ARMOR.map(function (x) { return [x.id, x.name]; })), function (v) { CHAR.armorType = v; }),
+        sel('Magische Rüstung', CHAR.armorMagic, plus, function (v) { CHAR.armorMagic = +v; }),
+        chk('Schild (+2)', CHAR, 'shield'),
+        CHAR.shield ? sel('Magischer Schild', CHAR.shieldMagic, plus, function (v) { CHAR.shieldMagic = +v; }) : null,
+        CHAR.traits.mageArmor || hasSpell('Magierrüstung') ? chk('Zauber Magierrüstung (' + CHAR.mageArmorAC + ' + Ges, ersetzt die Rüstung)', ST, 'mageArmor') : null,
+        hasSpell('Schild') ? chk('Zauber Schild (+5 bis zu deinem nächsten Zug)', ST, 'shieldSpell') : null
+      ].concat(warn.map(function (w) { return h('div', { class: 'alert warn', text: w }); }), [h('div', { class: 'btnrow', style: 'margin-top:12px' }, [h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); } })])]).forEach(function (n) { if (n) body.appendChild(n); });
+    }
+    m = modal('Rüstungsklasse', body); draw();
+  }
   function prepMax() { return CHAR.prepMax !== null && CHAR.prepMax !== undefined && CHAR.prepMax !== '' ? +CHAR.prepMax : Math.max(1, spellMod() + CHAR.level); }
   function prepCount() { return spells().filter(function (s) { return s.level > 0 && ST.prepared[s.id]; }).length; }
   function dmgBonus() { return ST.settings.damageBonusOn ? (+ST.settings.spellDamageBonus || 0) : 0; }
@@ -97,14 +136,20 @@
     var parts = r.groups.map(function (g) { return (g.sign < 0 ? '−' : '') + g.n + 'd' + g.sides + ' (' + g.values.join('+') + ')'; });
     return parts.join(' + ') + (r.mod ? ' ' + sg(r.mod) : '');
   }
-  function d20Pill(label, bonus, forceMode) {
+  function d20Pill(label, bonus, forceMode, opt) {
+    opt = opt || {};
     var mode = forceMode || ui.mode;
     var r = D.d20(bonus, mode);
     if (!forceMode) ui.mode = null;
+    var note = '';
+    if (CHAR.traits.lucky && r.kept === 1) { var n = D.randInt(20); r.rolls[r.rolls.indexOf(1)] = n; r.kept = n; note = ' · Glück: 1 neu gewürfelt'; }
+    if (opt.min10 && r.kept < 10) { note += ' · Verlässliches Talent: ' + r.kept + ' zählt als 10'; }
+    var used = opt.min10 ? Math.max(10, r.kept) : r.kept;
+    var total = used + r.mod, crit = r.kept >= (opt.critFrom || 20), fumble = r.kept === 1;
     var tag = mode === 'adv' ? ' mit Vorteil' : mode === 'dis' ? ' mit Nachteil' : '';
     var dd = r.rolls.map(function (v) { return { sides: 20, v: v, drop: r.rolls.length === 2 && v !== r.kept }; });
     if (dd.length === 2 && dd[0].v === dd[1].v) dd[1].drop = true;
-    return { label: label + tag, value: r.total, detail: d20text(r), tone: r.crit ? 'crit' : r.fumble ? 'fumble' : '', nat: r.crit ? 'Natürliche 20' : r.fumble ? 'Natürliche 1' : '', dice: dd, nat20: r.crit, nat1: r.fumble };
+    return { label: label + tag, value: total, detail: d20text(r) + note, tone: crit ? 'crit' : fumble ? 'fumble' : '', nat: crit ? 'Natürliche ' + r.kept : fumble ? 'Natürliche 1' : '', dice: dd, nat20: r.kept === 20, nat1: fumble };
   }
   function dicePill(label, formula, extra, critDouble) {
     var p = D.parse(formula);
@@ -205,7 +250,7 @@
       ])
     ]));
   }
-  function rollCheck(title, bonus, sub, forceMode) { showRoll(title, sub || '', [d20Pill('Wurf', bonus, forceMode)]); }
+  function rollCheck(title, bonus, sub, forceMode, opt) { showRoll(title, sub || '', [d20Pill('Wurf', bonus, forceMode, opt)]); }
 
   /* Würfel eines Zauber-Eintrags */
   function spellDice(sp, r, castLvl) {
@@ -219,7 +264,7 @@
     if (r.kind === 'attack') {
       out.push(d20Pill('Zauberangriff', spellAtk()));
     } else if (r.kind === 'dmg') {
-      var f = spellDice(sp, r, castLvl), b = r.bonus ? dmgBonus() : 0;
+      var f = spellDice(sp, r, castLvl), b = (r.bonus ? dmgBonus() : 0) + (r.mod ? spellMod() : 0);
       out.push(dicePill(r.label + ', ' + r.type, f, b, crit)); ui.crit = false;
     } else if (r.kind === 'heal') {
       out.push(dicePill(r.label, D.addDice(r.dice, r.up, Math.max(0, castLvl - sp.level)), spellMod(), false));
@@ -244,6 +289,7 @@
       ST.slotsUsed[castLvl] = (ST.slotsUsed[castLvl] || 0) + 1;
       ui.flashLvl = castLvl;
     }
+    if (sp.name === 'Schild') ST.shieldSpell = true;
     if (sp.conc) {
       if (ST.concentration && ST.concentration !== sp.name) notes.push('Konzentration auf ' + ST.concentration + ' endet.');
       ST.concentration = sp.name;
@@ -281,15 +327,27 @@
     showRoll('Trefferwürfel', real + ' TP geheilt', [{ label: '1W' + CHAR.hitDie + ' + Kon', value: gain, detail: diceText(r), tone: '' }]);
     save(); render();
   }
+  function features() { return PROF.content.features.reduce(function (a, g) { return a.concat(g.items); }, []); }
+  /* Alles, was abgezählt wird: eigene Ressourcen, Merkmale und Waffen mit Aufladungen */
+  function charges() {
+    var out = CHAR.resources.map(function (r) { return { id: r.id, name: r.name, max: r.max, reset: r.reset }; });
+    features().concat(PROF.content.weapons).forEach(function (x) { if (+x.uses > 0) out.push({ id: x.id, name: x.name, max: +x.uses, reset: x.reset || 'lang' }); });
+    return out;
+  }
+  function usedOf(r) { return Math.min(r.max, ST.resUsed[r.id] || 0); }
   function resetResources(kind) {
-    CHAR.resources.forEach(function (r) { if (kind === 'lang' || r.reset === 'kurz') ST.resUsed[r.id] = 0; });
+    charges().forEach(function (r) {
+      if (r.reset === 'nie') return;
+      if (kind === 'lang' || r.reset === 'kurz') ST.resUsed[r.id] = 0;
+      else if (r.reset === 'kurz1') ST.resUsed[r.id] = Math.max(0, usedOf(r) - 1);
+    });
   }
   function emptySlots() { LV.forEach(function (l) { ST.slotsUsed[l] = 0; }); }
   function longRest() {
     ST.hp = CHAR.hpMax; ST.temp = 0; emptySlots(); resetResources('lang');
     var back = CHAR.traits.allHitDice ? CHAR.hitDiceMax : Math.max(1, Math.floor(CHAR.hitDiceMax / 2));
     ST.hitDice = Math.min(CHAR.hitDiceMax, ST.hitDice + back);
-    ST.recoveryUsed = false; ST.miUsed = false; ST.initiative = null; ST.mageArmor = false; ST.death = { s: 0, f: 0 }; ui.concPrompt = null;
+    ST.recoveryUsed = false; ST.miUsed = false; ST.initiative = null; ST.mageArmor = false; ST.shieldSpell = false; ST.death = { s: 0, f: 0 }; ui.concPrompt = null;
     save(); render(); toast('Lange Rast gemacht.');
   }
   function shortRest() {
@@ -331,6 +389,16 @@
   function renderHead() {
     var el = $('top'); el.innerHTML = '';
     if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Wizbolt' }), h('p', { text: 'Noch kein Charakter' })])])); return; }
+    if (ui.tab === 'profil') {
+      el.appendChild(h('div', { class: 'top-row' }, [
+        h('div', { class: 'ident' }, [h('h1', { text: CHAR.name }), h('p', { text: 'Charakter einrichten' })]),
+        h('button', { class: 'btn brass', text: 'Konfiguration abschließen', onclick: function () { ui.tab = 'held'; render(); renderTray(); window.scrollTo(0, 0); } })
+      ]));
+      el.appendChild(h('div', { class: 'tabs', role: 'tablist' }, CONFIG.tabs.map(function (t) {
+        return h('button', { role: 'tab', 'aria-selected': String(CONFIG.current() === t[0]), text: t[1], onclick: function () { CONFIG.show(t[0]); render(); window.scrollTo(0, 0); } });
+      })));
+      return;
+    }
     var modeBtns = [['dis', 'Nachteil'], ['', 'Normal'], ['adv', 'Vorteil']].map(function (m) {
       return h('button', { class: m[0], 'aria-pressed': String((ui.mode || '') === m[0]), text: m[1], onclick: function () { ui.mode = m[0] || null; renderHead(); } });
     });
@@ -348,7 +416,7 @@
       h('button', { class: 'btn sm ghost', text: 'Beenden', onclick: function () { ST.concentration = null; ui.concPrompt = null; save(); render(); } })
     ]));
     var tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.filter(function (t) { return t[0] !== 'zauber' || isCaster() || spells().length; }).map(function (t) {
-      return h('button', { role: 'tab', 'aria-selected': String(ui.tab === t[0]), text: t[1], onclick: function () { ui.tab = t[0]; render(); window.scrollTo(0, 0); } });
+      return h('button', { role: 'tab', 'aria-selected': String(ui.tab === t[0]), text: t[1], onclick: function () { ui.tab = t[0]; render(); renderTray(); window.scrollTo(0, 0); } });
     }));
     el.appendChild(tabs);
   }
@@ -359,7 +427,7 @@
     ]);
   }
   function renderTray(fresh) {
-    var el = $('tray'); el.innerHTML = ''; el.hidden = !PROF; if (!PROF) return;
+    var el = $('tray'); el.innerHTML = ''; el.hidden = !PROF || ui.tab === 'profil'; if (el.hidden) return;
     var inner = h('div', { class: 'tray-in' });
     if (!ui.last) {
       inner.appendChild(h('div', { class: 'tray-empty', text: 'Tippe auf einen Wert, eine Fertigkeit oder einen Zauber, um zu würfeln.' }));
@@ -451,7 +519,8 @@
       ])
     ]);
     root.appendChild(hpPanel);
-    if (CHAR.resources.length) root.appendChild(h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Ressourcen' })].concat(CHAR.resources.map(function (r) {
+    var res = charges();
+    if (res.length) root.appendChild(h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Ressourcen und Aufladungen' })].concat(res.map(function (r) {
       var used = Math.min(r.max, ST.resUsed[r.id] || 0), boxes = [];
       for (var i = 0; i < r.max; i++) (function (i) {
         var spent = i >= r.max - used;
@@ -461,51 +530,108 @@
     }))));
 
     root.appendChild(h('div', { class: 'grid vitals', style: 'margin-top:16px' }, [
-      statBtn('Rüstungsklasse' + (ST.mageArmor && CHAR.traits.mageArmor ? ' (Magierrüstung)' : ''), armor(), CHAR.traits.mageArmor ? function () { ST.mageArmor = !ST.mageArmor; save(); render(); toast(ST.mageArmor ? 'Magierrüstung aktiv: RK ' + (CHAR.mageArmorAC + mod('DEX')) : 'Magierrüstung beendet: RK ' + CHAR.baseAC); } : null, ST.mageArmor && CHAR.traits.mageArmor),
+      statBtn('Rüstungsklasse' + (armorText() ? ' (' + armorText() + ')' : ' (tippen: Rüstung)'), armor(), armorModal, mageOn() || ST.shieldSpell),
       statBtn(ST.initiative !== null && ST.initiative !== undefined ? 'Initiative (tippen: ändern)' : 'Initiative würfeln', ST.initiative !== null && ST.initiative !== undefined ? ST.initiative : sg(initBonus()), function () { if (ST.initiative !== null && ST.initiative !== undefined) initiativeModal(); else rollInitiative(); }, ST.initiative !== null && ST.initiative !== undefined),
       statBtn('Bewegungsrate', CHAR.speed || '–'),
       statBtn('Übungsbonus', sg(pb())),
+      CHAR.darkvision ? statBtn('Dunkelsicht', CHAR.darkvision) : null,
       isCaster() ? statBtn('Zauber-SG', spellDC()) : null,
       isCaster() ? statBtn('Zauberangriff würfeln', sg(spellAtk()), function () { rollCheck('Zauberangriff', spellAtk()); }) : null,
       statBtn('Passive Wahrnehmung', 10 + skillBonus(window.WIZ_SKILLS.filter(function (s) { return s.id === 'perception'; })[0])),
       statBtn('Inspiration', ST.inspiration ? 'Ja' : 'Nein', function () { ST.inspiration = !ST.inspiration; save(); render(); }, ST.inspiration)
     ]));
 
-    var ab = h('div', { class: 'grid abilities' }, window.WIZ_ABILITIES.map(function (a) {
+    var ab = h('div', { class: 'groups' }, window.WIZ_ABILITIES.map(function (a) {
       var m = mod(a.id), sv = saveBonus(a.id);
+      function row(on, name, value, fn, cls) { return h('button', { class: cls || null, onclick: fn }, [h('span', {}, [on === null ? null : h('i', { class: 'prof' + (on ? ' on' : '') }), name]), h('b', { class: 'num', text: value })]); }
       var acts = [
-        h('button', { onclick: function () { rollCheck(a.name + ', Probe', m); } }, [h('span', { text: 'Probe' }), h('b', { class: 'num', text: sg(m) })]),
-        h('button', { onclick: function () { rollCheck(a.name + ', Rettungswurf', sv); } }, [h('span', {}, [h('i', { class: 'prof' + (CHAR.saveProf[a.id] ? ' on' : '') }), 'Rettung']), h('b', { class: 'num', text: sg(sv) })])
+        row(null, 'Probe', sg(m), function () { rollCheck(a.name + ', Probe', m); }),
+        row(!!CHAR.saveProf[a.id], 'Rettungswurf', sg(sv), function () { rollCheck(a.name + ', Rettungswurf', sv); })
       ];
-      if (CHAR.traits.gnomeCunning && ['INT', 'WIS', 'CHA'].indexOf(a.id) >= 0) acts.push(h('button', { class: 'gg', onclick: function () { rollCheck(a.name + ', Rettungswurf gegen Magie', sv, 'Gnomische Gerissenheit: Vorteil', 'adv'); } }, [h('span', { text: 'Rettung gegen Magie (Vorteil)' }), h('b', { class: 'num', text: sg(sv) })]));
+      if (CHAR.saveAdv[a.id]) acts.push(row(null, 'Rettung gegen Magie (Vorteil)', sg(sv), function () { rollCheck(a.name + ', Rettungswurf gegen Magie', sv, 'mit Vorteil', 'adv'); }, 'gg'));
+      window.WIZ_SKILLS.filter(function (x) { return x.abil === a.id; }).forEach(function (x) {
+        var b = skillBonus(x), opt = { min10: CHAR.traits.reliable && !!CHAR.skillProf[x.id] };
+        acts.push(row(!!CHAR.skillProf[x.id], x.name + (CHAR.skillProf[x.id] === 2 ? ' (Expertise)' : ''), sg(b), function () { rollCheck(x.name, b, abilShort(x.abil), null, opt); }, 'skill'));
+        if (CHAR.doubleSkill === x.id) acts.push(row(null, (CHAR.doubleLabel || 'Besonders') + ' (doppelter Übungsbonus)', sg(b + pb()), function () { rollCheck(x.name + ', ' + (CHAR.doubleLabel || 'doppelter Bonus'), b + pb(), 'doppelter Übungsbonus', null, opt); }, 'gg'));
+      });
       return h('div', { class: 'abil' }, [
         h('div', { class: 'head' }, [h('b', { text: a.name })]),
         h('div', { class: 'big' }, [h('span', { class: 'm', text: sg(m) }), h('span', { class: 's', text: CHAR.abilities[a.id] })]),
         h('div', { class: 'acts' }, acts)
       ]);
     }));
+    root.appendChild(combatPanel());
     root.appendChild(ab);
+  }
 
-    var skills = h('ul', { class: 'rows' }, window.WIZ_SKILLS.map(function (s) {
-      var b = skillBonus(s), line = [h('button', { class: 'rowbtn', onclick: function () { rollCheck(s.name, b, abilShort(s.abil)); } }, [
-        h('i', { class: 'prof' + (CHAR.skillProf[s.id] ? ' on' : ''), 'aria-label': CHAR.skillProf[s.id] ? 'geübt' : 'nicht geübt' }),
-        h('span', { class: 'nm', text: s.name + ' (' + abilShort(s.abil) + ')' }), h('span', { class: 'bv', text: sg(b) })
-      ])];
-      if (s.id === 'history' && CHAR.traits.artificerLore) line.push(h('button', { class: 'tag', title: 'Artefaktkunde: doppelter Übungsbonus bei magischen, alchemistischen oder technischen Gegenständen', text: 'Artefakt ' + sg(b + pb()), onclick: function () { rollCheck('Geschichte, Artefaktkunde', b + pb(), 'doppelter Übungsbonus'); } }));
-      return h('li', {}, line);
-    }));
-    var weapons = h('ul', { class: 'rows' }, PROF.content.weapons.map(function (w) {
-      var m = mod(w.abil), atk = m + (w.prof ? pb() : 0);
-      return h('li', { style: 'flex-wrap:wrap' }, [
-        h('button', { class: 'rowbtn', onclick: function () { rollCheck(w.name + ', Angriff', atk, w.range); } }, [h('span', { class: 'nm' }, [w.name, h('span', { class: 'muted small', text: '  ' + w.range + (w.note ? ', ' + w.note : '') })]), h('span', { class: 'bv', text: sg(atk) })]),
-        h('button', { class: 'tag', text: w.dice.replace('d', 'W') + sg(m).replace('+0', '') + ' ' + w.type, onclick: function () { var p = dicePill('Schaden, ' + w.type, w.dice, m, ui.crit); ui.crit = false; showRoll(w.name, 'Schaden', [p]); } })
-      ]);
-    }));
-    root.appendChild(h('div', { class: 'grid two' }, [
-      h('section', { class: 'panel' }, [h('h2', { text: 'Fertigkeiten' }), skills]),
-      h('section', { class: 'panel' }, [h('h2', { text: 'Waffen' }), weapons,
-        h('label', { class: 'crit' }, [h('input', { type: 'checkbox', checked: ui.crit, onchange: function (e) { ui.crit = e.target.checked; } }), 'Nächster Schaden kritisch (Würfel verdoppelt)'])])
-    ]));
+  /* ---------- Aktionen, Bonusaktionen, Reaktionen ---------- */
+  var ACTS = [['aktion', 'Aktion'], ['bonus', 'Bonusaktion'], ['reaktion', 'Reaktion'], ['', 'Ohne Aktion']];
+  function spellAct(sp) { var t = String(sp.time).replace(/^1 /, ''); return /^Bonusaktion/.test(t) ? 'bonus' : /^Reaktion/.test(t) ? 'reaktion' : /^Aktion/.test(t) ? 'aktion' : null; }
+  function featureDice(it) {
+    if (it.scale === 'sneak') return Math.ceil(CHAR.level / 2) + 'd6';
+    if (it.scale === 'bard') return '1d' + (CHAR.level >= 15 ? 12 : CHAR.level >= 10 ? 10 : CHAR.level >= 5 ? 8 : 6);
+    return it.dice || '';
+  }
+  function deWuerfel(f) { return f.replace(/d/g, 'W'); }
+  function spend(x) {
+    if (!(+x.uses > 0)) return true;
+    var used = Math.min(+x.uses, ST.resUsed[x.id] || 0);
+    if (used >= +x.uses) { toast('Keine Aufladung mehr für ' + x.name + '.'); return false; }
+    ST.resUsed[x.id] = used + 1; return true;
+  }
+  function useFeature(it) {
+    if (!spend(it)) return;
+    var f = featureDice(it);
+    if (f) {
+      var extra = it.addLevel ? CHAR.level : 0;
+      var p = dicePill(it.heal ? 'Heilung' : it.dtype || 'Wurf', f, extra, ui.crit && !it.heal && !!it.dtype); ui.crit = false;
+      if (it.heal) ST.hp = Math.min(CHAR.hpMax, ST.hp + p.value);
+      showRoll(it.name, it.magic ? 'magisch' : '', [p]);
+    } else toast(it.name + ' genutzt.');
+    save(); render();
+  }
+  function weaponAttack(w) { return mod(w.abil) + (w.prof ? pb() : 0) + (+w.atkBonus || 0); }
+  function weaponDamage(w) {
+    var p = w.dice ? D.parse(w.dice) : { dice: [], mod: 0 };
+    return { dice: p.dice, mod: p.mod + (w.addMod === false ? 0 : mod(w.abil)) };
+  }
+  function weaponRow(w) {
+    var atk = weaponAttack(w), dmg = weaponDamage(w), left = +w.uses > 0 ? +w.uses - Math.min(+w.uses, ST.resUsed[w.id] || 0) : null;
+    var info = [w.range, w.magic ? 'magisch' : '', w.note].filter(Boolean).join(', ');
+    return h('div', { class: 'wrow' }, [
+      h('button', { class: 'rowbtn', onclick: function () { rollCheck(w.name + ', Angriff', atk, w.range, null, { critFrom: CHAR.traits.crit19 ? 19 : 20 }); } }, [h('span', { class: 'nm' }, [w.name, h('span', { class: 'muted small', text: '  ' + info })]), h('span', { class: 'bv', text: sg(atk) })]),
+      w.dice ? h('button', { class: 'tag', text: deWuerfel(D.format(dmg)) + ' ' + w.type, onclick: function () { var p = dicePill('Schaden, ' + w.type, D.format(dmg), 0, ui.crit); ui.crit = false; showRoll(w.name, w.magic ? 'magischer Schaden' : 'Schaden', [p]); } }) : null,
+      left !== null ? h('button', { class: 'tag', disabled: left < 1, text: 'Aufladung ' + left + '/' + w.uses, onclick: function () { if (spend(w)) { save(); render(); toast('Aufladung von ' + w.name + ' verbraucht.'); } } }) : null
+    ]);
+  }
+  function combatPanel() {
+    var cols = ACTS.map(function (a) {
+      var key = a[0], items = [];
+      PROF.content.weapons.filter(function (w) { return (w.act || '') === key; }).forEach(function (w) { items.push(weaponRow(w)); });
+      features().filter(function (f) { return key ? f.act === key : !f.act && (featureDice(f) || +f.uses > 0); }).forEach(function (f) {
+        var dice = featureDice(f), left = +f.uses > 0 ? +f.uses - Math.min(+f.uses, ST.resUsed[f.id] || 0) : null;
+        items.push(h('div', { class: 'wrow' }, [
+          h('button', { class: 'rowbtn', onclick: function () { if (dice || left !== null) useFeature(f); else { ui.tab = 'merkmale'; render(); } } }, [h('span', { class: 'nm', text: f.name }), h('span', { class: 'muted small', text: [dice ? deWuerfel(dice) + (f.addLevel ? '+' + CHAR.level : '') : '', f.dtype || '', left !== null ? left + '/' + f.uses : ''].filter(Boolean).join(' ') })]),
+          f.options && f.options.length ? h('div', { class: 'opts' }, f.options.map(function (o) {
+            return h('button', { class: 'tag', text: o, onclick: function () {
+              if (!spend(f)) return;
+              var sk = o === 'Verstecken' ? window.WIZ_SKILLS.filter(function (x) { return x.id === 'stealth'; })[0] : null;
+              if (sk) rollCheck(f.name + ': Verstecken', skillBonus(sk), 'Heimlichkeit', null, { min10: CHAR.traits.reliable && !!CHAR.skillProf.stealth });
+              else toast(f.name + ': ' + o);
+              save(); render();
+            } });
+          })) : null
+        ]));
+      });
+      var sp = key ? spells().filter(function (s) { return spellAct(s) === key && (s.level === 0 || ST.prepared[s.id]); }).sort(function (a, b) { return a.level - b.level; }) : [];
+      if (sp.length) items.push(h('div', { class: 'opts spellchips' }, [h('span', { class: 'muted small', text: 'Zauber' })].concat(sp.map(function (s) {
+        return h('button', { class: 'tag', title: s.level ? 'Grad ' + s.level : 'Zaubertrick', text: s.name + (s.level ? ' · ' + s.level : ''), onclick: function () { ui.tab = 'zauber'; ui.open = s.id; ui.filter = 'all'; ui.q = ''; render(); var el = document.querySelector('.spell-b'); if (el) el.parentNode.scrollIntoView({ block: 'center' }); } });
+      }))));
+      return items.length ? h('div', { class: 'actcol' }, [h('h3', { text: a[1] })].concat(items)) : null;
+    }).filter(Boolean);
+    return h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Im Kampf' }),
+      cols.length ? h('div', { class: 'actgrid' }, cols) : h('p', { class: 'muted', text: 'Noch keine Waffen, Zauber oder Fähigkeiten. Richte sie unter „Profil“ ein.' }),
+      h('label', { class: 'crit' }, [h('input', { type: 'checkbox', checked: ui.crit, onchange: function (e) { ui.crit = e.target.checked; } }), 'Nächster Schaden kritisch (Würfel verdoppelt)'])]);
   }
 
   /* ---------- Tab: Zauber ---------- */
@@ -533,7 +659,7 @@
   function flavorFor(sp) { return sp.verbal || sp.gestisch ? sp : null; }
   function rollLabel(sp, r, castLvl) {
     if (r.kind === 'attack') return 'Zauberangriff ' + sg(spellAtk());
-    if (r.kind === 'dmg') { var f = spellDice(sp, r, castLvl), b = r.bonus ? dmgBonus() : 0; return r.label + ': ' + f.replace(/d/g, 'W') + (b ? '+' + b : '') + ' ' + r.type; }
+    if (r.kind === 'dmg') { var f = spellDice(sp, r, castLvl), b = r.bonus ? dmgBonus() : 0; if (r.mod) b += spellMod(); return r.label + ': ' + f.replace(/d/g, 'W') + (b ? sg(b) : '') + ' ' + r.type; }
     if (r.kind === 'heal') return r.label + ': ' + D.addDice(r.dice, r.up, Math.max(0, castLvl - sp.level)).replace(/d/g, 'W') + '+' + spellMod();
     if (r.kind === 'sum') return r.label + ': ' + D.addDice(r.dice, r.up, Math.max(0, castLvl - sp.level)).replace(/d/g, 'W');
     if (r.kind === 'darts') return 'Pfeile: ' + (3 + Math.max(0, castLvl - 1)) + ' × ' + r.per.replace(/d/g, 'W') + (r.bonus && dmgBonus() ? '+' + dmgBonus() : '');
@@ -543,7 +669,8 @@
     var open = ui.open === sp.id, prepared = sp.level === 0 || ST.prepared[sp.id];
     var head = h('div', { style: 'display:flex;align-items:center' }, [
       h('button', { class: 'spell-h', 'aria-expanded': String(open), onclick: function () { ui.open = open ? null : sp.id; render(); } }, [
-        h('span', { class: 'nm' }, [sp.name, h('span', { class: 'sub', text: sp.school + ', ' + sp.time + ', ' + sp.range })]),
+        h('span', { class: 'nm' }, [sp.name, h('span', { class: 'sub', text: sp.school + ', ' + String(sp.time).split(',')[0] + ', ' + sp.range })]),
+        spellAct(sp) === 'bonus' ? h('span', { class: 'badge p', text: 'Bonusaktion' }) : spellAct(sp) === 'reaktion' ? h('span', { class: 'badge p', text: 'Reaktion' }) : null,
         sp.conc ? h('span', { class: 'badge k', text: 'Konzentration' }) : null,
         sp.ritual ? h('span', { class: 'badge r', text: 'Ritual' }) : null,
         sp.source ? h('span', { class: 'badge', text: sp.source }) : null
@@ -689,7 +816,8 @@
     PROF.content.features.forEach(function (g) {
       root.appendChild(h('h2', { style: 'margin:18px 0 8px', text: g.group }));
       g.items.forEach(function (it) {
-        var d = h('details', { class: 'feat' }, [h('summary', { text: it.name }), h('div', { class: 'in' }, [it.text, it.house ? h('div', { class: 'house', text: it.house }) : null, it.action === 'recovery' && CHAR.traits.arcaneRecovery ? h('div', { style: 'margin-top:10px' }, [h('button', { class: 'btn sm', text: 'Arkane Erholung', onclick: recoveryModal })]) : null])]);
+        var kind = { aktion: 'Aktion', bonus: 'Bonusaktion', reaktion: 'Reaktion' }[it.act];
+        var d = h('details', { class: 'feat' }, [h('summary', {}, [it.name, kind ? h('span', { class: 'badge p', text: kind, style: 'margin-left:10px' }) : null]), h('div', { class: 'in' }, [it.text, it.house ? h('div', { class: 'house', text: it.house }) : null, it.action === 'recovery' && CHAR.traits.arcaneRecovery ? h('div', { style: 'margin-top:10px' }, [h('button', { class: 'btn sm', text: 'Arkane Erholung', onclick: recoveryModal })]) : null])]);
         root.appendChild(d);
         if (it.action === 'mi' && CHAR.traits.magicInitiate) { root.appendChild(miPanel()); hasPanel = true; }
       });
@@ -758,8 +886,12 @@
       P.appendChild(h('div', { class: 'bgrid' }, [
         h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Rettungswürfe' }), h('b', { text: saves.join(', ') })]),
         h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Fertigkeiten' }), h('b', { text: skills.join(', ') })]),
-        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Rüstung' }), h('b', { text: B.armor })])
+        bioInput('Rüstungen, Zusatz', 'armor')
       ]));
+      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Rüstungsvertrautheit' }));
+      P.appendChild(h('div', { class: 'btnrow' }, window.WIZ_ARMOR_CATS.map(function (c) {
+        return h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: !!CHAR.armorProf[c[0]], onchange: function (e) { CHAR.armorProf[c[0]] = e.target.checked; save(); } }), c[1]]);
+      })));
       P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Sprachen' })); P.appendChild(listEditor(B.languages, 'Sprache'));
       P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Werkzeuge und anderes' })); P.appendChild(listEditor(B.tools, 'Werkzeug'));
       P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Waffenübung' })); P.appendChild(listEditor(B.weapons, 'Waffe'));
@@ -962,9 +1094,9 @@
 
   function init() {
     CONFIG = window.WizConfig({
-      h: h, modal: modal, toast: toast, save: save, render: render, head: renderHead,
+      h: h, modal: modal, toast: toast, save: save, render: function () { render(); renderTray(); }, head: renderHead,
       profile: function () { return PROF; },
-      tab: function (t) { ui.tab = t; render(); window.scrollTo(0, 0); },
+      tab: function (t) { ui.tab = t; render(); renderTray(); window.scrollTo(0, 0); },
       add: function (p) { flush(); if (PROF && PROF.id === p.id) clearTimeout(saveTimer); use(PR.add(p)); refresh(); },
       open: function (id) { flush(); use(PR.open(id)); refresh(); },
       remove: function (id) { flush(); PR.remove(id); if (PROF && PROF.id === id) use(PR.active()); if (!PROF) ui.tab = 'held'; refresh(); }

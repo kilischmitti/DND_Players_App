@@ -4,7 +4,9 @@ window.WizConfig = function (api) {
   var h = api.h, modal = api.modal, toast = api.toast, PR = window.WizProfiles, D = window.WizDice;
   var SUBS = [['profile', 'Profile'], ['basis', 'Grundwerte'], ['uebung', 'Übungen'], ['magie', 'Magie und Ressourcen'], ['zauber', 'Zauber'], ['waffen', 'Waffen'], ['merkmale', 'Merkmale'], ['regeln', 'Regeln']];
   var STEPS = ['basis', 'uebung', 'magie', 'zauber', 'waffen', 'merkmale', 'regeln'];
-  var sub = 'profile', spellQ = '';
+  var sub = 'profile', spellQ = '', lib = { q: '', level: '', klass: '' };
+  var ACT = [['aktion', 'Aktion'], ['bonus', 'Bonusaktion'], ['reaktion', 'Reaktion'], ['', 'keine']];
+  var RESET = [['lang', 'langer Rast'], ['kurz', 'kurzer Rast'], ['kurz1', 'kurzer Rast 1, langer alle'], ['nie', 'nur von Hand']];
 
   function P() { return api.profile(); }
   function done() { api.save(); api.render(); }
@@ -31,6 +33,38 @@ window.WizConfig = function (api) {
   function abilOptions(first) { return (first ? [['', first]] : []).concat(window.WIZ_ABILITIES.map(function (a) { return [a.id, a.name]; })); }
   function confirmDo(title, message, label, fn) {
     var m = modal(title, h('div', {}, [h('p', { text: message }), h('div', { class: 'btnrow' }, [h('button', { class: 'btn danger', text: label, onclick: function () { m.close(); fn(); } }), h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { m.close(); } })])]));
+  }
+
+  /* ---------- Würfel zusammenklicken ---------- */
+  function diceBuilder(label, obj, key, changed) {
+    var box = h('div', { class: 'dicebuild' });
+    function get() { try { return D.parse(obj[key]); } catch (e) { return { dice: [], mod: 0 }; } }
+    function set(p) { p.dice = p.dice.filter(function (d) { return d.n > 0; }); obj[key] = p.dice.length || p.mod ? D.format(p) : ''; if (changed) changed(); draw(); }
+    function add(sides, by) { var p = get(), d = p.dice.filter(function (x) { return x.sides === sides && x.sign > 0; })[0]; if (d) d.n = Math.min(40, d.n + by); else if (by > 0) p.dice.push({ n: by, sides: sides, sign: 1 }); set(p); }
+    function draw() {
+      var p = get(); box.innerHTML = '';
+      box.appendChild(h('div', { class: 'muted small', text: label }));
+      box.appendChild(h('div', { class: 'btnrow' }, [4, 6, 8, 10, 12, 20].map(function (n) { return h('button', { type: 'button', class: 'btn sm', text: '+W' + n, 'aria-label': label + ': W' + n + ' dazu', onclick: function () { add(n, 1); } }); })));
+      box.appendChild(h('div', { class: 'btnrow chosen' }, [
+        h('b', { class: 'num', text: obj[key] ? String(obj[key]).replace(/d/g, 'W') : '–' })
+      ].concat(p.dice.map(function (d) { return h('button', { type: 'button', class: 'tag', text: '− W' + d.sides, 'aria-label': label + ': W' + d.sides + ' entfernen', onclick: function () { add(d.sides, -1); } }); }), [
+        h('span', { class: 'muted small', text: 'Modifikation' }),
+        h('button', { type: 'button', class: 'btn sm', text: '−', 'aria-label': label + ': Modifikation verringern', onclick: function () { var q = get(); q.mod--; set(q); } }),
+        h('b', { class: 'num', text: D.signed(p.mod) }),
+        h('button', { type: 'button', class: 'btn sm', text: '+', 'aria-label': label + ': Modifikation erhöhen', onclick: function () { var q = get(); q.mod++; set(q); } }),
+        h('button', { type: 'button', class: 'btn sm ghost', text: 'Leeren', onclick: function () { set({ dice: [], mod: 0 }); } })
+      ])));
+    }
+    draw(); return box;
+  }
+  function typeSelect(label, obj, key, changed) {
+    var T = window.WIZ_DMG_TYPES, custom = !!obj[key] && T.indexOf(obj[key]) < 0;
+    var input = h('input', { type: 'text', value: custom ? obj[key] : '', placeholder: 'eigene Schadensart', 'aria-label': label + ', eigene', oninput: function (e) { obj[key] = e.target.value; if (changed) changed(); } });
+    input.hidden = !custom;
+    var sel = h('select', { 'aria-label': label, onchange: function (e) {
+      var v = e.target.value; input.hidden = v !== '*'; obj[key] = v === '*' ? input.value : v; if (changed) changed();
+    } }, [['', 'keine']].concat(T.map(function (t) { return [t, t]; }), [['*', 'Eigene …']]).map(function (o) { return h('option', { value: o[0], selected: o[0] === (custom ? '*' : obj[key] || ''), text: o[1] }); }));
+    return h('div', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), sel, input]);
   }
 
   /* ---------- Profile ---------- */
@@ -121,21 +155,31 @@ window.WizConfig = function (api) {
     root.appendChild(panel('Grundwerte', [h('div', { class: 'bgrid' }, [
       text('Name', C, 'name'), text('Spieler', C, 'player'), text('Volk / Spezies', C, 'race'),
       text('Klasse (mit Unterklasse)', C, 'klass'), text('Hintergrund', C, 'background'), num('Stufe', C, 'level', 1, 20),
-      num('Erfahrungspunkte', C, 'xp', 0, 1000000), num('TP-Maximum', C, 'hpMax', 1, 999, null, function (v) { S.hp = v; }), num('Rüstungsklasse', C, 'baseAC', 1, 40),
-      text('Bewegungsrate', C, 'speed'), num('Zusätzlicher Initiativebonus', C, 'initBonus', -10, 20),
+      num('Erfahrungspunkte', C, 'xp', 0, 1000000), num('TP-Maximum', C, 'hpMax', 1, 999, null, function (v) { S.hp = v; }),
+      text('Bewegungsrate', C, 'speed'), num('Zusätzlicher Initiativebonus', C, 'initBonus', -10, 20), text('Dunkelsicht', C, 'darkvision', { placeholder: 'z. B. 18 m' }),
       select('Trefferwürfel', C.hitDie, [[6, 'W6'], [8, 'W8'], [10, 'W10'], [12, 'W12']], function (v) { C.hitDie = +v; done(); }),
       num('Anzahl Trefferwürfel', C, 'hitDiceMax', 0, 20, null, function (v) { S.hitDice = v; })
     ])]));
+    var plus = [[0, 'nicht magisch'], [1, '+1'], [2, '+2'], [3, '+3']];
+    root.appendChild(panel('Rüstung und Schild', [h('div', { class: 'bgrid' }, [
+      select('Rüstung', C.armorType, [['manual', 'RK selbst eintragen']].concat(window.WIZ_ARMOR.map(function (a) { return [a.id, a.name]; })), function (v) { C.armorType = v; done(); }),
+      C.armorType === 'manual' ? num('Rüstungsklasse ohne Schild', C, 'baseAC', 1, 40) : null,
+      select('Magische Rüstung', C.armorMagic, plus, function (v) { C.armorMagic = +v; done(); }),
+      select('Schild', C.shield ? 1 : 0, [[0, 'kein Schild'], [1, 'Schild (+2)']], function (v) { C.shield = v === '1'; done(); }),
+      C.shield ? select('Magischer Schild', C.shieldMagic, plus, function (v) { C.shieldMagic = +v; done(); }) : null
+    ]), hint('Bei einer Rüstung aus der Liste rechnet die App die RK selbst aus. Auf der Seite „Held“ änderst du das durch Tippen auf die Rüstungsklasse.')]));
     root.appendChild(panel('Attribute', [h('div', { class: 'bgrid' }, window.WIZ_ABILITIES.map(function (a) { return num(a.name, C.abilities, a.id, 1, 30); }))]));
     root.appendChild(panel('Bilder', [h('div', { class: 'btnrow', style: 'align-items:flex-start;gap:24px' }, [imagePicker('Porträt', 'portrait'), imagePicker('Gruppenbild', 'groupImage')]), hint('Aussehen, Persönlichkeit, Geschichte, Verbündete und Sprachen trägst du im Tab „Charakter“ ein, Gegenstände im Tab „Inventar“.')]));
   }
   function uebung(root) {
     var C = P().char;
-    root.appendChild(panel('Rettungswürfe mit Übung', [h('div', { class: 'bgrid' }, window.WIZ_ABILITIES.map(function (a) { return check(a.name, C.saveProf, a.id); }))]));
-    root.appendChild(panel('Fertigkeiten', [h('div', { class: 'bgrid' }, window.WIZ_SKILLS.map(function (s) {
-      var v = C.skillProf[s.id] === 2 ? '2' : C.skillProf[s.id] ? '1' : '0';
-      return select(s.name, v, [['0', 'keine Übung'], ['1', 'geübt'], ['2', 'Expertise (doppelt)']], function (x) { C.skillProf[s.id] = x === '2' ? 2 : x === '1'; done(); });
+    root.appendChild(panel('Rettungswürfe und Fertigkeiten', [h('div', { class: 'groups' }, window.WIZ_ABILITIES.map(function (a) {
+      return h('div', { class: 'abil grp' }, [h('div', { class: 'head' }, [h('b', { text: a.name })]), check('Rettungswurf geübt', C.saveProf, a.id)].concat(window.WIZ_SKILLS.filter(function (s) { return s.abil === a.id; }).map(function (s) {
+        var v = C.skillProf[s.id] === 2 ? '2' : C.skillProf[s.id] ? '1' : '0';
+        return select(s.name, v, [['0', 'keine Übung'], ['1', 'geübt'], ['2', 'Expertise (doppelt)']], function (x) { C.skillProf[s.id] = x === '2' ? 2 : x === '1'; done(); });
+      })));
     }))]));
+    root.appendChild(panel('Rüstungsvertrautheit', [h('div', { class: 'bgrid' }, window.WIZ_ARMOR_CATS.map(function (c) { return check(c[1], C.armorProf, c[0]); }))]));
   }
   function magie(root) {
     var C = P().char;
@@ -152,7 +196,7 @@ window.WizConfig = function (api) {
     C.resources.forEach(function (r, i) {
       list.appendChild(h('div', { class: 'bgrid resrow' }, [
         text('Name', r, 'name', { placeholder: 'z. B. Kampfrausch, Ki' }), num('Anzahl', r, 'max', 1, 99),
-        select('Zurück nach', r.reset, [['lang', 'langer Rast'], ['kurz', 'kurzer Rast']], function (v) { r.reset = v; done(); }),
+        select('Zurück nach', r.reset, RESET, function (v) { r.reset = v; done(); }),
         h('button', { class: 'btn sm danger', text: 'Entfernen', onclick: function () { C.resources.splice(i, 1); delete P().state.resUsed[r.id]; done(); } })
       ]));
     });
@@ -166,7 +210,7 @@ window.WizConfig = function (api) {
     (sp.roll || []).forEach(function (r) {
       if (r.kind === 'attack') f.attack = true;
       if (r.kind === 'save') { f.save = r.abil; f.half = !!r.half; }
-      if (r.kind === 'dmg') { f.dmg = r.dice; f.type = r.type; f.up = r.up || ''; f.bonus = !!r.bonus; }
+      if (r.kind === 'dmg') { f.dmg = r.dice; f.type = r.type; f.up = r.up || ''; f.bonus = !!r.bonus; f.mod = !!r.mod; }
       if (r.kind === 'heal') { f.heal = r.dice; f.healUp = r.up || ''; }
     });
     return f;
@@ -184,20 +228,25 @@ window.WizConfig = function (api) {
     function a(label, key, rows) { return field(label, h('textarea', { rows: String(rows), value: d[key] || '', oninput: function (e) { d[key] = e.target.value; } })); }
     function c(label, obj, key) { return h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: !!obj[key], onchange: function (e) { obj[key] = e.target.checked; } }), label]); }
     var lvls = [[0, 'Zaubertrick']].concat(PR.LV.map(function (l) { return [l, 'Grad ' + l]; }));
+    function timeSelect() {
+      var std = ['Aktion', 'Bonusaktion', 'Reaktion'], cur = String(d.time).replace(/^1 /, ''), custom = std.indexOf(cur) < 0;
+      var input = h('input', { type: 'text', value: custom ? d.time : '', placeholder: 'z. B. 10 Minuten', 'aria-label': 'Eigener Zeitaufwand', oninput: function (e) { d.time = e.target.value; } });
+      input.hidden = !custom;
+      return h('div', { class: 'bf' }, [h('span', { class: 'muted small', text: 'Zeitaufwand' }), h('select', { 'aria-label': 'Zeitaufwand', onchange: function (e) { var v = e.target.value; input.hidden = v !== '*'; d.time = v === '*' ? input.value : v; } },
+        std.concat(['*']).map(function (o) { return h('option', { value: o, selected: o === (custom ? '*' : cur), text: o === '*' ? 'Eigener …' : o }); })), input]);
+    }
     var rollBox = editable ? h('div', {}, [
       h('h3', { style: 'margin:14px 0 0', text: 'Würfe' }),
       c('Zauberangriff', f, 'attack'),
-      h('div', { class: 'bgrid' }, [
-        select('Rettungswurf der Ziele', f.save, abilOptions('keiner'), function (v) { f.save = v; }),
-        t('Schadenswürfel', f, 'dmg', 'z. B. 8d6'), t('Schadensart', f, 'type', 'z. B. Feuer'),
-        t('Schaden je höherem Grad', f, 'up', 'z. B. 1d6'), t('Heilwürfel', f, 'heal', 'z. B. 1d8'), t('Heilung je höherem Grad', f, 'healUp', 'z. B. 1d8')
-      ]),
+      h('div', { class: 'bgrid' }, [select('Rettungswurf der Ziele', f.save, abilOptions('keiner'), function (v) { f.save = v; }), typeSelect('Schadensart', f, 'type')]),
+      diceBuilder('Schaden', f, 'dmg'), diceBuilder('Schaden je höherem Grad', f, 'up'), diceBuilder('Heilung', f, 'heal'), diceBuilder('Heilung je höherem Grad', f, 'healUp'),
+      c('Attributsmodifikator zum Schaden addieren', f, 'mod'),
       c('Bei bestandenem Rettungswurf halber Schaden', f, 'half'),
       c('Zauberschaden-Hausregel gilt für diesen Zauber', f, 'bonus'),
       hint('Zaubertricks mit Schaden wachsen automatisch auf Stufe 5, 11 und 17.')
     ]) : hint('Dieser Zauber hat besondere Würfe (z. B. Folgeschaden oder mehrere Geschosse). Sie bleiben unverändert.');
     var m = modal(isNew ? 'Neuer Zauber' : 'Zauber bearbeiten', h('div', {}, [
-      h('div', { class: 'bgrid' }, [t('Name', d, 'name'), select('Grad', d.level, lvls, function (v) { d.level = +v; }), t('Schule', d, 'school'), t('Zeitaufwand', d, 'time'), t('Reichweite', d, 'range', 'z. B. 18 m'), t('Wirkungsdauer', d, 'duration'), t('Komponenten', d, 'comp'), t('Klassen', d, 'classes'), t('Herkunft', d, 'source')]),
+      h('div', { class: 'bgrid' }, [t('Name', d, 'name'), select('Grad', d.level, lvls, function (v) { d.level = +v; }), t('Schule', d, 'school'), timeSelect(), t('Reichweite', d, 'range', 'z. B. 18 m'), t('Wirkungsdauer', d, 'duration'), t('Komponenten', d, 'comp'), t('Klassen', d, 'classes'), t('Herkunft', d, 'source')]),
       c('Konzentration', d, 'conc'), c('Ritual', d, 'ritual'),
       a('Beschreibung', 'text', 6), a('Auf höheren Graden', 'higher', 2),
       h('div', { class: 'bgrid' }, [t('Wirkwort', d, 'verbal'), t('Geste', d, 'gestisch'), t('Hausregel oder Hinweis', d, 'house')]),
@@ -211,7 +260,7 @@ window.WizConfig = function (api) {
             var r = [];
             if (f.attack) r.push({ kind: 'attack' });
             if (f.save) r.push({ kind: 'save', abil: f.save, half: f.half });
-            if (f.dmg.trim()) r.push({ kind: 'dmg', label: 'Schaden', dice: f.dmg.trim(), type: f.type.trim(), cantrip: d.level === 0, up: d.level > 0 && f.up.trim() ? f.up.trim() : undefined, bonus: f.bonus });
+            if (f.dmg.trim()) r.push({ kind: 'dmg', label: 'Schaden', dice: f.dmg.trim(), type: f.type.trim(), cantrip: d.level === 0, up: d.level > 0 && f.up.trim() ? f.up.trim() : undefined, bonus: f.bonus, mod: f.mod || undefined });
             if (f.heal.trim()) r.push({ kind: 'heal', label: 'Heilung', dice: f.heal.trim(), up: f.healUp.trim() || undefined });
             d.roll = r;
           }
@@ -226,6 +275,34 @@ window.WizConfig = function (api) {
       ])
     ]), true);
   }
+  function library() {
+    var have = {}; P().content.spells.forEach(function (s) { have[s.name.toLowerCase()] = true; });
+    var classes = []; window.WIZ_SRD.forEach(function (s) { s.classes.split(', ').forEach(function (k) { if (classes.indexOf(k) < 0) classes.push(k); }); }); classes.sort();
+    var list = h('ul', { class: 'rows' }), count = h('p', { class: 'muted small' }), m;
+    function draw() {
+      list.innerHTML = '';
+      var q = lib.q.toLowerCase();
+      var hits = window.WIZ_SRD.filter(function (s) { return (lib.level === '' || s.level === +lib.level) && (!lib.klass || s.classes.split(', ').indexOf(lib.klass) >= 0) && (!q || s.name.toLowerCase().indexOf(q) >= 0); });
+      count.textContent = hits.length + ' Zauber' + (hits.length > 60 ? ', die ersten 60 werden gezeigt. Grenze die Auswahl ein.' : '');
+      hits.slice(0, 60).forEach(function (s) {
+        var got = have[s.name.toLowerCase()];
+        list.appendChild(h('li', { class: 'prow' }, [h('b', { text: s.name }), h('span', { class: 'muted small', text: (s.level ? 'Grad ' + s.level : 'Zaubertrick') + ', ' + s.school }),
+          h('button', { class: 'btn sm' + (got ? ' ghost' : ' brass'), disabled: got, text: got ? 'vorhanden' : 'Hinzufügen', onclick: function (e) {
+            P().content.spells.push(PR.clone(s)); have[s.name.toLowerCase()] = true; api.save(); e.target.disabled = true; e.target.textContent = 'vorhanden';
+          } })]));
+      });
+    }
+    m = modal('Zauberbibliothek', h('div', {}, [
+      h('div', { class: 'bgrid' }, [
+        field('Suche', h('input', { type: 'text', value: lib.q, oninput: function (e) { lib.q = e.target.value; draw(); } })),
+        select('Grad', lib.level, [['', 'alle'], [0, 'Zaubertrick'], [1, 'Grad 1'], [2, 'Grad 2'], [3, 'Grad 3'], [4, 'Grad 4']], function (v) { lib.level = v; draw(); }),
+        select('Klasse', lib.klass, [['', 'alle']].concat(classes.map(function (k) { return [k, k]; })), function (v) { lib.klass = v; draw(); })
+      ]), count, list,
+      h('p', { class: 'muted small', text: 'Regelstand 2024. Enthält Material aus dem Systemreferenzdokument 5.2.1 von Wizards of the Coast LLC (dndbeyond.com/srd), lizenziert unter CC BY 4.0. Das SRD enthält nicht alle Zauber der Spielerhandbücher.' }),
+      h('div', { class: 'btnrow' }, [h('button', { class: 'btn', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
+    ]), true);
+    draw();
+  }
   function zauber(root) {
     var list = P().content.spells.slice().sort(function (a, b) { return a.level - b.level || a.name.localeCompare(b.name, 'de'); });
     var ul = h('ul', { class: 'rows' }, list.map(function (s) {
@@ -235,7 +312,8 @@ window.WizConfig = function (api) {
     }));
     root.appendChild(panel('Zauber (' + list.length + ')', [
       h('div', { class: 'btnrow', style: 'margin-bottom:10px' }, [
-        h('button', { class: 'btn brass', text: 'Zauber anlegen', onclick: function () { spellModal(null); } }),
+        h('button', { class: 'btn brass', text: 'Aus Bibliothek hinzufügen', onclick: library }),
+        h('button', { class: 'btn', text: 'Zauber selbst anlegen', onclick: function () { spellModal(null); } }),
         h('input', { type: 'text', class: 'search', placeholder: 'Zauber suchen', 'aria-label': 'Zauber suchen', value: spellQ, oninput: function (e) { spellQ = e.target.value.toLowerCase(); Array.prototype.forEach.call(ul.children, function (li) { li.hidden = li.getAttribute('data-n').indexOf(spellQ) < 0; }); } })
       ]),
       list.length ? ul : h('div', { class: 'empty', text: 'Noch keine Zauber. Lege den ersten mit „Zauber anlegen“ an.' })
@@ -243,20 +321,61 @@ window.WizConfig = function (api) {
   }
 
   /* ---------- Waffen und Merkmale ---------- */
+  function chargeFields(x) {
+    return [num('Aufladungen', x, 'uses', 0, 99), +x.uses > 0 ? select('Zurück nach', x.reset || 'lang', RESET, function (v) { x.reset = v; done(); }) : null];
+  }
   function waffen(root) {
     var list = P().content.weapons, box = h('div', { class: 'listed' });
     list.forEach(function (w, i) {
-      box.appendChild(h('div', { class: 'bgrid editcard' }, [
-        text('Name', w, 'name'),
-        select('Attribut', w.abil, abilOptions(), function (v) { w.abil = v; done(); }),
-        field('Schadenswürfel', h('input', { type: 'text', value: w.dice, onchange: function (e) { try { D.parse(e.target.value); w.dice = e.target.value; api.save(); } catch (x) { toast('Würfel nicht lesbar. Beispiel: 1d8'); e.target.value = w.dice; } } })),
-        text('Schadensart', w, 'type'), text('Reichweite', w, 'range'), text('Notiz', w, 'note'),
-        check('geübt', w, 'prof'),
-        h('button', { class: 'btn sm danger', text: 'Waffe entfernen', onclick: function () { list.splice(i, 1); done(); } })
+      box.appendChild(h('div', { class: 'editcard' }, [
+        h('div', { class: 'bgrid' }, [
+          text('Name', w, 'name'),
+          select('Aktionsart', w.act || '', ACT, function (v) { w.act = v; done(); }),
+          select('Attribut', w.abil, abilOptions(), function (v) { w.abil = v; done(); }),
+          num('Zusätzlicher Angriffsbonus', w, 'atkBonus', -10, 20),
+          typeSelect('Schadensart', w, 'type', api.save),
+          text('Reichweite', w, 'range'), text('Notiz', w, 'note')
+        ].concat(chargeFields(w))),
+        diceBuilder('Schadenswürfel', w, 'dice', api.save),
+        h('div', { class: 'btnrow' }, [check('geübt', w, 'prof'), check('Attributsmodifikator zum Schaden', w, 'addMod'), check('magisch', w, 'magic'),
+          h('button', { class: 'btn sm danger', text: 'Entfernen', onclick: function () { list.splice(i, 1); done(); } })])
       ]));
     });
-    box.appendChild(h('button', { class: 'btn brass', text: 'Waffe hinzufügen', onclick: function () { list.push({ id: PR.newId(), name: 'Neue Waffe', abil: 'STR', prof: true, dice: '1d6', type: 'Wucht', range: 'Nahkampf', note: '' }); done(); } }));
-    root.appendChild(panel('Waffen', [box]));
+    box.appendChild(h('button', { class: 'btn brass', text: 'Waffe oder Angriff hinzufügen', onclick: function () { list.push({ id: PR.newId(), name: 'Neue Waffe', abil: 'STR', prof: true, addMod: true, act: 'aktion', dice: '1d6', atkBonus: 0, type: 'Wucht', magic: false, uses: 0, reset: 'lang', range: 'Nahkampf', note: '' }); done(); } }));
+    root.appendChild(panel('Waffen und Angriffe', [hint('Auch magische Gegenstände mit Aufladungen passen hierher.'), box]));
+  }
+  var openFeat = null;
+  function templates() {
+    var groups = P().content.features, m;
+    function group() {
+      var g = groups.filter(function (x) { return x.group === 'Fähigkeiten'; })[0];
+      if (!g) groups.push(g = { group: 'Fähigkeiten', items: [] });
+      return g;
+    }
+    m = modal('Vorlagen aus den Grundregeln', h('div', {}, [h('ul', { class: 'rows' }, window.WIZ_TEMPLATES.map(function (t) {
+      return h('li', { class: 'prow' }, [h('b', { text: t.name }), h('span', { class: 'muted small', text: t.klass }), h('button', { class: 'btn sm brass', text: 'Hinzufügen', onclick: function (e) {
+        var it = PR.clone(t); delete it.klass; delete it.trait; it.id = PR.newId(); it.options = it.options || [];
+        group().items.push(it); if (t.trait) P().char.traits[t.trait] = true; api.save(); e.target.disabled = true; e.target.textContent = 'hinzugefügt';
+      } })]);
+    })), h('div', { class: 'btnrow' }, [h('button', { class: 'btn', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])]), true);
+  }
+  function featureForm(it, g, i) {
+    var opts = { v: (it.options || []).join(', ') };
+    var d = h('details', { class: 'feat' }, [h('summary', { text: it.name || 'Ohne Namen' }), h('div', { class: 'in' }, [
+      h('div', { class: 'bgrid' }, [
+        text('Name', it, 'name'),
+        select('Aktionsart', it.act || '', ACT, function (v) { it.act = v; done(); }),
+        field('Auswahlmöglichkeiten (mit Komma)', h('input', { type: 'text', value: opts.v, placeholder: 'z. B. Rückzug, Spurt', oninput: function (e) { it.options = e.target.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean); api.save(); } })),
+        typeSelect('Schadensart', it, 'dtype', api.save)
+      ].concat(chargeFields(it))),
+      it.scale ? hint('Die Würfel wachsen automatisch mit der Stufe.') : diceBuilder('Würfel', it, 'dice', api.save),
+      h('div', { class: 'btnrow' }, [check('magisch', it, 'magic'), check('heilt Trefferpunkte', it, 'heal'), check('Stufe addieren', it, 'addLevel')]),
+      area('Beschreibung', it, 'text', 4), text('Hausregel oder Hinweis', it, 'house'),
+      h('button', { class: 'btn sm danger', text: 'Merkmal entfernen', onclick: function () { g.items.splice(i, 1); done(); } })
+    ])]);
+    d.open = openFeat === it.id;
+    d.addEventListener('toggle', function () { if (d.open) openFeat = it.id; else if (openFeat === it.id) openFeat = null; });
+    return d;
   }
   function merkmale(root) {
     var groups = P().content.features, box = h('div', { class: 'listed' });
@@ -264,25 +383,38 @@ window.WizConfig = function (api) {
       box.appendChild(h('div', { class: 'btnrow' }, [h('input', { type: 'text', value: g.group, 'aria-label': 'Gruppenname', class: 'grpname', oninput: function (e) { g.group = e.target.value; api.save(); } }), h('button', { class: 'btn sm danger', text: 'Gruppe entfernen', onclick: function () {
         confirmDo('Gruppe entfernen?', '„' + g.group + '“ mit ' + g.items.length + ' Merkmalen wird gelöscht.', 'Entfernen', function () { groups.splice(gi, 1); done(); });
       } })]));
-      g.items.forEach(function (it, i) {
-        box.appendChild(h('details', { class: 'feat' }, [h('summary', { text: it.name || 'Ohne Namen' }), h('div', { class: 'in' }, [text('Name', it, 'name'), area('Beschreibung', it, 'text', 5), text('Hausregel oder Hinweis', it, 'house'), h('button', { class: 'btn sm danger', text: 'Merkmal entfernen', onclick: function () { g.items.splice(i, 1); done(); } })])]));
-      });
-      box.appendChild(h('button', { class: 'btn sm', text: 'Merkmal hinzufügen', onclick: function () { g.items.push({ name: 'Neues Merkmal', text: '' }); done(); } }));
+      g.items.forEach(function (it, i) { box.appendChild(featureForm(it, g, i)); });
+      box.appendChild(h('button', { class: 'btn sm', text: 'Merkmal hinzufügen', onclick: function () { var n = { id: PR.newId(), name: 'Neues Merkmal', text: '', act: '', options: [] }; openFeat = n.id; g.items.push(n); done(); } }));
     });
-    box.appendChild(h('button', { class: 'btn brass', text: 'Gruppe hinzufügen', onclick: function () { groups.push({ group: 'Neue Gruppe', items: [] }); done(); } }));
-    root.appendChild(panel('Merkmale', [hint('Zum Beispiel je eine Gruppe für Klasse, Volk und Talente.'), box]));
+    box.appendChild(h('div', { class: 'btnrow' }, [
+      h('button', { class: 'btn brass', text: 'Aus Vorlage hinzufügen', onclick: templates }),
+      h('button', { class: 'btn', text: 'Leere Gruppe hinzufügen', onclick: function () { groups.push({ group: 'Neue Gruppe', items: [] }); done(); } })
+    ]));
+    root.appendChild(panel('Merkmale und Fähigkeiten', [box]));
   }
 
   /* ---------- Regeln ---------- */
   function regeln(root) {
     var C = P().char, set = P().state.settings;
     root.appendChild(panel('Besondere Fähigkeiten', [
+      h('h3', { text: 'Würfe' }),
+      check('Verlässliches Talent: geübte Fertigkeiten mindestens 10 auf dem W20', C.traits, 'reliable'),
+      check('Alleskönner: halber Übungsbonus ohne Übung', C.traits, 'jack'),
+      check('Halblingsglück: eine 1 auf dem W20 wird neu gewürfelt', C.traits, 'lucky'),
+      check('Kritischer Treffer mit Waffen schon ab 19', C.traits, 'crit19'),
+      h('h3', { style: 'margin-top:12px', text: 'Vorteil auf Rettungswürfe gegen Magie' }),
+      h('div', { class: 'btnrow' }, window.WIZ_ABILITIES.map(function (a) { return check(a.name, C.saveAdv, a.id); })),
+      h('h3', { style: 'margin-top:12px', text: 'Doppelter Übungsbonus in Sonderfällen' }),
+      h('div', { class: 'bgrid' }, [
+        select('Fertigkeit', C.doubleSkill, [['', 'keine']].concat(window.WIZ_SKILLS.map(function (s) { return [s.id, s.name]; })), function (v) { C.doubleSkill = v; done(); }),
+        C.doubleSkill ? text('Bezeichnung', C, 'doubleLabel', { placeholder: 'z. B. Artefakt' }) : null
+      ]),
+      h('h3', { style: 'margin-top:12px', text: 'Magie' }),
       check('Arkane Erholung (Magier)', C.traits, 'arcaneRecovery'),
-      check('Gnomische Gerissenheit: Vorteil auf Int-, Wei- und Cha-Rettungswürfe gegen Magie', C.traits, 'gnomeCunning'),
-      check('Artefaktkunde (Felsgnom): doppelter Übungsbonus in Geschichte', C.traits, 'artificerLore'),
-      check('Magierrüstung als Schalter an der Rüstungsklasse', C.traits, 'mageArmor'),
+      check('Magierrüstung als Auswahl an der Rüstungsklasse', C.traits, 'mageArmor', true),
       C.traits.mageArmor ? h('div', { class: 'bgrid' }, [num('RK mit Magierrüstung (ohne Geschicklichkeit)', C, 'mageArmorAC', 1, 30)]) : null,
-      check('Talent Eingeweihter der Magie', C.traits, 'magicInitiate')
+      check('Talent Eingeweihter der Magie', C.traits, 'magicInitiate'),
+      hint('Weitere Fähigkeiten wie Raffinierte Aktion, Kampfrausch oder Tatendrang fügst du unter „Merkmale“ als Vorlage hinzu.')
     ]));
     root.appendChild(panel('Hausregeln und Regelstand', [
       check('Lange Rast gibt alle Trefferwürfel zurück (2024). Ohne Haken: die Hälfte (2014)', C.traits, 'allHitDice'),
@@ -303,14 +435,14 @@ window.WizConfig = function (api) {
     startScreen: function (root) {
       root.appendChild(panel('Willkommen', [h('p', { text: 'Lege deinen Charakter an, lade eine Profildatei oder sieh dir zuerst das Beispiel an.' }), startButtons()]));
     },
+    tabs: SUBS,
+    current: function () { return sub; },
+    show: function (x) { sub = x; },
     render: function (root) {
-      root.appendChild(h('div', { class: 'filters subnav', role: 'tablist' }, SUBS.map(function (x) {
-        return h('button', { class: 'chip', role: 'tab', 'aria-pressed': String(sub === x[0]), 'aria-selected': String(sub === x[0]), text: x[1], onclick: function () { sub = x[0]; api.render(); window.scrollTo(0, 0); } });
-      })));
       ({ profile: profiles, basis: basis, uebung: uebung, magie: magie, zauber: zauber, waffen: waffen, merkmale: merkmale, regeln: regeln })[sub](root);
       var i = STEPS.indexOf(sub);
       if (i >= 0) root.appendChild(h('div', { class: 'btnrow', style: 'justify-content:flex-end;margin-top:14px' }, [
-        h('button', { class: 'btn brass', text: i < STEPS.length - 1 ? 'Weiter' : 'Fertig, losspielen', onclick: function () {
+        h('button', { class: 'btn brass', text: i < STEPS.length - 1 ? 'Weiter' : 'Konfiguration abschließen', onclick: function () {
           if (i < STEPS.length - 1) { sub = STEPS[i + 1]; api.render(); window.scrollTo(0, 0); } else api.tab('held');
         } })
       ]));

@@ -393,3 +393,26 @@ details.feat .in .house { margin-top: 10px; border-left: 3px solid var(--brass);
 .imgempty { display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; min-height: 120px; }
 @media (max-width: 700px) { .slotsgrid { grid-template-columns: repeat(3, 1fr); } }
 .modal label.sw, .panel label.sw { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+
+/* Attributgruppen wie auf dem Bogen: links Stä, Ges, Kon, rechts Int, Wei, Cha */
+.groups { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 16px; align-items: start; }
+@media (min-width: 640px) { .groups { grid-auto-flow: column; grid-template-rows: repeat(3, auto); grid-template-columns: 1fr 1fr; } }
+.groups .abil .acts { display: flex; flex-direction: column; }
+.groups .abil .acts button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; }
+.groups .abil .acts button + button { border-left: 0; border-top: 1px solid var(--line); }
+.groups .grp { padding-bottom: 10px; }
+.groups .grp > * { margin-left: 12px; margin-right: 12px; }
+.groups .grp .head { margin: 0 0 6px; }
+.actgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.actcol { min-width: 0; }
+.wrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.wrow .rowbtn { flex: 1 1 180px; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.wrow .tag, .opts .tag, .chosen .tag { min-height: 36px; }
+.dicebuild { margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.editcard { display: block; }
+.wrow .rowbtn { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; background: none; border: 0; color: var(--text); font: inherit; min-height: 44px; padding: 4px 0; cursor: pointer; }
+.wrow .rowbtn .bv { font-weight: 700; }
+.wrow .tag, .opts .tag, .chosen .tag { font: inherit; font-size: 15px; background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--text); padding: 4px 12px; cursor: pointer; }
+.wrow .tag:disabled { opacity: .45; }
+.spellchips { padding: 8px 0; align-items: center; }
