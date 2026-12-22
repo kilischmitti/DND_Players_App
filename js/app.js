@@ -1041,26 +1041,48 @@
       if (!list.length) { if (c.loc !== 'all') root.appendChild(h('div', { class: 'empty', text: 'Hier liegt noch nichts.' })); return; }
       var sub = list.reduce(function (a, i) { return a + (i.counts !== false ? (+i.weight || 0) : 0); }, 0);
       root.appendChild(h('div', { class: 'btnrow', style: 'justify-content:space-between;margin:14px 0 4px' }, [h('h3', { style: 'margin:0', text: lc[1] }), h('span', { class: 'muted small', text: list.length + ' Einträge, Last ' + fmtW(sub) })]));
-      root.appendChild(h('ul', { class: 'inv' }, list.map(invRow)));
+      var here = {}, rows = [];
+      list.forEach(function (i) { if (i.kit) here[i.id] = true; });
+      list.forEach(function (i) {
+        if (i.parent && here[i.parent]) return;
+        rows.push(invRow(i));
+        if (i.kit) list.forEach(function (x) { if (x.parent === i.id) rows.push(invRow(x, true)); });
+      });
+      root.appendChild(h('ul', { class: 'inv' }, rows));
     });
   }
-  function invRow(it) {
+  function kids(it) { return ST.inv.items.filter(function (x) { return x.parent === it.id; }); }
+  function invRow(it, sub) {
     var q = invCtx().q.toLowerCase();
-    var li = h('li', { class: 'item' + (it.counts === false ? ' off' : ''), 'data-n': it.name.toLowerCase() });
-    if (q && it.name.toLowerCase().indexOf(q) < 0) li.hidden = true;
-    li.appendChild(h('label', { class: 'cnt', title: 'Zählt zur Last. Abwählen, wenn du den Gegenstand nicht bei dir trägst.' }, [h('input', { type: 'checkbox', checked: it.counts !== false, 'aria-label': it.name + ' zählt zur Last', onchange: function (e) { it.counts = e.target.checked; save(); render(); } })]));
+    var words = [it.name].concat(it.kit ? kids(it).map(function (x) { return x.name; }) : []).join(' ').toLowerCase();
+    var li = h('li', { class: 'item' + (it.counts === false ? ' off' : '') + (sub ? ' sub' : '') + (it.kit ? ' kit' : ''), 'data-n': words });
+    if (q && words.indexOf(q) < 0) li.hidden = true;
+    var from = it.parent && !sub ? ST.inv.items.filter(function (x) { return x.id === it.parent; })[0] : null;
+    li.appendChild(h('label', { class: 'cnt', title: 'Zählt zur Last. Abwählen, wenn du den Gegenstand nicht bei dir trägst.' }, [h('input', { type: 'checkbox', checked: it.counts !== false, 'aria-label': it.name + ' zählt zur Last', onchange: function (e) { it.counts = e.target.checked; if (it.kit) kids(it).forEach(function (x) { x.counts = it.counts; }); save(); render(); } })]));
     li.appendChild(h('button', { class: 'nm', onclick: function () { itemModal(it); } }, [
       it.mark ? h('i', { class: 'mk ' + it.mark, title: 'Farbmarkierung aus deinem Inventar-PDF' }) : null,
-      h('span', { text: it.name })
-    ].concat(window.WIZ_packLines(it.name, it.ed).map(function (t) { return h('span', { class: 'muted small packline', text: t }); }))));
+      h('span', { text: it.name }),
+      from ? h('span', { class: 'muted small', text: 'aus ' + from.name }) : null
+    ]));
     var order = ['misc', 'pack', 'body'], short = { misc: 'Sonst.', pack: 'Rucksack', body: 'Körper' };
-    li.appendChild(h('button', { class: 'btn sm ghost locbtn', title: 'Ort wechseln', text: short[it.where] || 'Sonst.', onclick: function () { it.where = order[(order.indexOf(it.where) + 1) % order.length]; save(); render(); } }));
+    li.appendChild(h('button', { class: 'btn sm ghost locbtn', title: 'Ort wechseln', text: short[it.where] || 'Sonst.', onclick: function () {
+      var next = order[(order.indexOf(it.where) + 1) % order.length];
+      if (it.kit) kids(it).forEach(function (x) { if (x.where === it.where) x.where = next; });
+      it.where = next; save(); render();
+    } }));
     function setQty(n) {
       n = Math.max(0, n);
       if (it.qty > 0 && it.weight) it.per = it.weight / it.qty;
       if (it.per) it.weight = Math.round(it.per * n * 1000) / 1000;
       it.qty = n; save(); render();
     }
+    if (!it.kit && window.WIZ_PACKS[it.name]) li.appendChild(h('button', { class: 'btn sm brass', text: 'Auspacken', onclick: function () {
+      var eds = it.ed && window.WIZ_PACKS[it.name][it.ed] ? [it.ed] : Object.keys(window.WIZ_PACKS[it.name]).sort(), m;
+      function go(ed) { window.WIZ_unpack(it, ed, ST.inv.items); save(); if (m) m.close(); render(); }
+      if (eds.length === 1) return go(eds[0]);
+      m = modal(it.name + ' auspacken', h('div', {}, eds.map(function (ed) { return h('div', {}, [h('p', { class: 'small', text: window.WIZ_packLines(it.name, ed)[0] }), h('button', { class: 'btn brass', text: 'Regeln ' + ed, onclick: function () { go(ed); } })]); })));
+    } }));
+    if (it.kit) return li;
     li.appendChild(h('div', { class: 'stepper sm' }, [
       h('button', { class: 'btn sm', 'aria-label': it.name + ' weniger', text: '−', onclick: function () { setQty(it.qty - 1); } }),
       h('b', { text: it.qty + (it.unit || '') }),
@@ -1079,9 +1101,13 @@
       all.filter(function (i) { return (!f.ed || i.ed === f.ed || i.ed === 'beide') && (!f.q || i.n.toLowerCase().indexOf(f.q) >= 0) && (!f.cat || i.cat === f.cat); }).sort(function (a, b) { return a.n.localeCompare(b.n, 'de'); }).forEach(function (i) {
         list.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: i.n }), h('span', { class: 'muted small', text: i.cat + ', ' + (i.kg === null ? 'ohne Gewichtsangabe' : fmtW(i.kg) + ' kg') + (i.ed === 'beide' ? '' : ', Regeln ' + i.ed) })].concat(window.WIZ_packLines(i.n, i.ed).map(function (t) { return h('span', { class: 'small packline', text: t }); }))),
           h('button', { class: 'btn sm brass', text: 'Hinzufügen', onclick: function (e) {
-            var have = ST.inv.items.filter(function (x) { return x.name === i.n && x.where === where && !x.unit && (!window.WIZ_PACKS[i.n] || x.ed === i.ed); })[0];
+            var have = ST.inv.items.filter(function (x) { return x.name === i.n && x.where === where && !x.unit && !x.parent && !window.WIZ_PACKS[i.n]; })[0];
             if (have) { if (have.qty > 0 && have.weight) have.per = have.weight / have.qty; have.qty++; if (i.kg !== null) have.weight = Math.round((have.per || i.kg) * have.qty * 1000) / 1000; }
-            else ST.inv.items.unshift({ id: 'i' + Date.now() + Math.floor(Math.random() * 1000), name: i.n, qty: 1, unit: '', weight: i.kg, where: where, counts: true, mark: '', ed: i.ed });
+            else {
+              var rec = { id: 'i' + Date.now() + Math.floor(Math.random() * 1000), name: i.n, qty: 1, unit: '', weight: i.kg, where: where, counts: true, mark: '', ed: i.ed };
+              ST.inv.items.unshift(rec);
+              if (window.WIZ_PACKS[i.n]) window.WIZ_unpack(rec, window.WIZ_packEd(i.n, i.ed), ST.inv.items);
+            }
             save(); e.target.textContent = 'Noch eins'; toast(i.n + ' hinzugefügt.');
           } })]));
       });
@@ -1118,7 +1144,7 @@
           save(); m.close(); render();
         } }),
         h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { m.close(); } }),
-        isNew ? null : h('button', { class: 'btn danger', text: 'Löschen', onclick: function () { ST.inv.items = ST.inv.items.filter(function (x) { return x !== it; }); save(); m.close(); render(); toast('„' + it.name + '“ gelöscht.'); } })
+        isNew ? null : h('button', { class: 'btn danger', text: it && it.kit ? 'Mit Inhalt löschen' : 'Löschen', onclick: function () { ST.inv.items = ST.inv.items.filter(function (x) { return x !== it && !(it.kit && x.parent === it.id); }); save(); m.close(); render(); toast('„' + it.name + '“ gelöscht.'); } })
       ])
     ]));
   }

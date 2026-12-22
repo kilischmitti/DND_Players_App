@@ -452,6 +452,7 @@ details.cond p { white-space: pre-line; margin: 6px 0 0; }
 .condbar { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 8px 14px; min-height: 40px; border-radius: 8px; border: 1px solid var(--danger); background: none; color: var(--text); font: inherit; }
 
 .packline { display: block; flex-basis: 100%; width: 100%; margin-top: 4px; font-weight: 400; line-height: 1.4; }
-.inv .nm:has(.packline) { flex-wrap: wrap; }
 .inv .item .nm { min-width: 0; }
 .packline { white-space: normal; overflow-wrap: anywhere; }
+.inv li.sub { padding-left: 36px; }
+.inv li.kit .nm { font-weight: 600; }
