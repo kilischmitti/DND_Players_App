@@ -408,7 +408,8 @@
       return;
     }
     var modeBtns = [['dis', 'Nachteil'], ['', 'Normal'], ['adv', 'Vorteil']].map(function (m) {
-      return h('button', { class: m[0], 'aria-pressed': String((ui.mode || '') === m[0]), text: m[1], onclick: function () { ui.mode = m[0] || null; renderHead(); } });
+      var warn = m[0] && reminders(m[0]).length;
+      return h('button', { class: m[0] + (warn ? ' remind' : ''), 'aria-pressed': String((ui.mode || '') === m[0]), 'aria-label': warn ? m[1] + ', Hinweis durch Zustand' : null, text: m[1] + (warn ? ' ⚠' : ''), onclick: function () { ui.mode = m[0] || null; renderHead(); } });
     });
     var row = h('div', { class: 'top-row' }, [
       h('div', { class: 'ident' }, [
@@ -420,6 +421,10 @@
       io
     ]);
     el.appendChild(row);
+    [['dis', 'Denk an Nachteil'], ['adv', 'Denk an Vorteil']].forEach(function (x) {
+      var list = reminders(x[0]);
+      if (list.length) el.appendChild(h('p', { class: 'modehint ' + x[0], text: '⚠ ' + x[1] + ' – ' + list.join(' · ') }));
+    });
     var states = Object.keys(activeConds()).concat(ST.exhaustion ? ['Erschöpfung ' + ST.exhaustion] : []);
     if (states.length) el.appendChild(h('button', { class: 'condbar', text: 'Zustände: ' + states.join(', '), onclick: function () { ui.tab = 'held'; render(); var p = document.querySelector('.condchips'); if (p) p.parentNode.scrollIntoView({ block: 'center' }); } }));
     if (ST.concentration) el.appendChild(h('div', { class: 'conc' }, [
@@ -639,6 +644,15 @@
     'Vergiftet': { s: ['Nachteil bei Angriffen und Attributswürfen'] },
     'Versteinert': { r: ['Resistenz gegen alle Schadensarten', 'Immun gegen den Zustand Vergiftet'], s: [AUTOFAIL, VS_ADV], e: ['Dein Gewicht verzehnfacht sich'] }
   };
+  /* Zustände, bei denen man beim eigenen Würfeln an Nachteil oder Vorteil denken muss. */
+  var REMIND = {
+    dis: { 'Blind': 'Angriffe', 'Festgesetzt': 'Angriffe, GES-Rettung', 'Gepackt': 'Angriffe auf andere als den Packenden', 'Kampfunfähig': 'Initiative', 'Liegend': 'Angriffe', 'Verängstigt': 'Angriffe und Attributswürfe bei Sicht auf die Quelle', 'Vergiftet': 'Angriffe und Attributswürfe' },
+    adv: { 'Unsichtbar': 'Angriffe, Initiative' }
+  };
+  function reminders(mode) {
+    var on = activeConds();
+    return Object.keys(REMIND[mode]).filter(function (n) { return on[n]; }).map(function (n) { return n + ': ' + REMIND[mode][n]; });
+  }
   /* Wirksame Zustände: ausgewählte plus die, die daraus folgen. Wert = Liste der Auslöser. */
   function activeConds() {
     var sel = ST.conditions || [], map = {};
