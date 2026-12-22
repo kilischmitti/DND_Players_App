@@ -310,6 +310,7 @@
   /* ---------- Trefferpunkte ---------- */
   function applyDamage(n) {
     n = Math.max(0, Math.floor(+n || 0)); if (!n) return;
+    if (resistsAll()) { toast('Resistenz: ' + n + ' Schaden wird zu ' + Math.floor(n / 2) + '.'); n = Math.floor(n / 2); }
     var t = Math.min(ST.temp, n); ST.temp -= t; var rest = n - t;
     var before = ST.hp; ST.hp = Math.max(0, ST.hp - rest);
     if (ST.hp === 0 && before > 0) ST.death = { s: 0, f: 0 };
@@ -419,7 +420,7 @@
       io
     ]);
     el.appendChild(row);
-    var states = (ST.conditions || []).concat(ST.exhaustion ? ['Erschöpfung ' + ST.exhaustion] : []);
+    var states = Object.keys(activeConds()).concat(ST.exhaustion ? ['Erschöpfung ' + ST.exhaustion] : []);
     if (states.length) el.appendChild(h('button', { class: 'condbar', text: 'Zustände: ' + states.join(', '), onclick: function () { ui.tab = 'held'; render(); var p = document.querySelector('.condchips'); if (p) p.parentNode.scrollIntoView({ block: 'center' }); } }));
     if (ST.concentration) el.appendChild(h('div', { class: 'conc' }, [
       h('span', {}, ['Konzentration: ', h('b', { text: ST.concentration })]),
@@ -478,7 +479,8 @@
         h('div', {}, [
           h('div', { class: 'hp-num' }, [String(ST.hp), h('small', { text: ' / ' + CHAR.hpMax })]),
           h('div', { class: 'bar' + (pct < 30 ? ' low' : '') }, [h('i', { style: 'width:' + pct + '%' })]),
-          h('div', { class: 'muted small', text: 'Temporäre TP: ' + ST.temp })
+          h('div', { class: 'muted small', text: 'Temporäre TP: ' + ST.temp }),
+          resistsAll() ? h('div', { class: 'small', text: 'Resistent gegen alles: eingegebener Schaden wird halbiert.' }) : null
         ]),
         h('div', {}, [
           h('div', { class: 'hp-ctl' }, [
@@ -542,7 +544,7 @@
     root.appendChild(h('div', { class: 'grid vitals', style: 'margin-top:16px' }, [
       statBtn('Rüstungsklasse' + (armorText() ? ' (' + armorText() + ')' : ' (tippen: Rüstung)'), armor(), armorModal, mageOn() || ST.shieldSpell),
       statBtn(ST.initiative !== null && ST.initiative !== undefined ? 'Initiative (tippen: ändern)' : 'Initiative würfeln', ST.initiative !== null && ST.initiative !== undefined ? ST.initiative : sg(initBonus()), function () { if (ST.initiative !== null && ST.initiative !== undefined) initiativeModal(); else rollInitiative(); }, ST.initiative !== null && ST.initiative !== undefined),
-      statBtn(ST.exhaustion ? 'Bewegungsrate (erschöpft)' : 'Bewegungsrate', speedText()),
+      statBtn(speedLabel(), speedText()),
       statBtn('Übungsbonus', sg(pb())),
       CHAR.darkvision ? statBtn('Dunkelsicht', CHAR.darkvision) : null,
       isCaster() ? statBtn('Zauber-SG', spellDC()) : null,
@@ -615,19 +617,78 @@
       left !== null ? h('button', { class: 'tag', disabled: left < 1, text: 'Aufladung ' + left + '/' + w.uses, onclick: function () { if (spend(w)) { save(); render(); toast('Aufladung von ' + w.name + ' verbraucht.'); } } }) : null
     ]);
   }
+  /* ---------- Zustände: Folgen nach Regelstand 2024 ---------- */
+  var IMPLIES = { 'Betäubt': ['Kampfunfähig'], 'Bewusstlos': ['Kampfunfähig', 'Liegend'], 'Gelähmt': ['Kampfunfähig'], 'Versteinert': ['Kampfunfähig'] };
+  var NO_SPEED = ['Bewusstlos', 'Festgesetzt', 'Gelähmt', 'Gepackt', 'Versteinert'];
+  var AUTOFAIL = 'Stärke- und Geschicklichkeitsrettungswürfe scheitern automatisch', VS_ADV = 'Angriffe gegen dich haben Vorteil';
+  var CRIT = 'Treffer aus höchstens 1,5 m sind kritisch';
+  /* r = Resistenz/Immunität, s = Schwäche, v = Vorteil, e = Einschränkung */
+  var FX = {
+    'Betäubt': { s: [AUTOFAIL, VS_ADV] },
+    'Bewusstlos': { s: [AUTOFAIL, VS_ADV, CRIT], e: ['Du nimmst nichts wahr und lässt fallen, was du hältst'] },
+    'Bezaubert': { s: ['Der Zauberwirker hat Vorteil bei sozialen Würfen dir gegenüber'], e: ['Du kannst den Zauberwirker nicht angreifen oder ihm schaden'] },
+    'Blind': { s: [VS_ADV, 'Deine Angriffe haben Nachteil'], e: ['Würfe, die Sicht brauchen, misslingen'] },
+    'Festgesetzt': { s: [VS_ADV, 'Deine Angriffe haben Nachteil', 'Nachteil bei Geschicklichkeitsrettungswürfen'] },
+    'Gelähmt': { s: [AUTOFAIL, VS_ADV, CRIT] },
+    'Gepackt': { s: ['Nachteil bei Angriffen auf alle außer die packende Kreatur'] },
+    'Kampfunfähig': { s: ['Nachteil beim Initiativewurf'], e: ['Keine Aktionen, Bonusaktionen oder Reaktionen', 'Konzentration endet', 'Du kannst nicht sprechen'] },
+    'Liegend': { s: ['Deine Angriffe haben Nachteil', 'Angriffe aus höchstens 1,5 m haben Vorteil gegen dich'], v: ['Angriffe aus größerer Entfernung haben Nachteil gegen dich'] },
+    'Taub': { e: ['Würfe, die Gehör brauchen, misslingen'] },
+    'Unsichtbar': { v: ['Vorteil beim Initiativewurf', 'Deine Angriffe haben Vorteil', 'Angriffe gegen dich haben Nachteil', 'Effekte, für die man dich sehen muss, treffen dich nicht'] },
+    'Verängstigt': { s: ['Nachteil bei Angriffen und Attributswürfen, solange du die Quelle siehst'], e: ['Du kannst dich der Quelle nicht willentlich nähern'] },
+    'Vergiftet': { s: ['Nachteil bei Angriffen und Attributswürfen'] },
+    'Versteinert': { r: ['Resistenz gegen alle Schadensarten', 'Immun gegen den Zustand Vergiftet'], s: [AUTOFAIL, VS_ADV], e: ['Dein Gewicht verzehnfacht sich'] }
+  };
+  /* Wirksame Zustände: ausgewählte plus die, die daraus folgen. Wert = Liste der Auslöser. */
+  function activeConds() {
+    var sel = ST.conditions || [], map = {};
+    sel.forEach(function (n) { map[n] = map[n] || []; (IMPLIES[n] || []).forEach(function (m) { (map[m] = map[m] || []).push(n); }); });
+    if (map['Versteinert']) delete map['Vergiftet'];
+    return map;
+  }
+  function stoppedBy() { var on = activeConds(); return NO_SPEED.filter(function (n) { return on[n]; }); }
+  function resistsAll() { return !!activeConds()['Versteinert']; }
   function speedText() {
     var base = parseFloat(String(CHAR.speed || '').replace(',', '.'));
+    if (stoppedBy().length) return '0 m';
     if (!ST.exhaustion || isNaN(base)) return CHAR.speed || '–';
     return mTxt(Math.max(0, base - 1.5 * ST.exhaustion));
   }
+  function speedLabel() {
+    var why = stoppedBy();
+    if (!why.length && ST.exhaustion) why.push('erschöpft');
+    if (!stoppedBy().length && activeConds()['Liegend']) why.push('liegend');
+    return 'Bewegungsrate' + (why.length ? ' (' + why.join(', ') + ')' : '');
+  }
   function conditionPanel() {
-    var R = window.WIZ_SRDDATA, on = ST.conditions || (ST.conditions = []), ex = +ST.exhaustion || 0;
+    var R = window.WIZ_SRDDATA, sel = ST.conditions || (ST.conditions = []), on = activeConds(), ex = +ST.exhaustion || 0;
+    var names = R.conditions.map(function (c) { return c.name; }).filter(function (n) { return on[n]; });
     function setEx(n) { ST.exhaustion = Math.max(0, Math.min(6, n)); save(); render(); }
     function info(title, text) { return h('details', { class: 'cond' }, [h('summary', { text: title }), h('p', { text: text })]); }
+    function toggle(n) {
+      var i = sel.indexOf(n);
+      if (n === 'Vergiftet' && on['Versteinert']) return toast('Versteinert: immun gegen Vergiftet.');
+      if (i >= 0) {
+        sel.splice(i, 1);
+        /* Regel: Wer das Bewusstsein wiedererlangt, liegt weiterhin. */
+        if (n === 'Bewusstlos' && sel.indexOf('Liegend') < 0) sel.push('Liegend');
+      } else if (on[n]) return toast(n + ' kommt durch ' + on[n].join(', ') + '.');
+      else sel.push(n);
+      if (activeConds()['Kampfunfähig'] && ST.concentration) { toast('Konzentration auf ' + ST.concentration + ' beendet.'); ST.concentration = null; }
+      save(); render();
+    }
+    var fx = [['r', 'Resistenzen und Immunitäten'], ['s', 'Schwächen'], ['v', 'Vorteile'], ['e', 'Einschränkungen']].map(function (g) {
+      var seen = {}, rows = [];
+      names.forEach(function (n) { ((FX[n] || {})[g[0]] || []).forEach(function (t) { if (seen[t]) seen[t].push(n); else rows.push([t, seen[t] = [n]]); }); });
+      return rows.length ? h('div', { class: 'fxgroup ' + g[0] }, [h('h3', { text: g[1] }), h('ul', {}, rows.map(function (r) { return h('li', {}, [r[0], h('span', { class: 'muted small', text: '  ' + r[1].join(', ') })]); }))]) : null;
+    }).filter(Boolean);
+    var move = [];
+    if (stoppedBy().length) move.push('Bewegungsrate 0 durch ' + stoppedBy().join(', ') + '.');
+    else if (on['Liegend']) move.push('Liegend: Du kannst nur kriechen oder mit der halben Bewegungsrate aufstehen.');
     return h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Zustände' }),
       h('div', { class: 'condchips' }, R.conditions.map(function (c) {
-        var active = on.indexOf(c.name) >= 0;
-        return h('button', { class: 'chip', 'aria-pressed': String(active), text: c.name, onclick: function () { if (active) on.splice(on.indexOf(c.name), 1); else on.push(c.name); save(); render(); } });
+        var from = on[c.name] && sel.indexOf(c.name) < 0 ? on[c.name] : null;
+        return h('button', { class: 'chip' + (from ? ' implied' : ''), 'aria-pressed': String(!!on[c.name]), title: from ? 'durch ' + from.join(', ') : null, text: c.name, onclick: function () { toggle(c.name); } });
       })),
       h('div', { class: 'exrow' }, [h('b', { text: 'Erschöpfung' }),
         h('button', { class: 'btn sm', 'aria-label': 'Erschöpfung verringern', text: '−', onclick: function () { setEx(ex - 1); } }),
@@ -635,9 +696,11 @@
         h('button', { class: 'btn sm', 'aria-label': 'Erschöpfung erhöhen', text: '+', onclick: function () { setEx(ex + 1); } }),
         h('span', { class: 'muted small', text: ex >= 6 ? 'Stufe 6: Dein Charakter stirbt.' : ex ? 'W20-Würfe −' + 2 * ex + ' (rechnet die App), Bewegung −' + mTxt(1.5 * ex) : 'Eine lange Rast entfernt eine Stufe.' })
       ]),
+      move.length ? h('p', { class: 'small', text: move.join(' ') }) : null,
+      fx.length ? h('div', { class: 'fx' }, fx) : null,
       ex ? info('Erschöpfung: Regeltext', R.exhaustion) : null
-    ].concat(R.conditions.filter(function (c) { return on.indexOf(c.name) >= 0; }).map(function (c) { return info(c.name + ': Was bedeutet das?', c.text); }),
-      [on.length ? h('p', { class: 'muted small', text: 'Vorteil oder Nachteil durch Zustände stellst du selbst oben ein.' }) : null]));
+    ].concat(R.conditions.filter(function (c) { return on[c.name]; }).map(function (c) { return info(c.name + ': Was bedeutet das?', c.text); }),
+      [names.length ? h('p', { class: 'muted small', text: 'Vorteil oder Nachteil beim Würfeln stellst du selbst oben ein.' }) : null]));
   }
   function combatPanel() {
     var cols = ACTS.map(function (a) {
@@ -665,6 +728,7 @@
       return items.length ? h('div', { class: 'actcol' }, [h('h3', { text: a[1] })].concat(items)) : null;
     }).filter(Boolean);
     return h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Im Kampf' }),
+      activeConds()['Kampfunfähig'] ? h('div', { class: 'alert warn', text: 'Kampfunfähig: keine Aktionen, Bonusaktionen oder Reaktionen.' }) : null,
       cols.length ? h('div', { class: 'actgrid' }, cols) : h('p', { class: 'muted', text: 'Noch keine Waffen, Zauber oder Fähigkeiten. Richte sie unter „Profil“ ein.' }),
       h('label', { class: 'crit' }, [h('input', { type: 'checkbox', checked: ui.crit, onchange: function (e) { ui.crit = e.target.checked; } }), 'Nächster Schaden kritisch (Würfel verdoppelt)'])]);
   }
@@ -935,6 +999,7 @@
       var dex = CHAR.abilities.DEX, dm = mod('DEX'), haus = CHAR.jumpMode !== 'standard';
       var lj = haus ? str * 0.25 + dex * 0.5 + 0.3 : str * 0.3, hj = Math.max(0, 3 + sm + (haus ? dm : 0)) * 0.3, hM = heightM(B.groesse);
       P.appendChild(h('h2', { text: 'Sprung' }));
+      if (stoppedBy().length) P.appendChild(h('div', { class: 'alert warn', text: 'Bewegungsrate 0 (' + stoppedBy().join(', ') + '): Du kannst gerade nicht springen.' }));
       P.appendChild(h('div', { class: 'grid vitals' }, [
         statBtn('Weitsprung mit Anlauf', mTxt(lj)), statBtn('Weitsprung ohne Anlauf', mTxt(lj / 2)),
         statBtn('Hochsprung mit Anlauf', mTxt(hj)), statBtn('Hochsprung ohne Anlauf', mTxt(hj / 2))

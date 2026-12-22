@@ -456,3 +456,9 @@ details.cond p { white-space: pre-line; margin: 6px 0 0; }
 .packline { white-space: normal; overflow-wrap: anywhere; }
 .inv li.sub { padding-left: 36px; }
 .inv li.kit .nm { font-weight: 600; }
+.condchips .chip.implied { opacity: .75; border-style: dashed; }
+.fx { margin-top: 12px; }
+.fxgroup h3 { margin: 10px 0 4px; font-size: 16px; }
+.fxgroup ul { margin: 0; padding-left: 20px; }
+.fxgroup.r h3 { color: var(--brass); }
+.fxgroup.s h3 { color: var(--danger); }
