@@ -493,10 +493,10 @@
             h('button', { class: 'btn', text: '−1', onclick: function () { applyDamage(1); } }),
             h('button', { class: 'btn', text: '+1', onclick: function () { applyHeal(1); } }),
             h('button', { class: 'btn', text: '+5', onclick: function () { applyHeal(5); } }),
-            qty,
+            h('div', { class: 'hp-amount', role: 'group', 'aria-label': 'Eigene Menge' }, [qty,
             h('button', { class: 'btn danger', text: 'Schaden', onclick: function () { applyDamage(val()); } }),
             h('button', { class: 'btn brass', text: 'Heilung', onclick: function () { applyHeal(val()); } }),
-            h('button', { class: 'btn', text: 'Temp. TP', onclick: function () { ST.temp = Math.max(ST.temp, val()); save(); render(); } })
+            h('button', { class: 'btn', text: 'Temp. TP', onclick: function () { ST.temp = Math.max(ST.temp, val()); save(); render(); } })])
           ]),
           ui.concPrompt && ST.concentration ? h('div', { class: 'alert' }, [
             h('div', { text: 'Du bist auf ' + ui.concPrompt.name + ' konzentriert. Konstitutionsrettungswurf gegen SG ' + ui.concPrompt.dc + '.' }),
@@ -530,7 +530,7 @@
         h('button', { class: 'btn sm', text: 'Trefferwürfel nutzen', onclick: useHitDie }),
         CHAR.traits.arcaneRecovery ? h('button', { class: 'btn sm', disabled: ST.recoveryUsed, text: ST.recoveryUsed ? 'Arkane Erholung benutzt' : 'Arkane Erholung', onclick: recoveryModal }) : null,
         h('button', { class: 'btn sm', text: 'Kurze Rast', onclick: shortRest }),
-        h('button', { class: 'btn sm danger', text: 'Lange Rast', onclick: function () {
+        h('button', { class: 'btn sm rest', text: 'Lange Rast', onclick: function () {
           var m = modal('Lange Rast', h('div', {}, [h('p', { text: 'Setzt TP, Zauberplätze und Ressourcen zurück und holt ' + (CHAR.traits.allHitDice ? 'alle' : 'die Hälfte deiner') + ' Trefferwürfel zurück.' }), h('div', { class: 'btnrow' }, [h('button', { class: 'btn brass', text: 'Lange Rast machen', onclick: function () { m.close(); longRest(); } }), h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { m.close(); } })])]));
         } })
       ])

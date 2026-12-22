@@ -468,3 +468,6 @@ details.cond p { white-space: pre-line; margin: 6px 0 0; }
 
 /* Als App vom Home-Bildschirm: Abstand zur durchscheinenden iPad-Statusleiste (Liquid Glass dunkelt den oberen Rand ab). */
 @media (display-mode: standalone) { .top { padding-top: calc(env(safe-area-inset-top) + 30px); } }
+
+.hp-amount { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: 14px; padding: 8px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid var(--brass); }
+.btn.rest { border-color: var(--ok); color: var(--ok); background: none; }
