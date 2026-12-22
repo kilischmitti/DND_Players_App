@@ -1,6 +1,6 @@
 /* Offline-Cache: Dateien der App werden beim ersten Öffnen gespeichert, online wird immer die neueste Version geladen.
    Bei einer neuen Version hier die Nummer erhöhen, dann lädt das iPad die neuen Dateien. */
-var CACHE = 'wizbolt-v27';
+var CACHE = 'wizbolt-v28';
 var FILES = ['./', 'index.html', 'style.css', 'manifest.json', 'js/data.js', 'js/flavor.js', 'js/dice.js', 'js/app.js', 'js/features.js', 'js/classfeatures.js', 'js/srd.js', 'js/srd14.js', 'js/equipment.js', 'js/equipment14.js', 'js/packs.js', 'js/origins.js', 'js/profiles.js', 'js/config.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'img/portrait.jpg', 'img/gruppe.jpg'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(FILES.map(function (f) { return fetch(f, { cache: 'reload' }).then(function (r) { if (!r.ok) throw new Error(f); return c.put(f, r); }); })); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {

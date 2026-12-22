@@ -1011,7 +1011,7 @@
     } else if (sub === 'sprung') {
       var str = CHAR.abilities.STR, sm = mod('STR');
       var dex = CHAR.abilities.DEX, dm = mod('DEX'), haus = CHAR.jumpMode !== 'standard';
-      var lj = haus ? str * 0.25 + dex * 0.5 + 0.3 : str * 0.3, hj = Math.max(0, 3 + sm + (haus ? dm : 0)) * 0.3, hM = heightM(B.groesse);
+      var lj = haus ? (str * 0.25 + dex * 0.5) * 0.3 : str * 0.3, hj = Math.max(0, 3 + sm + (haus ? dm : 0)) * 0.3, hM = heightM(B.groesse);
       P.appendChild(h('h2', { text: 'Sprung' }));
       if (stoppedBy().length) P.appendChild(h('div', { class: 'alert warn', text: 'Bewegungsrate 0 (' + stoppedBy().join(', ') + '): Du kannst gerade nicht springen.' }));
       P.appendChild(h('div', { class: 'grid vitals' }, [
@@ -1020,7 +1020,7 @@
       ]));
       P.appendChild(h('ul', { class: 'plain', style: 'margin-top:14px' }, [
         h('li', { text: 'Anlauf: mindestens 3 m Laufstrecke direkt vor dem Sprung. Ohne Anlauf zählt nur die halbe Weite oder Höhe.' }),
-        h('li', { text: haus ? 'Weitsprung = Stärkewert ' + str + ' × 0,25 + Geschicklichkeitswert ' + dex + ' × 0,5 + 0,3 m. Hochsprung = (Stärkemod ' + sg(sm) + ', Geschicklichkeitsmod ' + sg(dm) + ', + 3) × 0,3 m.' : 'Weitsprung = Stärkewert × 0,3 m (Stärke ' + str + '). Hochsprung = (3 ' + (sm < 0 ? '− ' + Math.abs(sm) : '+ ' + sm) + ') × 0,3 m.' }),
+        h('li', { text: haus ? 'Weitsprung = (Stärkewert ' + str + ' × 0,25 + Geschicklichkeitswert ' + dex + ' × 0,5) × 0,3 m. Hochsprung = (Stärkemod ' + sg(sm) + ', Geschicklichkeitsmod ' + sg(dm) + ', + 3) × 0,3 m.' : 'Weitsprung = Stärkewert × 0,3 m (Stärke ' + str + '). Hochsprung = (3 ' + (sm < 0 ? '− ' + Math.abs(sm) : '+ ' + sm) + ') × 0,3 m.' }),
         h('li', { text: 'Jeder Meter, den du springst, kostet 1 Meter Bewegung. Beim Hochsprung kannst du zusätzlich die Arme strecken: Reichweite = Sprunghöhe + 1,5-fache Körpergröße' + (hM ? ' (bei ' + mTxt(hM) + ' sind das zusätzlich ' + mTxt(hM * 1.5) + ')' : '') + '.' }),
         h('li', { text: 'Bei schwierigem Gelände oder Hindernissen verlangt der SL einen Stärkewurf (Athletik).' })
       ]));
