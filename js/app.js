@@ -1052,7 +1052,7 @@
     li.appendChild(h('button', { class: 'nm', onclick: function () { itemModal(it); } }, [
       it.mark ? h('i', { class: 'mk ' + it.mark, title: 'Farbmarkierung aus deinem Inventar-PDF' }) : null,
       h('span', { text: it.name })
-    ]));
+    ].concat(window.WIZ_packLines(it.name, it.ed).map(function (t) { return h('span', { class: 'muted small packline', text: t }); }))));
     var order = ['misc', 'pack', 'body'], short = { misc: 'Sonst.', pack: 'Rucksack', body: 'Körper' };
     li.appendChild(h('button', { class: 'btn sm ghost locbtn', title: 'Ort wechseln', text: short[it.where] || 'Sonst.', onclick: function () { it.where = order[(order.indexOf(it.where) + 1) % order.length]; save(); render(); } }));
     function setQty(n) {
@@ -1077,11 +1077,11 @@
     function draw() {
       list.innerHTML = '';
       all.filter(function (i) { return (!f.ed || i.ed === f.ed || i.ed === 'beide') && (!f.q || i.n.toLowerCase().indexOf(f.q) >= 0) && (!f.cat || i.cat === f.cat); }).sort(function (a, b) { return a.n.localeCompare(b.n, 'de'); }).forEach(function (i) {
-        list.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: i.n }), h('span', { class: 'muted small', text: i.cat + ', ' + (i.kg === null ? 'ohne Gewichtsangabe' : fmtW(i.kg) + ' kg') + (i.ed === 'beide' ? '' : ', Regeln ' + i.ed) })]),
+        list.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: i.n }), h('span', { class: 'muted small', text: i.cat + ', ' + (i.kg === null ? 'ohne Gewichtsangabe' : fmtW(i.kg) + ' kg') + (i.ed === 'beide' ? '' : ', Regeln ' + i.ed) })].concat(window.WIZ_packLines(i.n, i.ed).map(function (t) { return h('span', { class: 'small packline', text: t }); }))),
           h('button', { class: 'btn sm brass', text: 'Hinzufügen', onclick: function (e) {
-            var have = ST.inv.items.filter(function (x) { return x.name === i.n && x.where === where && !x.unit; })[0];
+            var have = ST.inv.items.filter(function (x) { return x.name === i.n && x.where === where && !x.unit && (!window.WIZ_PACKS[i.n] || x.ed === i.ed); })[0];
             if (have) { if (have.qty > 0 && have.weight) have.per = have.weight / have.qty; have.qty++; if (i.kg !== null) have.weight = Math.round((have.per || i.kg) * have.qty * 1000) / 1000; }
-            else ST.inv.items.unshift({ id: 'i' + Date.now() + Math.floor(Math.random() * 1000), name: i.n, qty: 1, unit: '', weight: i.kg, where: where, counts: true, mark: '' });
+            else ST.inv.items.unshift({ id: 'i' + Date.now() + Math.floor(Math.random() * 1000), name: i.n, qty: 1, unit: '', weight: i.kg, where: where, counts: true, mark: '', ed: i.ed });
             save(); e.target.textContent = 'Noch eins'; toast(i.n + ' hinzugefügt.');
           } })]));
       });
