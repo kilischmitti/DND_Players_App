@@ -181,7 +181,7 @@ window.WizConfig = function (api) {
   }
   function addOnce(arr, v) { if (v && arr.indexOf(v) < 0) arr.push(v); }
   function findFeat(name) { return window.WIZ_SRDDATA.feats.filter(function (f) { return name.indexOf(f.name) === 0; })[0]; }
-  function picker(title, items, describe, apply) {
+  function picker(title, items, describe, apply, note) {
     var box = h('ul', { class: 'rows' }), m;
     items.forEach(function (it) {
       var info = h('div', { class: 'libinfo' }, describe(it)); info.hidden = true;
@@ -189,7 +189,7 @@ window.WizConfig = function (api) {
       box.appendChild(h('li', { class: 'libitem' }, [h('div', { class: 'prow' }, [head, h('button', { class: 'btn sm brass', text: 'Wählen', onclick: function () { var msg = apply(it); api.save(); m.close(); api.render(); if (msg) toast(msg); } })]), info]));
     });
     m = modal(title, h('div', {}, [hint('Tippe auf einen Namen für die Einzelheiten.'), box,
-      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Regelstand 2024, SRD 5.2.1 von Wizards of the Coast LLC, CC BY 4.0. Weitere Einträge trägst du selbst ein.' }), h('button', { class: 'btn', text: 'Abbrechen', onclick: function () { m.close(); } })])]), true);
+      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: note || 'Regelstand 2024, SRD 5.2.1 von Wizards of the Coast LLC, CC BY 4.0. Weitere Einträge trägst du selbst ein.' }), h('button', { class: 'btn', text: 'Abbrechen', onclick: function () { m.close(); } })])]), true);
   }
   function para(label, t) { return h('p', {}, [h('b', { text: label + ': ' }), t]); }
   function classModal() {
@@ -208,7 +208,7 @@ window.WizConfig = function (api) {
     });
   }
   function speciesModal() {
-    picker('Spezies wählen', window.WIZ_SRDDATA.species, function (s) {
+    picker('Spezies wählen', window.WIZ_SRDDATA.species.concat(window.WIZ_SPECIES14).slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); }), function (s) {
       return [para('Größe', s.size), para('Bewegungsrate', s.speed)].concat(s.traits.map(function (t) { return para(t[0], t[1]); }));
     }, function (s) {
       var C = P().char, dark = s.traits.filter(function (t) { return t[0] === 'Dunkelsicht'; })[0];
@@ -217,7 +217,7 @@ window.WizConfig = function (api) {
       P().content.features = P().content.features.filter(function (g) { return g.group.indexOf('Spezies: ') !== 0; });
       s.traits.forEach(function (t) { addFeature('Spezies: ' + s.name, t[0], t[1]); });
       return s.name + ' übernommen. Die Merkmale stehen im Tab „Merkmale“.';
-    });
+    }, 'Ohne Zusatz: Regeln 2024 (SRD 5.2.1). „(2014)“: SRD 5.1. Beide von Wizards of the Coast LLC, CC BY 4.0. Die übrigen Völker sind Kurzbeschreibungen in eigenen Worten, die genauen Regeln stehen im Buch.');
   }
   function backgroundModal() {
     picker('Hintergrund wählen', window.WIZ_SRDDATA.backgrounds, function (b) {
