@@ -317,7 +317,7 @@ window.WizConfig = function (api) {
     function all() { return (lib.ed === '2014' ? [] : window.WIZ_SRD).concat(lib.ed === '2024' ? [] : window.WIZ_SRD14).sort(function (a, b) { return a.level - b.level || a.name.localeCompare(b.name, 'de') || b.source.localeCompare(a.source); }); }
     var classes = []; window.WIZ_SRD.concat(window.WIZ_SRD14).forEach(function (s) { s.classes.split(', ').forEach(function (k) { if (classes.indexOf(k) < 0) classes.push(k); }); }); classes.sort();
     var schools = []; window.WIZ_SRD.concat(window.WIZ_SRD14).forEach(function (s) { if (schools.indexOf(s.school) < 0) schools.push(s.school); }); schools.sort(function (a, b) { return a.localeCompare(b, 'de'); });
-    var list = h('ul', { class: 'rows' }), count = h('p', { class: 'muted small' }), m;
+    var list = h('ul', { class: 'rows' }), count = h('p', { class: 'muted small' }), m, open = {};
     function order(a, b) {
       var name = a.name.localeCompare(b.name, 'de');
       if (lib.sort === 'school') return a.school.localeCompare(b.school, 'de') || a.level - b.level || name;
@@ -331,10 +331,21 @@ window.WizConfig = function (api) {
       count.textContent = hits.length + ' Zauber' + (hits.length > 60 ? ', die ersten 60 werden gezeigt. Grenze die Auswahl ein.' : '');
       hits.slice(0, 60).forEach(function (s) {
         var got = have[s.name.toLowerCase()];
-        list.appendChild(h('li', { class: 'prow' }, [h('b', { text: s.name }), h('span', { class: 'muted small', text: (s.level ? 'Grad ' + s.level : 'Zaubertrick') + ', ' + s.school + ', ' + (s.id.indexOf('srd14-') === 0 ? '2014' : '2024') }),
+        var info = h('div', { class: 'libinfo' }, [
+          h('dl', {}, [['Zeitaufwand', s.time], ['Reichweite', s.range], ['Komponenten', s.comp], ['Wirkungsdauer', s.duration], ['Klassen', s.classes]].reduce(function (all, x) {
+            return x[1] ? all.concat([h('dt', { text: x[0] }), h('dd', { text: x[1] })]) : all;
+          }, [])),
+          h('p', { text: s.text }),
+          s.higher ? h('p', {}, [h('b', { text: 'Auf höheren Graden: ' }), s.higher]) : null
+        ]);
+        info.hidden = !open[s.id];
+        var head = h('button', { type: 'button', class: 'libname', 'aria-expanded': String(!info.hidden), onclick: function () {
+          info.hidden = !info.hidden; open[s.id] = !info.hidden; head.setAttribute('aria-expanded', String(!info.hidden));
+        } }, [h('b', { text: s.name }), h('span', { class: 'muted small', text: (s.level ? 'Grad ' + s.level : 'Zaubertrick') + ', ' + s.school + ', ' + edition(s) })]);
+        list.appendChild(h('li', { class: 'libitem' }, [h('div', { class: 'prow' }, [head,
           h('button', { class: 'btn sm' + (got ? ' ghost' : ' brass'), disabled: got, text: got ? 'vorhanden' : 'Hinzufügen', onclick: function (e) {
             P().content.spells.push(PR.clone(s)); have[s.name.toLowerCase()] = true; api.save(); e.target.disabled = true; e.target.textContent = 'vorhanden';
-          } })]));
+          } })]), info]));
       });
     }
     m = modal('Zauberbibliothek', h('div', {}, [
@@ -345,9 +356,9 @@ window.WizConfig = function (api) {
         select('Klasse', lib.klass, [['', 'alle']].concat(classes.map(function (k) { return [k, k]; })), function (v) { lib.klass = v; draw(); }),
         select('Schule', lib.school, [['', 'alle']].concat(schools.map(function (k) { return [k, k]; })), function (v) { lib.school = v; draw(); }),
         select('Sortieren nach', lib.sort, [['level', 'Grad'], ['school', 'Schule'], ['name', 'Name']], function (v) { lib.sort = v; draw(); })
-      ]), count, list,
-      h('p', { class: 'muted small', text: 'Enthält Material aus den Systemreferenzdokumenten 5.1 und 5.2.1 von Wizards of the Coast LLC (dndbeyond.com/srd), lizenziert unter CC BY 4.0. Die SRD enthalten nicht alle Zauber der Spielerhandbücher.' }),
-      h('div', { class: 'btnrow' }, [h('button', { class: 'btn', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
+      ]), count, h('p', { class: 'muted small', text: 'Tippe auf einen Zauber, um die Beschreibung zu lesen.' }), list,
+      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Enthält Material aus den Systemreferenzdokumenten 5.1 und 5.2.1 von Wizards of the Coast LLC (dndbeyond.com/srd), lizenziert unter CC BY 4.0. Die SRD enthalten nicht alle Zauber der Spielerhandbücher.' }),
+        h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
     ]), true);
     draw();
   }
