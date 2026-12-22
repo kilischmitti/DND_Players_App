@@ -139,12 +139,14 @@
   function d20Pill(label, bonus, forceMode, opt) {
     opt = opt || {};
     var mode = forceMode || ui.mode;
-    var r = D.d20(bonus, mode);
+    var worn = 2 * (+ST.exhaustion || 0);
+    var r = D.d20(bonus - worn, mode);
     if (!forceMode) ui.mode = null;
     var note = '';
     if (CHAR.traits.lucky && r.kept === 1) { var n = D.randInt(20); r.rolls[r.rolls.indexOf(1)] = n; r.kept = n; note = ' · Glück: 1 neu gewürfelt'; }
     if (opt.min10 && r.kept < 10) { note += ' · Verlässliches Talent: ' + r.kept + ' zählt als 10'; }
     var used = opt.min10 ? Math.max(10, r.kept) : r.kept;
+    if (worn) note += ' · Erschöpfung −' + worn;
     var total = used + r.mod, crit = r.kept >= (opt.critFrom || 20), fumble = r.kept === 1;
     var tag = mode === 'adv' ? ' mit Vorteil' : mode === 'dis' ? ' mit Nachteil' : '';
     var dd = r.rolls.map(function (v) { return { sides: 20, v: v, drop: r.rolls.length === 2 && v !== r.kept }; });
@@ -348,6 +350,7 @@
     var back = CHAR.traits.allHitDice ? CHAR.hitDiceMax : Math.max(1, Math.floor(CHAR.hitDiceMax / 2));
     ST.hitDice = Math.min(CHAR.hitDiceMax, ST.hitDice + back);
     ST.recoveryUsed = false; ST.miUsed = false; ST.initiative = null; ST.mageArmor = false; ST.shieldSpell = false; ST.death = { s: 0, f: 0 }; ui.concPrompt = null;
+    if (ST.exhaustion > 0) ST.exhaustion--;
     save(); render(); toast('Lange Rast gemacht.');
   }
   function shortRest() {
@@ -416,6 +419,8 @@
       io
     ]);
     el.appendChild(row);
+    var states = (ST.conditions || []).concat(ST.exhaustion ? ['Erschöpfung ' + ST.exhaustion] : []);
+    if (states.length) el.appendChild(h('button', { class: 'condbar', text: 'Zustände: ' + states.join(', '), onclick: function () { ui.tab = 'held'; render(); var p = document.querySelector('.condchips'); if (p) p.parentNode.scrollIntoView({ block: 'center' }); } }));
     if (ST.concentration) el.appendChild(h('div', { class: 'conc' }, [
       h('span', {}, ['Konzentration: ', h('b', { text: ST.concentration })]),
       h('button', { class: 'btn sm ghost', text: 'Beenden', onclick: function () { ST.concentration = null; ui.concPrompt = null; save(); render(); } })
@@ -537,7 +542,7 @@
     root.appendChild(h('div', { class: 'grid vitals', style: 'margin-top:16px' }, [
       statBtn('Rüstungsklasse' + (armorText() ? ' (' + armorText() + ')' : ' (tippen: Rüstung)'), armor(), armorModal, mageOn() || ST.shieldSpell),
       statBtn(ST.initiative !== null && ST.initiative !== undefined ? 'Initiative (tippen: ändern)' : 'Initiative würfeln', ST.initiative !== null && ST.initiative !== undefined ? ST.initiative : sg(initBonus()), function () { if (ST.initiative !== null && ST.initiative !== undefined) initiativeModal(); else rollInitiative(); }, ST.initiative !== null && ST.initiative !== undefined),
-      statBtn('Bewegungsrate', CHAR.speed || '–'),
+      statBtn(ST.exhaustion ? 'Bewegungsrate (erschöpft)' : 'Bewegungsrate', speedText()),
       statBtn('Übungsbonus', sg(pb())),
       CHAR.darkvision ? statBtn('Dunkelsicht', CHAR.darkvision) : null,
       isCaster() ? statBtn('Zauber-SG', spellDC()) : null,
@@ -565,6 +570,7 @@
         h('div', { class: 'acts' }, acts)
       ]);
     }));
+    root.appendChild(conditionPanel());
     root.appendChild(combatPanel());
     root.appendChild(ab);
   }
@@ -608,6 +614,30 @@
       w.dice ? h('button', { class: 'tag', text: deWuerfel(D.format(dmg)) + ' ' + w.type, onclick: function () { var p = dicePill('Schaden, ' + w.type, D.format(dmg), 0, ui.crit); ui.crit = false; showRoll(w.name, w.magic ? 'magischer Schaden' : 'Schaden', [p]); } }) : null,
       left !== null ? h('button', { class: 'tag', disabled: left < 1, text: 'Aufladung ' + left + '/' + w.uses, onclick: function () { if (spend(w)) { save(); render(); toast('Aufladung von ' + w.name + ' verbraucht.'); } } }) : null
     ]);
+  }
+  function speedText() {
+    var base = parseFloat(String(CHAR.speed || '').replace(',', '.'));
+    if (!ST.exhaustion || isNaN(base)) return CHAR.speed || '–';
+    return mTxt(Math.max(0, base - 1.5 * ST.exhaustion));
+  }
+  function conditionPanel() {
+    var R = window.WIZ_SRDDATA, on = ST.conditions || (ST.conditions = []), ex = +ST.exhaustion || 0;
+    function setEx(n) { ST.exhaustion = Math.max(0, Math.min(6, n)); save(); render(); }
+    function info(title, text) { return h('details', { class: 'cond' }, [h('summary', { text: title }), h('p', { text: text })]); }
+    return h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Zustände' }),
+      h('div', { class: 'condchips' }, R.conditions.map(function (c) {
+        var active = on.indexOf(c.name) >= 0;
+        return h('button', { class: 'chip', 'aria-pressed': String(active), text: c.name, onclick: function () { if (active) on.splice(on.indexOf(c.name), 1); else on.push(c.name); save(); render(); } });
+      })),
+      h('div', { class: 'exrow' }, [h('b', { text: 'Erschöpfung' }),
+        h('button', { class: 'btn sm', 'aria-label': 'Erschöpfung verringern', text: '−', onclick: function () { setEx(ex - 1); } }),
+        h('b', { class: 'num', text: ex + ' / 6' }),
+        h('button', { class: 'btn sm', 'aria-label': 'Erschöpfung erhöhen', text: '+', onclick: function () { setEx(ex + 1); } }),
+        h('span', { class: 'muted small', text: ex >= 6 ? 'Stufe 6: Dein Charakter stirbt.' : ex ? 'W20-Würfe −' + 2 * ex + ' (rechnet die App), Bewegung −' + mTxt(1.5 * ex) : 'Eine lange Rast entfernt eine Stufe.' })
+      ]),
+      ex ? info('Erschöpfung: Regeltext', R.exhaustion) : null
+    ].concat(R.conditions.filter(function (c) { return on.indexOf(c.name) >= 0; }).map(function (c) { return info(c.name + ': Was bedeutet das?', c.text); }),
+      [on.length ? h('p', { class: 'muted small', text: 'Vorteil oder Nachteil durch Zustände stellst du selbst oben ein.' }) : null]));
   }
   function combatPanel() {
     var cols = ACTS.map(function (a) {

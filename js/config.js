@@ -159,8 +159,96 @@ window.WizConfig = function (api) {
       input
     ]);
   }
+  /* ---------- Vorauswahl aus dem SRD ---------- */
+  var SLOTS = [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1]];
+  function slotsFor(caster, level) {
+    var out = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    if (caster === 'pact') { out[Math.min(5, Math.ceil(level / 2)) - 1] = level >= 17 ? 4 : level >= 11 ? 3 : level >= 2 ? 2 : 1; return out; }
+    if (!caster) return out;
+    SLOTS[(caster === 'half' ? Math.ceil(level / 2) : level) - 1].forEach(function (n, i) { out[i] = n; });
+    return out;
+  }
+  function skillsIn(text) { return window.WIZ_SKILLS.filter(function (s) { return text.indexOf(s.name) >= 0; }); }
+  function abilName(id) { return window.WIZ_ABILITIES.filter(function (a) { return a.id === id; })[0].name; }
+  function featureGroup(name) {
+    var groups = P().content.features, g = groups.filter(function (x) { return x.group === name; })[0];
+    if (!g) groups.push(g = { group: name, items: [] });
+    return g;
+  }
+  function addFeature(group, name, text) {
+    var g = featureGroup(group);
+    if (!g.items.some(function (x) { return x.name === name; })) g.items.push({ id: PR.newId(), name: name, text: text, act: '', options: [] });
+  }
+  function addOnce(arr, v) { if (v && arr.indexOf(v) < 0) arr.push(v); }
+  function findFeat(name) { return window.WIZ_SRDDATA.feats.filter(function (f) { return name.indexOf(f.name) === 0; })[0]; }
+  function picker(title, items, describe, apply) {
+    var box = h('ul', { class: 'rows' }), m;
+    items.forEach(function (it) {
+      var info = h('div', { class: 'libinfo' }, describe(it)); info.hidden = true;
+      var head = h('button', { type: 'button', class: 'libname', 'aria-expanded': 'false', onclick: function () { info.hidden = !info.hidden; head.setAttribute('aria-expanded', String(!info.hidden)); } }, [h('b', { text: it.name })]);
+      box.appendChild(h('li', { class: 'libitem' }, [h('div', { class: 'prow' }, [head, h('button', { class: 'btn sm brass', text: 'Wählen', onclick: function () { var msg = apply(it); api.save(); m.close(); api.render(); if (msg) toast(msg); } })]), info]));
+    });
+    m = modal(title, h('div', {}, [hint('Tippe auf einen Namen für die Einzelheiten.'), box,
+      h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Regelstand 2024, SRD 5.2.1 von Wizards of the Coast LLC, CC BY 4.0. Weitere Einträge trägst du selbst ein.' }), h('button', { class: 'btn', text: 'Abbrechen', onclick: function () { m.close(); } })])]), true);
+  }
+  function para(label, t) { return h('p', {}, [h('b', { text: label + ': ' }), t]); }
+  function classModal() {
+    picker('Klasse wählen', window.WIZ_SRDDATA.classes, function (k) {
+      return [para('Trefferwürfel', 'W' + k.die), para('Rettungswürfe', k.saves), para('Fertigkeiten', k.skills), para('Waffen', k.weapons), para('Rüstung', k.armor), k.spell ? para('Zauberattribut', abilName(k.spell)) : null];
+    }, function (k) {
+      var C = P().char, S = P().state, con = Math.floor((C.abilities.CON - 10) / 2);
+      C.klass = k.name; C.hitDie = k.die; C.hitDiceMax = C.level; S.hitDice = C.level;
+      C.saveProf = {}; window.WIZ_ABILITIES.forEach(function (a) { if (k.saves.indexOf(a.name) >= 0) C.saveProf[a.id] = true; });
+      C.armorProf = { light: /Leichte/.test(k.armor), medium: /mittelschwere/.test(k.armor), heavy: /und schwere/.test(k.armor), shield: /Schild/.test(k.armor) };
+      C.bio.weapons = [k.weapons];
+      C.spellAbility = k.spell; C.slotsMax = slotsFor(k.caster, C.level).reduce(function (o, n, i) { o[i + 1] = n; return o; }, {}); C.traits.pactSlots = k.caster === 'pact';
+      S.slotsUsed = {};
+      C.hpMax = Math.max(1, k.die + con + (C.level - 1) * Math.max(1, k.die / 2 + 1 + con)); S.hp = C.hpMax;
+      return k.name + ' übernommen. TP-Maximum ' + C.hpMax + ' (Durchschnitt). Fertigkeiten wählst du unter „Übungen“.';
+    });
+  }
+  function speciesModal() {
+    picker('Spezies wählen', window.WIZ_SRDDATA.species, function (s) {
+      return [para('Größe', s.size), para('Bewegungsrate', s.speed)].concat(s.traits.map(function (t) { return para(t[0], t[1]); }));
+    }, function (s) {
+      var C = P().char, dark = s.traits.filter(function (t) { return t[0] === 'Dunkelsicht'; })[0];
+      C.race = s.name; C.speed = s.speed; C.bio.groessenkat = s.size.split(' ')[0];
+      var m = dark && /(\d+) Metern/.exec(dark[1]); C.darkvision = m ? m[1] + ' m' : '';
+      P().content.features = P().content.features.filter(function (g) { return g.group.indexOf('Spezies: ') !== 0; });
+      s.traits.forEach(function (t) { addFeature('Spezies: ' + s.name, t[0], t[1]); });
+      return s.name + ' übernommen. Die Merkmale stehen im Tab „Merkmale“.';
+    });
+  }
+  function backgroundModal() {
+    picker('Hintergrund wählen', window.WIZ_SRDDATA.backgrounds, function (b) {
+      return [para('Fertigkeiten', b.skills), para('Talent', b.feat), para('Werkzeug', b.tool), para('Attributswerte', b.abil + ' (einen um 2 und einen um 1 erhöhen, oder alle um 1)'), para('Ausrüstung', b.equip)];
+    }, function (b) {
+      var C = P().char, f = findFeat(b.feat);
+      C.background = b.name;
+      skillsIn(b.skills).forEach(function (s) { if (!C.skillProf[s.id]) C.skillProf[s.id] = true; });
+      if (b.tool.indexOf('Wähle') !== 0) addOnce(C.bio.tools, b.tool);
+      if (f) addFeature('Talente', b.feat, f.text);
+      return b.name + ' übernommen. Attributswerte (' + b.abil + ') erhöhst du selbst.';
+    });
+  }
+  function featModal() {
+    picker('Talent wählen', window.WIZ_SRDDATA.feats, function (f) { return [para('Art', f.cat), h('p', { text: f.text })]; },
+      function (f) { addFeature('Talente', f.name, f.text); return f.name + ' hinzugefügt.'; });
+  }
+  function toggleList(arr, all) {
+    var extra = arr.filter(function (v) { return v && all.indexOf(v) < 0; });
+    var own = h('input', { type: 'text', placeholder: 'eigener Eintrag', 'aria-label': 'Eigener Eintrag' });
+    return h('div', {}, [h('div', { class: 'condchips' }, all.concat(extra).map(function (v) {
+      var on = arr.indexOf(v) >= 0;
+      return h('button', { type: 'button', class: 'chip', 'aria-pressed': String(on), text: v, onclick: function () { if (on) arr.splice(arr.indexOf(v), 1); else arr.push(v); done(); } });
+    })), h('div', { class: 'btnrow', style: 'margin-top:8px' }, [own, h('button', { type: 'button', class: 'btn sm', text: 'Dazu', onclick: function () { var v = own.value.trim(); if (v) { addOnce(arr, v); done(); } } })])]);
+  }
   function basis(root) {
     var C = P().char, S = P().state;
+    root.appendChild(panel('Vorauswahl aus den Grundregeln', [
+      h('div', { class: 'btnrow' }, [h('button', { class: 'btn brass', text: 'Klasse wählen', onclick: classModal }), h('button', { class: 'btn brass', text: 'Spezies wählen', onclick: speciesModal }), h('button', { class: 'btn brass', text: 'Hintergrund wählen', onclick: backgroundModal })]),
+      hint('Füllt die passenden Felder aus. Alles lässt sich danach ändern.')
+    ]));
     root.appendChild(panel('Grundwerte', [h('div', { class: 'bgrid' }, [
       text('Name', C, 'name'), text('Spieler', C, 'player'), text('Volk / Spezies', C, 'race'),
       text('Klasse (mit Unterklasse)', C, 'klass'), text('Hintergrund', C, 'background'), num('Stufe', C, 'level', 1, 20),
@@ -189,6 +277,8 @@ window.WizConfig = function (api) {
       })));
     }))]));
     root.appendChild(panel('Rüstungsvertrautheit', [h('div', { class: 'bgrid' }, window.WIZ_ARMOR_CATS.map(function (c) { return check(c[1], C.armorProf, c[0]); }))]));
+    root.appendChild(panel('Sprachen', [hint('Üblich sind Gemeinsprache und zwei weitere.'), toggleList(C.bio.languages, window.WIZ_SRDDATA.languages)]));
+    root.appendChild(panel('Werkzeuge', [toggleList(C.bio.tools, window.WIZ_ITEMDB.filter(function (i) { return i.cat === 'Werkzeug'; }).map(function (i) { return i.n; }))]));
   }
   function magie(root) {
     var C = P().char;
@@ -497,6 +587,7 @@ window.WizConfig = function (api) {
     });
     box.appendChild(h('div', { class: 'btnrow' }, [
       h('button', { class: 'btn brass', text: 'Aus Vorlage hinzufügen', onclick: templates }),
+      h('button', { class: 'btn brass', text: 'Talent aus Liste', onclick: featModal }),
       h('button', { class: 'btn', text: 'Leere Gruppe hinzufügen', onclick: function () { groups.push({ group: 'Neue Gruppe', items: [] }); done(); } })
     ]));
     root.appendChild(panel('Merkmale und Fähigkeiten', [box]));
