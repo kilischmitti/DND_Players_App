@@ -607,7 +607,7 @@ window.WizConfig = function (api) {
         var name = 'Unterklasse: ' + t.name;
         var done = groups.some(function (g) { return g.items.some(function (x) { return x.name === name; }); });
         list.appendChild(h('li', {}, [h('div', { class: 'prow' }, [
-          h('div', { class: 'libname' }, [h('b', { text: t.name }), h('span', { class: 'muted small', text: t.klass + ', engl. ' + t.en + (t.srd ? ', Merkmale als Vorlage vorhanden' : '') }), h('span', { class: 'small', text: t.text })]),
+          h('div', { class: 'libname' }, [h('b', { text: t.name }), h('span', { class: 'muted small', text: t.klass + ', engl. ' + t.en + (t.book && f.ed === '2014' ? ', ' + t.book : '') + (t.srd ? ', Merkmale als Vorlage vorhanden' : '') }), h('span', { class: 'small', text: t.text })]),
           h('button', { class: 'btn sm brass', disabled: done, text: done ? 'gewählt' : 'Wählen', onclick: function (e) {
             var g = groups.filter(function (y) { return y.group === 'Unterklasse'; })[0];
             if (!g) groups.push(g = { group: 'Unterklasse', items: [] });
