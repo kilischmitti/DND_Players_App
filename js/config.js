@@ -599,15 +599,15 @@ window.WizConfig = function (api) {
     var groups = P().content.features, m, list = h('ul', { class: 'rows cflist' }), own = String(P().char.klass || '');
     var classes = [];
     window.WIZ_SUBCLASSES.forEach(function (t) { if (classes.indexOf(t.klass) < 0) classes.push(t.klass); });
-    var f = { ed: '2024', klass: classes.filter(function (k) { return own.indexOf(k) >= 0; })[0] || '' };
+    var f = { ed: '', klass: classes.filter(function (k) { return own.indexOf(k) >= 0; })[0] || '' };
     function draw() {
       list.innerHTML = '';
       window.WIZ_SUBCLASSES.forEach(function (t) {
-        if ((f.klass && t.klass !== f.klass) || (t.ed !== 'beide' && t.ed !== f.ed)) return;
+        if ((f.klass && t.klass !== f.klass) || (f.ed && t.ed !== 'beide' && t.ed !== f.ed)) return;
         var name = 'Unterklasse: ' + t.name;
         var done = groups.some(function (g) { return g.items.some(function (x) { return x.name === name; }); });
         list.appendChild(h('li', {}, [h('div', { class: 'prow' }, [
-          h('div', { class: 'libname' }, [h('b', { text: t.name }), h('span', { class: 'muted small', text: t.klass + ', engl. ' + t.en + (t.book && f.ed === '2014' ? ', ' + t.book : '') + (t.srd ? ', Merkmale als Vorlage vorhanden' : '') }), h('span', { class: 'small', text: t.text })]),
+          h('div', { class: 'libname' }, [h('b', { text: t.name }), h('span', { class: 'muted small', text: t.klass + ', engl. ' + t.en + (t.book ? ', ' + t.book : t.ed === '2024' ? ', Handbuch 2024' : t.ed === '2014' ? ', Handbuch 2014' : '') + (t.srd ? ', Merkmale als Vorlage vorhanden' : '') }), h('span', { class: 'small', text: t.text })]),
           h('button', { class: 'btn sm brass', disabled: done, text: done ? 'gewählt' : 'Wählen', onclick: function (e) {
             var g = groups.filter(function (y) { return y.group === 'Unterklasse'; })[0];
             if (!g) groups.push(g = { group: 'Unterklasse', items: [] });
@@ -620,7 +620,7 @@ window.WizConfig = function (api) {
     m = modal('Unterklasse wählen', h('div', {}, [
       h('div', { class: 'bgrid' }, [
         select('Klasse', f.klass, [['', 'alle']].concat(classes.map(function (k) { return [k, k]; })), function (v) { f.klass = v; draw(); }),
-        select('Regelstand', f.ed, [['2024', '2024'], ['2014', '2014']], function (v) { f.ed = v; draw(); })
+        select('Regelstand', f.ed, [['', 'alle'], ['2024', '2024'], ['2014', '2014']], function (v) { f.ed = v; draw(); })
       ]),
       hint('Kurzbeschreibungen in eigenen Worten. Deutsche Namen können vom Buch abweichen. Die Merkmale aus deinem Buch trägst du in der Gruppe „Unterklasse“ über „Merkmal hinzufügen“ ein.'),
       list,
