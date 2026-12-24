@@ -89,7 +89,7 @@ window.WIZ_DEFAULT_CHAR = {
     ],
     "armor": "Keine Rüstungsübung"
   },
-  prepMax: null,   // null = Int-Mod + Stufe
+  prepMax: 14,     // null = Int-Mod + Stufe
   heavyLoad: 140   // „Stark belastet“ ab, laut Inventar-PDF
 };
 

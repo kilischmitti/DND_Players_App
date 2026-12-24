@@ -143,7 +143,14 @@
     e.name = p.char.name; writeIndex(i);
   }
   function read(id) {
-    try { var o = JSON.parse(localStorage.getItem(PRE + id)); return o ? normalize(o) : null; } catch (e) { return null; }
+    try { var o = JSON.parse(localStorage.getItem(PRE + id)); if (!o) return null;
+      var p = normalize(o);
+      // Einmalig: vorhandenen Wizbolt auf 14 vorbereitbare Zauber setzen
+      if (p.char.name === 'Electrognomus Wizbolt' && !p.char.prepMig) {
+        if (p.char.prepMax === null || p.char.prepMax === undefined || p.char.prepMax === '') p.char.prepMax = 14;
+        p.char.prepMig = 1;
+      }
+      return p; } catch (e) { return null; }
   }
   window.WizProfiles = {
     LV: LV, clone: clone, newId: newId,
