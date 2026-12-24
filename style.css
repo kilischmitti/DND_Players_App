@@ -522,3 +522,21 @@ input, select, textarea { font-size: max(16px, 1em); }
   html { min-height: calc(100% + env(safe-area-inset-top)); }
 }
 .tray { box-shadow: 0 100px 0 #222a44; } /* füllt einen eventuellen Rest unter der Leiste */
+
+/* 3D-Würfel */
+.dice-canvas { position: relative; z-index: 2; width: min(96vw, 900px); height: min(64vh, 520px); margin: -40px 0; }
+.dice-stage .fx-glow, .dice-stage .fx-rays, .dice-stage .fx-ring { animation-delay: 1.2s; }
+.dice-stage .fx-ring.r2 { animation-delay: 1.4s; }
+.dice-stage .fx-banner { animation-delay: 1.3s; }
+
+/* Kampf- und Zaubereffekte */
+.fx-stage { position: fixed; inset: 0; z-index: 90; touch-action: manipulation; }
+.fx-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fx-word { position: absolute; left: 0; right: 0; top: 68%; text-align: center; font-size: clamp(46px, 9vw, 92px); font-weight: 800; color: #fff3d0; text-shadow: 0 0 28px rgba(255,190,70,.95), 0 4px 0 #3a2704; opacity: 0; animation: fxWord .5s cubic-bezier(.2,1.6,.4,1) both; }
+.fx-word.miss { color: #c9cfdd; text-shadow: 0 4px 0 #1b2030; }
+.fx-word.kill { color: #ffd4cf; text-shadow: 0 0 34px rgba(255,40,30,.95), 0 5px 0 #4a0a0c; }
+@keyframes fxWord { from { opacity: 0; transform: scale(2.2) rotate(-6deg); } to { opacity: 1; transform: scale(1) rotate(-3deg); } }
+.outcome { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tray-h) + env(safe-area-inset-bottom) + 14px); z-index: 35; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; width: max-content; max-width: 94vw; padding: 12px 14px; background: var(--panel-hi); border: 2px solid var(--brass); border-radius: var(--r); box-shadow: 0 12px 34px rgba(0,0,0,.55); }
+.outcome b { margin-right: 6px; font-size: 19px; }
+.outcome .btn { min-height: 48px; }
+.btn.danger-fill { background: #8e2430; border-color: #ff7a6b; color: #ffe3df; }

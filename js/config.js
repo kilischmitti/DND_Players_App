@@ -773,7 +773,7 @@ window.WizConfig = function (api) {
       select('Sprungweiten', C.jumpMode, [['haus', 'Formel eurer Runde (Stärke und Geschicklichkeit)'], ['standard', 'Grundregel (nur Stärke)']], function (v) { C.jumpMode = v; done(); }),
       check('Fester Bonus auf Zauberschaden (Hausregel)', set, 'damageBonusOn', true),
       set.damageBonusOn ? h('div', { class: 'bgrid' }, [num('Bonus pro Schadenswurf', set, 'spellDamageBonus', 0, 30)]) : null,
-      check('Würfelanimation in der Bildmitte', set, 'diceAnim')
+      check('3D-Würfelanimation in der Bildmitte', set, 'diceAnim'), check('Kampf- und Zaubereffekte (Abfrage nach dem Wurf)', set, 'fx'), check('Ton bei Würfeln und Effekten', set, 'sound')
     ]));
     var L = C.load;
     root.appendChild(panel('Traglast', [

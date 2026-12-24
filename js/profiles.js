@@ -41,7 +41,7 @@
       inspiration: false, mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
       miUsed: false, conditions: [], exhaustion: 0, mi: { klass: '', cantrips: ['', ''], spell: '' }, prepared: {}, notes: [],
       inv: { coins: { PM: 0, GM: 0, EM: 0, SM: 0, KM: 0 }, items: [] },
-      settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true }
+      settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true, fx: true, sound: true }
     };
   }
 
@@ -150,6 +150,7 @@
         if (p.char.prepMax === null || p.char.prepMax === undefined || p.char.prepMax === '') p.char.prepMax = 14;
         p.char.prepMig = 1;
       }
+      ['fx', 'sound'].forEach(function (k) { if (p.state.settings && p.state.settings[k] === undefined) p.state.settings[k] = true; });
       return p; } catch (e) { return null; }
   }
   window.WizProfiles = {

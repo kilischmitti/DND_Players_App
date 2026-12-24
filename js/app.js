@@ -225,45 +225,27 @@
     r.groups.forEach(function (g) { if (g.sign > 0) g.values.forEach(function (v) { dd.push({ sides: g.sides, v: v }); }); });
     return { label: label, value: r.total, detail: diceText(r), tone: critDouble ? 'crit' : '', dice: dd };
   }
-  function showRoll(title, sub, pills) {
+  function showRoll(title, sub, pills, after) {
+    closeOutcome();
     var entry = { title: title, sub: sub || '', pills: pills, ts: new Date() };
     ui.last = entry; ui.history.unshift(entry); if (ui.history.length > 60) ui.history.pop();
-    var done = function () { if (document.getElementById('formula')) render(); renderTray(true); renderHead(); if (ui.drawer) renderDrawer(); };
+    var done = function () { if (document.getElementById('formula')) render(); renderTray(true); renderHead(); if (ui.drawer) renderDrawer(); if (after) after(); };
     playDice(entry, done);
   }
 
   /* ---------- Würfelanimation ---------- */
-  var DIE_PATH = {
-    4: '50,6 94,86 6,86', 6: '14,14 86,14 86,86 14,86', 8: '50,4 94,50 50,96 6,50', 10: '50,4 90,38 76,92 24,92 10,38',
-    12: '50,5 93,36 77,88 23,88 7,36', 20: '50,4 90,27 90,73 50,96 10,73 10,27'
-  };
   var anim = { finish: null };
-  function dieSvg(sides) {
-    if (sides === 2) return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" class="body"/><circle cx="50" cy="50" r="35" class="in"/><circle cx="50" cy="50" r="41" class="in rim"/></svg>';
-    var pts = DIE_PATH[sides] || DIE_PATH[sides === 100 ? 10 : 20];
-    var inner = sides === 20 ? '<polygon points="50,24 74,64 26,64" class="in"/><path d="M50 4V24M90 27L74 64M90 73L74 64M50 96V64M10 73L26 64M10 27L50 24M50 24L74 64M26 64L74 64M26 64L50 24" class="in"/>' : '';
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="' + pts + '" class="body"/>' + inner + '</svg>';
-  }
   function reducedMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function playDice(entry, done) {
     if (anim.finish) anim.finish();
     var dice = [];
     entry.pills.forEach(function (p) { if (p.dice) dice = dice.concat(p.dice); });
-    var isD20 = entry.pills.some(function (p) { return p.nat20 || p.nat1; });
     var nat20 = entry.pills.some(function (p) { return p.nat20; }), nat1 = !nat20 && entry.pills.some(function (p) { return p.nat1; });
-    if (!dice.length || ST.settings.diceAnim === false || reducedMotion() || !document.body.animate) { done(); return; }
+    if (!dice.length || ST.settings.diceAnim === false || reducedMotion() || !document.body.animate || !window.WizDice3d) { done(); return; }
     var more = Math.max(0, dice.length - 8); dice = dice.slice(0, 8);
-    var cls = 'dice-stage' + (nat20 ? ' is-crit' : nat1 ? ' is-fumble' : '') + (dice.length > 4 ? ' many' : '');
-    var stage = h('div', { class: cls, 'aria-hidden': 'true' });
-    var row = h('div', { class: 'dice-row' });
-    var faces = [];
-    dice.forEach(function (d, i) {
-      var face = h('b', { class: 'n', text: String(1 + Math.floor(Math.random() * d.sides)) });
-      var el = h('div', { class: 'dz d' + d.sides, style: 'animation-delay:' + (i * 70) + 'ms' });
-      el.innerHTML = dieSvg(d.sides); el.appendChild(face);
-      row.appendChild(el); faces.push({ el: el, face: face, d: d });
-    });
-    stage.appendChild(row);
+    var stage = h('div', { class: 'dice-stage' + (nat20 ? ' is-crit' : nat1 ? ' is-fumble' : ''), 'aria-hidden': 'true' });
+    var canvas = h('canvas', { class: 'dice-canvas' });
+    stage.appendChild(canvas);
     if (more) stage.appendChild(h('div', { class: 'dice-more', text: '+ ' + more + ' weitere Würfel' }));
     if (nat20 || nat1) {
       stage.appendChild(h('div', { class: 'fx-glow' }));
@@ -271,32 +253,60 @@
       var parts = h('div', { class: 'fx-parts' });
       for (var i = 0; i < (nat20 ? 26 : 14); i++) {
         var a = Math.random() * Math.PI * 2, dist = (nat20 ? 150 : 90) + Math.random() * (nat20 ? 170 : 80);
-        parts.appendChild(h('i', { style: '--dx:' + Math.round(Math.cos(a) * dist) + 'px;--dy:' + Math.round(Math.sin(a) * dist + (nat1 ? 60 : 0)) + 'px;--s:' + (4 + Math.round(Math.random() * 8)) + 'px;animation-delay:' + (780 + Math.round(Math.random() * 160)) + 'ms' }));
+        parts.appendChild(h('i', { style: '--dx:' + Math.round(Math.cos(a) * dist) + 'px;--dy:' + Math.round(Math.sin(a) * dist + (nat1 ? 60 : 0)) + 'px;--s:' + (4 + Math.round(Math.random() * 8)) + 'px;animation-delay:' + (1180 + Math.round(Math.random() * 160)) + 'ms' }));
       }
       stage.appendChild(parts);
       stage.appendChild(h('div', { class: 'fx-banner', text: nat20 ? 'Natürliche 20!' : 'Natürliche 1' }));
     }
     document.body.appendChild(stage);
-    var timers = [], spin = setInterval(function () { faces.forEach(function (f) { if (!f.set) f.face.textContent = String(1 + Math.floor(Math.random() * f.d.sides)); }); }, 75);
-    var finished = false;
+    var sound = ST.settings.sound !== false && window.WizFx;
+    var run = window.WizDice3d.run(canvas, dice, function () { if (sound) window.WizFx.sound('thud'); });
+    var timers = [], finished = false;
     function finish() {
-      if (finished) return; finished = true; clearInterval(spin); timers.forEach(clearTimeout); anim.finish = null;
+      if (finished) return; finished = true; run.stop(); timers.forEach(clearTimeout); anim.finish = null;
       stage.remove(); done();
     }
     anim.finish = finish;
     stage.addEventListener('pointerdown', function () { finish(); });
-    faces.forEach(function (f, i) {
-      timers.push(setTimeout(function () { f.set = true; f.face.textContent = String(f.d.v); f.el.classList.add('landed'); if (f.d.drop) f.el.classList.add('dropped'); if (f.d.sides === 20 && f.d.v === 20 && !f.d.drop) f.el.classList.add('gold'); if (f.d.sides === 20 && f.d.v === 1 && !f.d.drop) f.el.classList.add('red'); }, 820 + i * 70));
-    });
-    var landed = 820 + dice.length * 70, hold = (nat20 || nat1) ? 1500 : 650;
     timers.push(setTimeout(function () {
-      var tr = $('tray').getBoundingClientRect(), rr = row.getBoundingClientRect();
+      var tr = $('tray').getBoundingClientRect(), rr = canvas.getBoundingClientRect();
       var dx = tr.left + 90 - (rr.left + rr.width / 2), dy = tr.top + tr.height / 2 - (rr.top + rr.height / 2);
       stage.classList.add('flying');
-      var a = row.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.22)', opacity: .15 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
+      var a = canvas.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.22)', opacity: .15 }], { duration: 480, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
       a.onfinish = finish;
       timers.push(setTimeout(finish, 700));
-    }, landed + hold));
+    }, run.landedAfter + ((nat20 || nat1) ? 1500 : 700)));
+  }
+
+  /* ---------- Kampf- und Zaubereffekte ---------- */
+  function fxOn() { return ST.settings.fx !== false && !reducedMotion() && !!window.WizFx; }
+  function playFx(kind, outcome, word) { window.WizFx.play(kind, outcome, { sound: ST.settings.sound !== false, word: word }); }
+  function closeOutcome() { var o = document.querySelector('.outcome'); if (o) o.remove(); }
+  /* Frage nach dem Würfeln, ob der Angriff oder Zauber gewirkt hat */
+  function askOutcome(o) {
+    closeOutcome();
+    if (!fxOn()) return;
+    if (o.auto) { if (o.auto === 'miss') playFx(o.kind, 'miss', 'Daneben!'); else playFx(o.kind, 'hit', ''); return; }
+    function pick(outcome, word) { return function () { closeOutcome(); playFx(o.kind, outcome, word); }; }
+    var labels = o.save ? ['Rettung misslungen', 'Rettung geschafft'] : ['Getroffen', 'Daneben'];
+    document.body.appendChild(h('div', { class: 'outcome', role: 'group', 'aria-label': 'Ergebnis' }, [
+      h('b', { text: o.title }),
+      h('button', { class: 'btn brass', text: labels[0], onclick: pick('hit', o.save ? 'Erwischt!' : 'Treffer!') }),
+      o.noMiss ? null : h('button', { class: 'btn', text: labels[1], onclick: pick('miss', o.save ? 'Ausgewichen!' : 'Daneben!') }),
+      h('button', { class: 'btn danger-fill', text: 'Getötet', onclick: pick('kill', 'Getötet!') }),
+      h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Schließen', onclick: closeOutcome })
+    ]));
+  }
+  /* Welcher Effekt gehört zu einem Zauber? */
+  function spellFx(sp, pills) {
+    var rolls = sp.roll.filter(function (r) { return !r.later; }), kinds = rolls.map(function (r) { return r.kind; });
+    var typed = sp.roll.filter(function (r) { return r.type; })[0], type = typed ? String(typed.type) : '';
+    var known = window.WizFx.kinds.filter(function (k) { return type.indexOf(k) >= 0; })[0];
+    if (kinds.indexOf('heal') >= 0) return { kind: 'heal', auto: 'hit', title: sp.name };
+    var offensive = kinds.some(function (k) { return k === 'attack' || k === 'dmg' || k === 'darts' || k === 'save'; });
+    if (!offensive) return { kind: /schild|rüstung|schutz/i.test(sp.name) ? 'shield' : 'arcane', auto: 'hit', title: sp.name };
+    var attack = pills.filter(function (p) { return p.label.indexOf('Zauberangriff') === 0; })[0];
+    return { kind: known || 'arcane', title: sp.name, save: kinds.indexOf('save') >= 0, auto: attack && attack.nat1 ? 'miss' : null, noMiss: (attack && attack.nat20) || kinds.indexOf('darts') >= 0 };
   }
 
   function rollInitiative() {
@@ -317,6 +327,13 @@
     ]));
   }
   function rollCheck(title, bonus, sub, forceMode, opt) { showRoll(title, sub || '', [d20Pill('Wurf', bonus, forceMode, opt)]); }
+  function weaponAttackRoll(w, atk) {
+    var pill = d20Pill('Wurf', atk, null, { critFrom: CHAR.traits.crit19 ? 19 : 20 });
+    if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
+    showRoll(w.name + ', Angriff', w.range || '', [pill], fxOn() ? function () {
+      askOutcome({ kind: window.WizFx.weaponKind(w.name, w.type), title: w.name, auto: pill.nat1 ? 'miss' : null, noMiss: pill.tone === 'crit' });
+    } : null);
+  }
 
   /* Würfel eines Zauber-Eintrags */
   function spellDice(sp, r, castLvl) {
@@ -371,7 +388,8 @@
     if (!pills.length) pills.push({ label: ritual ? 'Als Ritual gewirkt' : 'Gewirkt', value: '✓', detail: ritual ? 'Dauert 10 Minuten länger' : '', tone: 'info' });
     var sub = (sp.level > 0 ? (ritual ? 'Ritual, kein Platz verbraucht' : 'Zauberplatz Grad ' + castLvl) : 'Zaubertrick');
     if (sp.level > 0 && !ritual && !ST.prepared[sp.id]) notes.push('Nicht als vorbereitet markiert.');
-    showRoll(sp.name, sub, pills);
+    if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
+    showRoll(sp.name, sub, pills, fxOn() ? function () { askOutcome(spellFx(sp, pills)); } : null);
     if (notes.length) toast(notes.join(' '));
     save(); render();
   }
@@ -694,7 +712,7 @@
     var atk = weaponAttack(w), dmg = weaponDamage(w), left = +w.uses > 0 ? +w.uses - Math.min(+w.uses, ST.resUsed[w.id] || 0) : null;
     var info = [w.range, w.magic ? 'magisch' : '', w.note].filter(Boolean).join(', ');
     return h('div', { class: 'wrow' }, [
-      h('button', { class: 'rowbtn', onclick: function () { useTurn(w.act || 'aktion', 'Angriff', false, function () { rollCheck(w.name + ', Angriff', atk, w.range, null, { critFrom: CHAR.traits.crit19 ? 19 : 20 }); }); } }, [h('span', { class: 'nm' }, [w.name, h('span', { class: 'muted small', text: '  ' + info })]), h('span', { class: 'bv', text: sg(atk) })]),
+      h('button', { class: 'rowbtn', onclick: function () { useTurn(w.act || 'aktion', 'Angriff', false, function () { weaponAttackRoll(w, atk); }); } }, [h('span', { class: 'nm' }, [w.name, h('span', { class: 'muted small', text: '  ' + info })]), h('span', { class: 'bv', text: sg(atk) })]),
       w.dice ? h('button', { class: 'tag', text: deWuerfel(D.format(dmg)) + ' ' + w.type, onclick: function () { var p = dicePill('Schaden, ' + w.type, D.format(dmg), 0, ui.crit); ui.crit = false; showRoll(w.name, w.magic ? 'magischer Schaden' : 'Schaden', [p]); } }) : null,
       left !== null ? h('button', { class: 'tag', disabled: left < 1, text: 'Aufladung ' + left + '/' + w.uses, onclick: function () { if (spend(w)) { save(); render(); toast('Aufladung von ' + w.name + ' verbraucht.'); } } }) : null
     ]);

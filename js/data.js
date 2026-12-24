@@ -110,7 +110,7 @@ window.WIZ_DEFAULT_STATE = {
   mi: { klass: '', cantrips: ['', ''], spell: '', used: false },
   prepared: {'magisches-geschoss': true, 'hexenpfeil': true, 'brennende-haende': true, 'schlaf': true, 'donnerwoge': true, 'magierruestung': true, 'katapult': true, 'wunden-heilen': true, 'windstoss': true, 'seiltrick': true, 'saeurepfeil': true, 'zerbersten': true, 'hast': true, 'blitz': true},
   notes: [],
-  settings: { spellDamageBonus: 4, damageBonusOn: true, diceAnim: true }
+  settings: { spellDamageBonus: 4, damageBonusOn: true, diceAnim: true, fx: true, sound: true }
 };
 
 window.WIZ_ABILITIES = [
