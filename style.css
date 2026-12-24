@@ -516,3 +516,9 @@ input, select, textarea { font-size: max(16px, 1em); }
 @keyframes spl-bolt { 0% { opacity: 0; } 18% { opacity: 1; } 28% { opacity: .15; } 40% { opacity: 1; } 52% { opacity: .4; } 100% { opacity: 1; } }
 @keyframes spl-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .splash, .splash * { animation: none !important; transition: none !important; } }
+
+/* iPadOS als Home-Bildschirm-App: auf nicht scrollbaren Seiten bleibt sonst unten ein Streifen in Höhe der Statusleiste frei */
+@media (display-mode: standalone) {
+  html { min-height: calc(100% + env(safe-area-inset-top)); }
+}
+.tray { box-shadow: 0 100px 0 #222a44; } /* füllt einen eventuellen Rest unter der Leiste */
