@@ -1,6 +1,6 @@
 {
-  "name": "Wizbolt, Begleiter für Electrognomus",
-  "short_name": "Wizbolt",
+  "name": "Heldenschmiede, Charakter-App",
+  "short_name": "Heldenschmiede",
   "lang": "de",
   "start_url": "./index.html",
   "scope": "./",

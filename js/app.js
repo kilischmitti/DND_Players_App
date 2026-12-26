@@ -233,6 +233,15 @@
     playDice(entry, done);
   }
 
+  function aboutPanel() {
+    return h('section', { class: 'panel about' }, [
+      h('h2', { text: 'Über die Heldenschmiede' }),
+      h('p', { class: 'about-version', text: 'Version ' + window.WIZ_VERSION + ' vom ' + window.WIZ_DATE })
+    ].concat(window.WIZ_CREDITS.map(function (c) {
+      return h('div', { class: 'about-one' }, [h('p', {}, [h('b', { text: c[0] }), h('span', { text: ' – ' + c[2] })]), h('small', { text: c[3] })]);
+    })));
+  }
+
   /* ---------- Würfelanimation ---------- */
   var anim = { finish: null };
   function reducedMotion() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -479,7 +488,7 @@
   var TABS = [['held', 'Held'], ['charakter', 'Charakter'], ['zauber', 'Zauber'], ['wuerfel', 'Würfel'], ['merkmale', 'Merkmale'], ['inventar', 'Inventar'], ['notizen', 'Notizen'], ['profil', 'Profil']];
   function renderHead() {
     var el = $('top'); el.innerHTML = '';
-    if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Wizbolt' }), h('p', { text: 'Noch kein Charakter' })])])); return; }
+    if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Heldenschmiede' }), h('p', { text: 'Noch kein Charakter' })])])); return; }
     el.classList.toggle('config', ui.tab === 'profil');
     var io = h('button', { class: 'btn iobtn', title: 'Sichern und Laden', 'aria-label': 'Sichern und Laden', onclick: function () { CONFIG.backup(); } });
     io.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4M7 20v-6h10v6"/></svg>';
@@ -1354,6 +1363,7 @@
     var root = h('div'); var main = $('main'); main.innerHTML = '';
     if (!PROF) { CONFIG.startScreen(root); main.appendChild(root); return; }
     ({ held: renderHeld, charakter: renderCharacter, zauber: renderSpells, wuerfel: renderDice, merkmale: renderFeatures, inventar: renderInventory, notizen: renderNotes, profil: CONFIG.render })[ui.tab](root);
+    if (ui.tab === 'profil') root.appendChild(aboutPanel());
     main.appendChild(root);
     window.scrollTo(0, y); miniSync();
     if (ui.flashLvl) { var fl = ui.flashLvl; setTimeout(function () { if (ui.flashLvl === fl) ui.flashLvl = null; }, 700); }
