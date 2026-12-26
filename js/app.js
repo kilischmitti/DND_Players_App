@@ -573,11 +573,27 @@
     b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg><span><i>Charakter </i>bearbeiten</span>'; b.setAttribute('aria-label', 'Charakter bearbeiten');
     return b;
   }
+  /* Bedienungshilfe zum offenen Tab, Texte in js/help.js */
+  function tabList() { return TABS.filter(function (t) { return t[0] !== 'zauber' || isCaster() || spells().length; }); }
+  function helpModal() {
+    var H = window.WIZ_HELP, cfg = PROF && ui.tab === 'profil';
+    var topics = !PROF ? ['start'] : ['allgemein'].concat(cfg ? CONFIG.tabs.map(function (t) { return 'c-' + t[0]; }) : tabList().map(function (t) { return t[0]; }));
+    var cur = !PROF ? 'start' : cfg ? 'c-' + CONFIG.current() : ui.tab;
+    var body = h('div', { class: 'help' }), m;
+    function draw() {
+      body.innerHTML = '';
+      if (topics.length > 1) body.appendChild(h('div', { class: 'filters helpnav' }, topics.map(function (k) { return h('button', { class: 'chip', 'aria-pressed': String(k === cur), text: H[k][0], onclick: function () { cur = k; draw(); body.parentNode.scrollTop = 0; } }); })));
+      body.appendChild(h('dl', {}, H[cur][1].map(function (x) { return h('div', {}, [h('dt', { text: x[0] }), h('dd', { text: x[1] })]); })));
+      body.appendChild(h('div', { class: 'helpfoot' }, [h('button', { class: 'btn brass', text: 'Schließen', onclick: function () { m.close(); } })]));
+    }
+    draw(); m = modal('So geht’s', body); body.parentNode.classList.add('helpmodal');
+  }
+  function helpButton() { return h('button', { class: 'helpbtn', 'aria-label': 'Hilfe zur Bedienung', title: 'Hilfe zur Bedienung', text: '?', onclick: helpModal }); }
   /* Kleine Versionsangabe unten rechts, auf jeder Seite sichtbar */
   document.body.appendChild(h('div', { class: 'vtag', text: 'v' + window.WIZ_VERSION }));
   function renderHead() {
     var el = $('top'); el.innerHTML = '';
-    if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Heldenschmiede' }), h('p', { text: 'Noch kein Charakter' })])])); return; }
+    if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Heldenschmiede' }), h('p', { text: 'Noch kein Charakter' })]), helpButton()])); return; }
     el.classList.toggle('config', ui.tab === 'profil');
     var io = h('button', { class: 'btn iobtn', title: 'Sichern und Laden', 'aria-label': 'Sichern und Laden', onclick: function () { CONFIG.backup(); } });
     io.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4M7 20v-6h10v6"/></svg>';
@@ -587,9 +603,9 @@
         io,
         h('button', { class: 'btn brass', text: 'Konfiguration abschließen', onclick: function () { ui.tab = 'held'; render(); renderTray(); window.scrollTo(0, 0); } })
       ]));
-      el.appendChild(h('div', { class: 'tabs', role: 'tablist' }, CONFIG.tabs.map(function (t) {
+      el.appendChild(h('div', { class: 'tabrow' }, [h('div', { class: 'tabs', role: 'tablist' }, CONFIG.tabs.map(function (t) {
         return h('button', { role: 'tab', 'aria-selected': String(CONFIG.current() === t[0]), text: t[1], onclick: function () { CONFIG.show(t[0]); render(); window.scrollTo(0, 0); } });
-      })));
+      })), helpButton()]));
       return;
     }
     var modeBtns = [['dis', 'Nachteil'], ['', 'Normal'], ['adv', 'Vorteil']].map(function (m) {
@@ -620,10 +636,10 @@
       h('span', {}, ['Konzentration: ', h('b', { text: ST.concentration })]),
       h('button', { class: 'btn sm ghost', text: 'Beenden', onclick: function () { ST.concentration = null; ui.concPrompt = null; save(); render(); } })
     ]));
-    var tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.filter(function (t) { return t[0] !== 'zauber' || isCaster() || spells().length; }).map(function (t) {
+    var tabs = h('div', { class: 'tabs', role: 'tablist' }, tabList().map(function (t) {
       return h('button', { role: 'tab', 'aria-selected': String(ui.tab === t[0]), text: t[1], onclick: function () { ui.tab = t[0]; render(); renderTray(); window.scrollTo(0, 0); } });
     }));
-    el.appendChild(tabs);
+    el.appendChild(h('div', { class: 'tabrow' }, [tabs, helpButton()]));
     miniSync();
   }
   function pillEl(p, fresh) {

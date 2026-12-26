@@ -633,3 +633,22 @@ input, select, textarea { font-size: max(16px, 1em); }
 }
 .fx-word.scene.calm { top: 84%; }
 @media (max-width: 600px) { .acts { min-width: 0; } .acts .mode { padding: 2px; } .acts .mode button { padding: 6px; font-size: 13px; } .acts-btns { gap: 6px; } .editbtn { padding: 6px 8px; } .editbtn svg { width: 18px; height: 18px; } .iobtn { min-width: 40px; padding: 6px; } }
+
+/* Bedienungshilfe: „?“ am Ende der Reiterzeile */
+.tabrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; border-bottom: 1px solid var(--line); }
+.tabrow .tabs { flex: 1 1 auto; min-width: 0; margin-top: 0; border-bottom: 0; }
+.tabrow .tabs button { margin-bottom: 0; }
+.helpbtn { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--brass); background: var(--panel); color: var(--brass); font-size: 22px; font-weight: 700; line-height: 1; padding: 0; margin-bottom: 4px; }
+.helpbtn:active { background: var(--brass); color: #231a0b; }
+.modal.helpmodal { width: min(820px, 100%); padding-bottom: 0; }
+.helpnav { margin: 0 0 6px; }
+.help dl { margin: 0; }
+.help dl > div { display: grid; grid-template-columns: 210px 1fr; gap: 4px 20px; padding: 11px 0; border-top: 1px solid var(--line); }
+.help dl > div:first-child { border-top: 0; }
+.help dt { color: var(--brass); font-weight: 600; }
+.help dd { margin: 0; max-width: 62ch; }
+.helpfoot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 12px 0 16px; background: var(--panel); border-top: 1px solid var(--line); }
+@media (max-width: 600px) { .tabrow { margin-top: 4px; gap: 6px; } .helpbtn { width: 40px; height: 40px; } .help dl > div { grid-template-columns: 1fr; } }
+@media (min-width: 601px) and (max-width: 1100px) { .top.config .tabs button { padding-left: 11px; padding-right: 11px; } }
+/* Handy: Knopfreihen in Listen umbrechen statt über den Rand laufen */
+@media (max-width: 700px) { .listed .btnrow { flex-wrap: wrap; } }

@@ -1,0 +1,117 @@
+/* Bedienungshilfe hinter dem „?“. Nur Bedienung, keine Spielregeln. Ändert sich ein Knopf in der App, hier den Text mitziehen.
+   Aufbau: Schlüssel = Tab (oder 'c-' + Seite der Konfiguration), Einträge = [Überschrift, Erklärung]. */
+window.WIZ_HELP = {
+  start: ['Erste Schritte', [
+    ['Beispiel ansehen', '„Beispiel Wizbolt öffnen“ zeigt dir einen fertigen Charakter zum Ausprobieren. Löschen kannst du ihn jederzeit.'],
+    ['Eigenen Charakter anlegen', '„Neuen Charakter anlegen“ führt dich Seite für Seite durch alle Angaben. Mit „Weiter“ kommst du zur nächsten.'],
+    ['Charakter mitbringen', 'Hast du schon eine gespeicherte Profildatei, holst du sie mit „Profildatei laden“ herein.']
+  ]],
+  allgemein: ['Überall', [
+    ['Würfeln', 'Tippe auf einen Wert, einen Angriff oder einen Zauber, der Bonus ist schon eingerechnet. Tippst du während der Animation auf den Bildschirm, siehst du sofort das Ergebnis.'],
+    ['Nachteil, Normal, Vorteil', 'Vor dem Wurf oben auswählen. Gilt für den nächsten W20-Wurf und springt danach auf „Normal“ zurück. Ein ⚠ erinnert dich an einen Zustand.'],
+    ['Leiste unten', 'Links steht dein letzter Wurf. „Verlauf“ zeigt die Würfe davor.'],
+    ['Rückgängig', 'Nimmt Schritt für Schritt zurück, was sich an deinem Spielstand geändert hat, zum Beispiel TP oder Zauberplätze. Inventar und Notizen gehören nicht dazu.'],
+    ['Charakter bearbeiten', 'Hier änderst du Werte, Zauber, Waffen und Regeln, steigst eine Stufe auf oder legst weitere Charaktere an.'],
+    ['Sichern und Laden', 'Das Disketten-Symbol speichert deinen Charakter als Datei. So bringst du ihn auch auf ein anderes Gerät. Die App merkt sich alles nur auf diesem Gerät, sichere also regelmäßig.']
+  ]],
+  held: ['Held', [
+    ['Schaden und Heilung', '−5, −1, +1 und +5 wirken sofort. Für andere Mengen erst die Zahl eintippen, dann „Schaden“, „Heilung“ oder „Temp. TP“.'],
+    ['Rasten', '„Kurze Rast“ und „Lange Rast“ füllen auf, was dadurch zurückkommt. Trefferwürfel nutzt du einzeln über „Trefferwürfel nutzen“.'],
+    ['Edelsteine', 'Jeder steht für einen Zauberplatz oder eine Aufladung. Antippen verbraucht ihn, noch mal antippen holt ihn zurück.'],
+    ['Rüstungsklasse', 'Antippen, um Rüstung, Schild oder Schutzzauber zu wechseln.'],
+    ['Initiative', 'Antippen würfelt. Noch mal antippen: Wert ändern, neu würfeln oder „Kampf beendet“. Solange sie läuft, rückt „Im Kampf“ nach oben.'],
+    ['Zustände', 'Antippen schaltet sie ein und aus. Darunter siehst du, was sie bewirken. Vorteil oder Nachteil stellst du selbst ein.'],
+    ['Im Kampf', 'Auf den Namen der Waffe tippen würfelt den Angriff. „Getroffen“, „Daneben“ oder „Getötet“ spielt danach nur die Animation ab. Den Schaden würfelst du mit dem Feld daneben. Tippst du auf einen Zauber, öffnet sich seine Karte.'],
+    ['Kritischer Schaden', 'Haken bei „Nächster Schaden kritisch“ setzen, dann den Schaden würfeln.'],
+    ['Zugleiste', 'Hakt ab, was du in deinem Zug schon benutzt hast, und warnt bei doppelter Nutzung. „Neuer Zug“ macht alles wieder frei.'],
+    ['Attribute und Fertigkeiten', 'Ganz unten. Antippen würfelt Probe, Rettungswurf oder Fertigkeit. Ein gefüllter Punkt heißt „geübt“.'],
+    ['Nur zuschauen', 'Sperrt Würfe, Zauber und TP, damit nichts aus Versehen passiert. Oben mit „Beenden“ wieder aufheben.']
+  ]],
+  charakter: ['Charakter', [
+    ['Bereiche', 'Oben wechselst du zwischen Persönlichem, Aussehen, Geschichte und mehr.'],
+    ['Ausfüllen', 'Einfach ins Feld tippen und schreiben. Gespeichert wird automatisch.'],
+    ['Feste Angaben', 'Volk, Klasse, Hintergrund und die Bilder änderst du unter „Charakter bearbeiten“, „Grundwerte“.'],
+    ['Sprung', 'Zeigt, wie weit und hoch du springst. Die Formel stellst du unter „Charakter bearbeiten“, „Regeln“ um.']
+  ]],
+  zauber: ['Zauber', [
+    ['Zauber lesen', 'Auf den Namen tippen klappt die Beschreibung auf und wieder zu.'],
+    ['Vorbereiten', 'Den Haken rechts am Zauber setzen. Oben steht, wie viele du schon vorbereitet hast.'],
+    ['Wirken', 'Karte öffnen, Grad wählen, „Wirken“ antippen. Die App verbraucht den Platz, würfelt und merkt sich die Konzentration.'],
+    ['Als Ritual wirken', 'Verbraucht keinen Zauberplatz. Der Knopf erscheint nur bei Ritualen.'],
+    ['Einzelne Würfe', 'Die Knöpfe ganz unten auf der Karte würfeln nur, ohne einen Platz zu verbrauchen.'],
+    ['Zauberplätze', 'Ein Edelstein ist ein Platz. Antippen verbraucht ihn oder holt ihn zurück.'],
+    ['Finden', 'Filter nach Grad, Vorbereitet, Ritual oder Konzentration, oder ins Suchfeld tippen.'],
+    ['Neue Zauber', 'Unter „Charakter bearbeiten“, „Zauber“: aus der Bibliothek holen oder selbst anlegen.']
+  ]],
+  wuerfel: ['Würfel', [
+    ['Schnell würfeln', 'Anzahl und Bonus einstellen, dann auf den Würfel tippen. Der W2 ist eine Münze.'],
+    ['Eigene Formel', 'Zum Beispiel 2W6+3 oder 1W20-1 eintippen und „Würfeln“ drücken.'],
+    ['Vorteil und Nachteil', 'Wirken hier nur, wenn du einen einzelnen W20 würfelst.'],
+    ['Zuletzt gewürfelt', 'Zeigt deine letzten zwölf Würfe mit den einzelnen Augenzahlen.']
+  ]],
+  merkmale: ['Merkmale', [
+    ['Lesen', 'Auf ein Merkmal tippen klappt den Text auf.'],
+    ['Benutzen', 'Merkmale mit Würfeln, Aufladungen oder einer Aktionsart findest du auf der Seite „Held“ unter „Im Kampf“.'],
+    ['Ändern oder ergänzen', 'Unter „Charakter bearbeiten“, „Merkmale“.']
+  ]],
+  inventar: ['Inventar', [
+    ['Hinzufügen', '„Aus Liste wählen“ bringt das Gewicht gleich mit. Alles andere legst du über „Eigener Gegenstand“ an.'],
+    ['Ändern oder löschen', 'Auf den Namen des Gegenstands tippen.'],
+    ['Anzahl', 'Mit − und + ändern. Das Gewicht rechnet sich mit.'],
+    ['Ort wechseln', 'Die Taste „Sonst.“, „Rucksack“ oder „Körper“ antippen, sie schaltet jeweils einen Ort weiter.'],
+    ['Haken links', 'Mit Haken zählt der Gegenstand zur Last. Nimm ihn heraus, wenn du etwas nicht bei dir trägst.'],
+    ['Auspacken', 'Macht aus einem Ausrüstungspaket einzelne Gegenstände.'],
+    ['Münzen', 'Mit − und + oder direkt die Zahl eintippen.'],
+    ['Lastgrenzen', 'Stellst du unter „Charakter bearbeiten“, „Regeln“ ein.']
+  ]],
+  notizen: ['Notizen', [
+    ['Neue Notiz', 'Legt oben einen leeren Eintrag an, zum Beispiel einen pro Spielabend.'],
+    ['Schreiben', 'In Titel oder Textfeld tippen. Gespeichert wird automatisch.'],
+    ['Löschen', 'Die App fragt vorher nach. Danach ist die Notiz weg, auch „Rückgängig“ holt sie nicht zurück.']
+  ]],
+  'c-profile': ['Meine Charaktere', [
+    ['Wechseln', '„Öffnen“ wechselt zu einem anderen Charakter. Jeder behält seinen eigenen Spielstand.'],
+    ['Neu anlegen', '„Neuen Charakter anlegen“ beginnt leer. „Profil duplizieren“ macht eine Kopie vom aktuellen.'],
+    ['Stufe aufsteigen', 'Der Aufstieg führt dich durch TP, Zauberplätze und neue Merkmale. „Aufstieg zurücknehmen“ geht, bis du die App schließt.'],
+    ['Löschen', 'Entfernt den Charakter von diesem Gerät. Speichere ihn vorher über das Disketten-Symbol, falls du ihn noch brauchst.'],
+    ['Fertig', '„Konfiguration abschließen“ oben rechts bringt dich zurück zum Spielen.']
+  ]],
+  'c-basis': ['Grundwerte', [
+    ['Schnellstart', 'Klasse, Spezies und Hintergrund oben auswählen, dann füllt die App die passenden Felder aus. Alles lässt sich danach ändern.'],
+    ['Reihenfolge', 'Trage Attribute und Stufe ein, bevor du die Klasse wählst, dann stimmt das berechnete TP-Maximum.'],
+    ['Rüstung', 'Bei einer Rüstung aus der Liste rechnet die App die Rüstungsklasse selbst aus.'],
+    ['Bilder', 'Porträt und Gruppenbild wählst du ganz unten aus deinen Fotos.']
+  ]],
+  'c-uebung': ['Übungen', [
+    ['Fertigkeiten', 'Bei jeder „geübt“ oder „Expertise“ wählen. Den Bonus rechnet die App selbst aus.'],
+    ['Sprachen und Werkzeuge', 'Antippen wählt sie aus. Fehlt etwas, schreib es ins Feld darunter und tippe auf „Dazu“.']
+  ]],
+  'c-magie': ['Magie und Ressourcen', [
+    ['Zauberattribut', 'Daraus rechnet die App Zauber-SG und Zauberangriff aus.'],
+    ['Zauberplätze', 'Trage ein, wie viele Plätze du je Grad höchstens hast.'],
+    ['Ressourcen', 'Für alles, was du abzählst. „Zurück nach“ legt fest, welche Rast es auffüllt. Die Kästchen erscheinen auf der Seite „Held“.']
+  ]],
+  'c-zauber': ['Zauber anlegen', [
+    ['Aus Bibliothek', 'Suchen und hinzufügen, Beschreibung und Würfe sind schon dabei.'],
+    ['Selbst anlegen', 'Für Zauber, die in der Bibliothek fehlen. Kennt die App den Namen, bietet sie dir die Werte an.'],
+    ['Ändern oder löschen', 'Auf den Zauber in der Liste tippen.']
+  ]],
+  'c-waffen': ['Waffen', [
+    ['Aus Liste', '„Waffe aus Liste wählen“ füllt Schaden, Reichweite und Attribut aus. Prüfe danach, ob „geübt“ stimmt.'],
+    ['Eigene Waffe', 'Schadenswürfel stellst du mit den Tasten +W4 bis +W20 zusammen.'],
+    ['Magische Waffen', 'Einen Bonus trägst du bei „Zusätzlicher Angriffsbonus“ und bei den Schadenswürfeln als Modifikation ein.'],
+    ['Aktionsart', 'Bestimmt, in welcher Spalte die Waffe unter „Im Kampf“ steht.']
+  ]],
+  'c-merkmale': ['Merkmale anlegen', [
+    ['Vorlagen', 'Klassenmerkmale, Unterklassen, Hintergründe und Talente holst du über die Knöpfe unten.'],
+    ['Aus Text einfügen', 'Kopierten Text einfügen, jede Überschrift in eine eigene Zeile. Die App macht einzelne Merkmale daraus. Der Text bleibt auf deinem Gerät.'],
+    ['Aktionsart, Würfel, Aufladungen', 'Damit erscheint das Merkmal auf der Seite „Held“ zum Antippen.'],
+    ['Auswahlmöglichkeiten', 'Mit Komma getrennt eintragen. Jede wird unter „Im Kampf“ ein eigener Knopf.']
+  ]],
+  'c-regeln': ['Regeln', [
+    ['Besondere Fähigkeiten', 'Haken setzen, dann rechnet die App sie bei jedem passenden Wurf mit ein.'],
+    ['Hausregeln', 'Zum Beispiel Sprungformel oder fester Bonus auf Zauberschaden.'],
+    ['Animationen und Ton', 'Würfel, Effekte, TP-Animationen und Ton lassen sich einzeln ausschalten.'],
+    ['Traglast', 'Trage die Grenzen selbst ein oder nimm die Formel eurer Runde.']
+  ]]
+};

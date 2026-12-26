@@ -1,7 +1,7 @@
 /* Offline-Cache: Dateien der App werden beim ersten Öffnen gespeichert, online wird immer die neueste Version geladen.
    Bei einer neuen Version hier die Nummer erhöhen, dann lädt das iPad die neuen Dateien. */
-var CACHE = 'wizbolt-v44';
-var FILES = ['./', 'index.html', 'style.css', 'manifest.json', 'js/data.js', 'js/flavor.js', 'js/dice.js', 'js/version.js', 'js/app.js', 'js/splash.js', 'js/dice3d.js', 'js/fx.js', 'js/fxspells.js', 'js/scenes.js', 'js/features.js', 'js/classfeatures.js', 'js/subclasses.js', 'js/species14.js', 'js/srd.js', 'js/srd14.js', 'js/equipment.js', 'js/equipment14.js', 'js/packs.js', 'js/origins.js', 'js/profiles.js', 'js/config.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'img/portrait.jpg', 'img/gruppe.jpg'];
+var CACHE = 'wizbolt-v45';
+var FILES = ['./', 'index.html', 'style.css', 'manifest.json', 'js/data.js', 'js/flavor.js', 'js/dice.js', 'js/version.js', 'js/help.js', 'js/app.js', 'js/splash.js', 'js/dice3d.js', 'js/fx.js', 'js/fxspells.js', 'js/scenes.js', 'js/features.js', 'js/classfeatures.js', 'js/subclasses.js', 'js/species14.js', 'js/srd.js', 'js/srd14.js', 'js/equipment.js', 'js/equipment14.js', 'js/packs.js', 'js/origins.js', 'js/profiles.js', 'js/config.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'img/portrait.jpg', 'img/gruppe.jpg'];
 /* Alle Dateien frisch holen und merken */
 function fill() { return caches.open(CACHE).then(function (c) { return Promise.all(FILES.map(function (f) { return fetch(f, { cache: 'reload' }).then(function (r) { if (!r.ok) throw new Error(f); return c.put(f, r); }); })); }); }
 /* Der Kriegsrat liegt unter derselben Domain und teilt sich deshalb den Speicher. Fehlt unser Teil, füllen wir ihn nach. */
