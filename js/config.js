@@ -136,6 +136,7 @@ window.WizConfig = function (api) {
       ]),
       hint('Speichern und Laden von Dateien findest du oben rechts über das Disketten-Symbol.')
     ]));
+    root.appendChild(panel('Stufenaufstieg', [hint('„' + cur.char.name + '“ ist Stufe ' + cur.char.level + '. Der Aufstieg geht TP, Trefferwürfel, Zauberplätze und neue Merkmale mit dir durch.'), levelButtons()]));
   }
 
   /* ---------- Grundwerte ---------- */
@@ -252,11 +253,11 @@ window.WizConfig = function (api) {
     root.appendChild(panel('Grundwerte', [h('div', { class: 'bgrid' }, [
       text('Name', C, 'name'), text('Spieler', C, 'player'), text('Volk / Spezies', C, 'race'),
       text('Klasse (mit Unterklasse)', C, 'klass'), text('Hintergrund', C, 'background'), num('Stufe', C, 'level', 1, 20),
-      num('Erfahrungspunkte', C, 'xp', 0, 1000000), num('TP-Maximum', C, 'hpMax', 1, 999, null, function (v) { S.hp = v; }),
+      num('Erfahrungspunkte', C, 'xp', 0, 1000000), num('TP-Maximum', C, 'hpMax', 1, 999, null, (function (old) { return function (v) { S.hp = S.hp >= old ? v : Math.min(S.hp, v); }; })(C.hpMax)),
       text('Bewegungsrate', C, 'speed'), num('Zusätzlicher Initiativebonus', C, 'initBonus', -10, 20), text('Dunkelsicht', C, 'darkvision', { placeholder: 'z. B. 18 m' }),
       select('Trefferwürfel', C.hitDie, [[6, 'W6'], [8, 'W8'], [10, 'W10'], [12, 'W12']], function (v) { C.hitDie = +v; done(); }),
-      num('Anzahl Trefferwürfel', C, 'hitDiceMax', 0, 20, null, function (v) { S.hitDice = v; })
-    ])]));
+      num('Anzahl Trefferwürfel', C, 'hitDiceMax', 0, 20, null, (function (old) { return function (v) { S.hitDice = S.hitDice >= old ? v : Math.min(S.hitDice, v); }; })(C.hitDiceMax))
+    ]), levelButtons(), hint('Änderst du die Stufe von Hand, passt du den Rest selbst an.')]));
     var plus = [[0, 'nicht magisch'], [1, '+1'], [2, '+2'], [3, '+3']];
     root.appendChild(panel('Rüstung und Schild', [h('div', { class: 'bgrid' }, [
       select('Rüstung', C.armorType, [['manual', 'RK selbst eintragen']].concat(window.WIZ_ARMOR.map(function (a) { return [a.id, a.name]; })), function (v) { C.armorType = v; done(); }),
@@ -547,26 +548,92 @@ window.WizConfig = function (api) {
     root.appendChild(panel('Waffen und Angriffe', [hint('Auch magische Gegenstände mit Aufladungen passen hierher.'), box]));
   }
   var openFeat = null;
+  /* Klassenmerkmal übernehmen, mit Voreinstellungen (Würfel, Aufladungen, Auswahl) aus den handgepflegten Vorlagen */
+  function addTemplate(t) {
+    var groups = P().content.features, x = window.WIZ_TEMPLATES.filter(function (y) { return y.klass === t.klass && y.name === t.name; })[0] || {}, g = featureGroup('Klassenmerkmale');
+    var it = { id: PR.newId(), name: t.name, text: t.text, act: x.act || t.act || '', options: x.options ? x.options.slice() : [] };
+    ['scale', 'uses', 'reset', 'dice', 'dtype', 'heal', 'addLevel', 'magic'].forEach(function (k) { if (x[k] !== undefined) it[k] = x[k]; });
+    g.items.push(it); if (x.trait) P().char.traits[x.trait] = true;
+  }
+
+  /* ---------- Stufenaufstieg ---------- */
+  var levelBack = null;
+  function levelModal() {
+    var C = P().char, S = P().state, from = C.level, to = from + 1, m;
+    if (from >= 20) { toast('Stufe 20 ist das Maximum.'); return; }
+    var hits = window.WIZ_SRDDATA.classes.filter(function (k) { return String(C.klass).indexOf(k.name) >= 0; }), K = hits.length === 1 ? hits[0] : null;
+    var asi = [4, 8, 12, 16, 19].concat(K && K.name === 'Kämpfer' ? [6, 14] : K && K.name === 'Schurke' ? [10] : []).indexOf(to) >= 0;
+    var up = {}, d = { base: C.hitDie / 2 + 1, how: 'Durchschnitt', ed: '2024', prep: C.prepMax, pick: {} }, body = h('div', { class: 'levelform' });
+    var a = K ? slotsFor(K.caster, from) : null, b = K ? slotsFor(K.caster, to) : null, slots = {};
+    PR.LV.forEach(function (l, i) { slots[l] = Math.max(0, (+C.slotsMax[l] || 0) + (K ? b[i] - a[i] : 0)); });
+    var subname = (/\(([^)]+)\)/.exec(C.klass) || [])[1] || '';
+    P().content.features.forEach(function (g) { g.items.forEach(function (x) { if (/^Unterklasse: /.test(x.name)) subname += ' ' + x.name.slice(13); }); });
+    var stems = subname.toLowerCase().split(/[^a-zäöüß]+/).filter(function (w) { return w.length > 4 && !/^(schule|zirkel|pfad|domäne|kreis|kolleg|unterklasse|tradition)$/.test(w); }).map(function (w) { return w.slice(0, 7); });
+    function have(n) { return P().content.features.some(function (g) { return g.items.some(function (x) { return x.name === n; }); }); }
+    function known2(t) { var n = t.name.toLowerCase(); return P().content.features.some(function (g) { return g.items.some(function (x) { return (x.name + ' ' + x.text).toLowerCase().indexOf(n) >= 0; }); }); }
+    function mine(t) { return !known2(t) && (!t.sub || stems.some(function (w) { return t.sub.toLowerCase().indexOf(w) >= 0; })); }
+    function found() { return K ? window.WIZ_CLASSFEATURES.filter(function (t) { return t.klass === K.name && t.ed === d.ed && t.level === to && t.name !== 'Attributswerterhöhung' && !have(t.name); }) : []; }
+    function modOf(id, add) { return D.abilityMod(C.abilities[id] + (add ? up[id] || 0 : 0)); }
+    function gain() { return Math.max(1, d.base + modOf('CON', true)) + (modOf('CON', true) - modOf('CON')) * from; }
+    function row(title, kids) { return h('section', { class: 'lvsec' }, [h('h3', { text: title })].concat(kids)); }
+    function draw() {
+      body.innerHTML = '';
+      var spent = Object.keys(up).reduce(function (n, k) { return n + up[k]; }, 0);
+      body.appendChild(row('Trefferpunkte', [
+        h('p', {}, ['TP-Maximum ' + C.hpMax + ' → ', h('b', { class: 'num', text: String(C.hpMax + gain()) }), h('span', { class: 'muted small', text: '  (' + d.how + ' ' + d.base + ', Konstitution ' + D.signed(modOf('CON', true)) + (modOf('CON', true) !== modOf('CON') ? ', dazu ' + (modOf('CON', true) - modOf('CON')) * from + ' für die bisherigen Stufen' : '') + ')' })]),
+        h('div', { class: 'btnrow' }, [
+          h('button', { class: 'btn sm' + (d.how === 'Durchschnitt' ? ' brass' : ''), text: 'Durchschnitt (' + (C.hitDie / 2 + 1) + ')', onclick: function () { d.base = C.hitDie / 2 + 1; d.how = 'Durchschnitt'; draw(); } }),
+          h('button', { class: 'btn sm' + (d.how === 'Gewürfelt' ? ' brass' : ''), text: 'W' + C.hitDie + ' würfeln', onclick: function () { d.base = D.randInt(C.hitDie); d.how = 'Gewürfelt'; draw(); } }),
+          h('label', { class: 'sw' }, ['eigener Wurf ', h('input', { type: 'number', inputmode: 'numeric', class: 'tiny', min: '1', max: String(C.hitDie), value: String(d.base), 'aria-label': 'Eigener Wurf', onchange: function (e) { d.base = Math.max(1, Math.min(C.hitDie, Math.round(+e.target.value) || 1)); d.how = 'Eigener Wurf'; draw(); } })])
+        ]),
+        h('p', { class: 'muted small', text: 'Trefferwürfel ' + C.hitDiceMax + ' → ' + (C.hitDiceMax + 1) + (D.profBonus(to) !== D.profBonus(from) ? '. Übungsbonus ' + D.signed(D.profBonus(from)) + ' → ' + D.signed(D.profBonus(to)) : '') + '.' })
+      ]));
+      if (asi) body.appendChild(row('Attributswerte (' + spent + ' von 2 Punkten)', [
+        h('div', { class: 'btnrow' }, window.WIZ_ABILITIES.map(function (x) { var v = C.abilities[x.id], u = up[x.id] || 0; return h('button', { class: 'btn sm' + (u ? ' brass' : ''), text: x.short + ' ' + (v + u) + (u ? ' (+' + u + ')' : ''), 'aria-label': x.name + ' erhöhen', onclick: function () { if (spent < 2 && v + u < 20) up[x.id] = u + 1; else if (u) up[x.id] = 0; else return; draw(); } }); })),
+        hint('Tippen erhöht um 1, noch mal tippen um 2, dann zurück. Nimmst du ein Talent, lass die Punkte frei und wähle es danach unter „Merkmale“.')
+      ]));
+      if (!K) body.appendChild(row('Zauberplätze und Merkmale', [hint(hits.length ? 'Bei mehreren Klassen rechnet die App nichts vor. Trage Zauberplätze und Merkmale danach selbst ein.' : 'Deine Klasse steht nicht in den Grundregeln. Trage Zauberplätze und Merkmale danach selbst ein.')]));
+      else {
+        if (K.caster) body.appendChild(row('Zauberplätze', [
+          h('div', { class: 'btnrow lvslots' }, PR.LV.filter(function (l) { return slots[l] || +C.slotsMax[l]; }).map(function (l) { var o = +C.slotsMax[l] || 0; return h('span', { class: 'badge' + (slots[l] !== o ? ' p' : ''), text: 'Grad ' + l + ': ' + (slots[l] !== o ? o + ' → ' : '') + slots[l] }); })),
+          d.prep !== null && d.prep !== undefined ? h('label', { class: 'sw' }, ['Vorbereitbare Zauber ', h('input', { type: 'number', inputmode: 'numeric', class: 'tiny', min: '0', value: String(d.prep), 'aria-label': 'Vorbereitbare Zauber', onchange: function (e) { d.prep = Math.max(0, Math.round(+e.target.value) || 0); } }), h('span', { class: 'muted small', text: ' (dein eigener Wert, bitte prüfen)' })]) : null,
+          K.name === 'Magier' ? hint('Als Magier trägst du zwei neue Zauber ins Zauberbuch ein, unter „Zauber“.') : null
+        ]));
+        var F = found();
+        body.appendChild(row('Neue Merkmale auf Stufe ' + to, [
+          h('div', { class: 'btnrow' }, ['2024', '2014'].map(function (e) { return h('button', { class: 'btn sm' + (d.ed === e ? ' brass' : ''), text: 'Regeln ' + e, onclick: function () { d.ed = e; draw(); } }); })),
+          F.length ? h('ul', { class: 'rows' }, F.map(function (t) { var key = t.ed + t.name; if (d.pick[key] === undefined) d.pick[key] = mine(t); return h('li', {}, [h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: d.pick[key], onchange: function (e) { d.pick[key] = e.target.checked; } }), h('b', { text: t.name }), t.sub ? h('span', { class: 'muted small', text: ' ' + t.sub }) : null, known2(t) ? h('span', { class: 'muted small', text: ' (steht schon in deinen Merkmalen)' }) : null]), h('details', { class: 'cond' }, [h('summary', { text: 'Beschreibung' }), h('p', { text: t.text })])]); })) : hint('In den Grundregeln steht für diese Stufe nichts Neues. Merkmale deiner Unterklasse stehen in deinem Buch.')
+        ]));
+      }
+      body.appendChild(h('div', { class: 'btnrow', style: 'margin-top:16px' }, [h('button', { class: 'btn brass', text: 'Auf Stufe ' + to + ' aufsteigen', onclick: apply }), h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { m.close(); } })]));
+    }
+    function apply() {
+      levelBack = { id: P().id, to: to, json: JSON.stringify({ char: C, content: P().content, hp: S.hp, hitDice: S.hitDice }) };
+      var g = gain(), list = found().filter(function (t) { return d.pick[t.ed + t.name]; });
+      Object.keys(up).forEach(function (k) { C.abilities[k] += up[k]; });
+      C.level = to; C.hpMax += g; if (S.hp > 0) S.hp += g; C.hitDiceMax = Math.min(20, C.hitDiceMax + 1); S.hitDice = Math.min(C.hitDiceMax, S.hitDice + 1);
+      if (K && K.caster) PR.LV.forEach(function (l) { C.slotsMax[l] = slots[l]; S.slotsUsed[l] = Math.min(S.slotsUsed[l] || 0, slots[l]); });
+      C.prepMax = d.prep; list.forEach(addTemplate);
+      m.close(); api.save(); api.levelFx(from, to, '+' + g + ' TP' + (list.length ? ', ' + list.length + (list.length === 1 ? ' neues Merkmal' : ' neue Merkmale') : ''));
+    }
+    m = modal('Aufstieg auf Stufe ' + to, body, true); draw();
+  }
+  function levelButtons() {
+    var cur = P(), can = levelBack && levelBack.id === cur.id && levelBack.to === cur.char.level;
+    return h('div', { class: 'btnrow', style: 'margin-top:12px' }, [
+      h('button', { class: 'btn brass', disabled: cur.char.level >= 20, text: '⚒ Auf Stufe ' + Math.min(20, cur.char.level + 1) + ' aufsteigen', onclick: levelModal }),
+      can ? h('button', { class: 'btn', text: 'Aufstieg zurücknehmen', onclick: function () { var o = JSON.parse(levelBack.json), p = PR.clone(P()); p.char = o.char; p.content = o.content; p.state.hp = Math.min(p.state.hp, o.hp); p.state.hitDice = o.hitDice; levelBack = null; api.add(p); toast('Wieder Stufe ' + o.char.level + '.'); } }) : null
+    ]);
+  }
   function templates() {
     var groups = P().content.features, m, list = h('ul', { class: 'rows cflist' }), count = h('p', { class: 'muted small' });
     var own = String(P().char.klass || ''), level = +P().char.level || 1;
     var classes = [];
     window.WIZ_CLASSFEATURES.forEach(function (t) { if (classes.indexOf(t.klass) < 0) classes.push(t.klass); });
     var f = { q: '', ed: '2024', upTo: true, klass: classes.filter(function (k) { return own.indexOf(k) >= 0; })[0] || '' };
-    /* Voreinstellungen (Würfel, Aufladungen, Auswahl) aus den handgepflegten Vorlagen übernehmen */
-    var preset = {};
-    window.WIZ_TEMPLATES.forEach(function (t) { preset[t.klass + '|' + t.name] = t; });
     var all = window.WIZ_CLASSFEATURES.concat(window.WIZ_TEMPLATES.filter(function (t) { return !window.WIZ_CLASSFEATURES.some(function (c) { return c.klass === t.klass && c.name === t.name; }); }));
     function has(name) { return groups.some(function (g) { return g.items.some(function (x) { return x.name === name; }); }); }
-    function add(t) {
-      var x = preset[t.klass + '|' + t.name] || {}, g = groups.filter(function (y) { return y.group === 'Klassenmerkmale'; })[0];
-      if (!g) groups.push(g = { group: 'Klassenmerkmale', items: [] });
-      var it = { id: PR.newId(), name: t.name, text: t.text, act: x.act || t.act || '', options: x.options ? x.options.slice() : [] };
-      ['scale', 'uses', 'reset', 'dice', 'dtype', 'heal', 'addLevel', 'magic'].forEach(function (k) { if (x[k] !== undefined) it[k] = x[k]; });
-      g.items.push(it);
-      if (x.trait) P().char.traits[x.trait] = true;
-      api.save();
-    }
+    function add(t) { addTemplate(t); api.save(); }
     function draw() {
       list.innerHTML = '';
       var found = all.filter(function (t) {
@@ -773,7 +840,7 @@ window.WizConfig = function (api) {
       select('Sprungweiten', C.jumpMode, [['haus', 'Formel eurer Runde (Stärke und Geschicklichkeit)'], ['standard', 'Grundregel (nur Stärke)']], function (v) { C.jumpMode = v; done(); }),
       check('Fester Bonus auf Zauberschaden (Hausregel)', set, 'damageBonusOn', true),
       set.damageBonusOn ? h('div', { class: 'bgrid' }, [num('Bonus pro Schadenswurf', set, 'spellDamageBonus', 0, 30)]) : null,
-      check('3D-Würfelanimation in der Bildmitte', set, 'diceAnim'), check('Kampf- und Zaubereffekte (Abfrage nach dem Wurf)', set, 'fx'), check('Ton bei Würfeln und Effekten', set, 'sound')
+      check('3D-Würfelanimation in der Bildmitte', set, 'diceAnim'), check('Kampf-, Zauber- und Rasteffekte (Abfrage nach dem Wurf)', set, 'fx'), check('Animation bei Schaden, Heilung und Temp. TP', set, 'hpFx'), check('Ton bei Würfeln und Effekten', set, 'sound')
     ]));
     var L = C.load;
     root.appendChild(panel('Traglast', [

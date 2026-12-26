@@ -608,5 +608,7 @@
     raf = requestAnimationFrame(frame);
   }
 
-  window.WizFx = { play: play, unlock: unlock, sound: sound, weaponKind: weaponKind, kinds: Object.keys(FX) };
+  window.WizFx = { play: play, unlock: unlock, sound: sound, weaponKind: weaponKind, kinds: Object.keys(FX),
+    add: function (k, f) { FX[k] = f; }, stop: function () { if (current) current(); },
+    kit: { SND: SND, sound: sound, tone: tone, noise: noise, rnd: rnd, clamp: clamp, out3: out3, glow: glow, poly: poly } };
 })();

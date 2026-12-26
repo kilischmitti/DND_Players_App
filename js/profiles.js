@@ -41,7 +41,7 @@
       inspiration: false, mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
       miUsed: false, conditions: [], exhaustion: 0, mi: { klass: '', cantrips: ['', ''], spell: '' }, prepared: {}, notes: [],
       inv: { coins: { PM: 0, GM: 0, EM: 0, SM: 0, KM: 0 }, items: [] },
-      settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true, fx: true, sound: true }
+      settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true, fx: true, hpFx: true, sound: true }
     };
   }
 

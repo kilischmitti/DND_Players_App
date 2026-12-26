@@ -38,7 +38,7 @@
   function $(id) { return document.getElementById(id); }
 
   /* ---------- Rückgängig: merkt sich die Spielwerte vor jeder Änderung ---------- */
-  var UNDO_KEYS = ['hp', 'temp', 'death', 'slotsUsed', 'resUsed', 'hitDice', 'concentration', 'mageArmor', 'shieldSpell', 'recoveryUsed', 'miUsed', 'turn', 'exhaustion'];
+  var UNDO_KEYS = ['hp', 'temp', 'death', 'slotsUsed', 'resUsed', 'hitDice', 'concentration', 'mageArmor', 'shieldSpell', 'recoveryUsed', 'miUsed', 'turn', 'exhaustion', 'conditions', 'inspiration', 'initiative', 'observe'];
   function snap() { var o = {}; UNDO_KEYS.forEach(function (k) { o[k] = ST[k] === undefined ? null : ST[k]; }); return JSON.stringify(o); }
   function track() {
     if (!ST) return;
@@ -51,6 +51,7 @@
     if (a.temp !== b.temp) return 'Temporäre TP wieder ' + b.temp;
     if (JSON.stringify(a.slotsUsed) !== JSON.stringify(b.slotsUsed)) return 'Zauberplätze zurückgesetzt';
     if (JSON.stringify(a.resUsed) !== JSON.stringify(b.resUsed)) return 'Aufladungen zurückgesetzt';
+    if (JSON.stringify(a.conditions) !== JSON.stringify(b.conditions) || a.exhaustion !== b.exhaustion) return 'Zustände wie vorher';
     return 'Letzte Änderung zurückgenommen';
   }
   function undo() {
@@ -68,12 +69,16 @@
     return h('div', { class: 'turnbar' }, TURN.map(function (x) {
       return h('button', { class: 'turn' + (t[x[0]] ? ' used' : ''), 'aria-pressed': String(!!t[x[0]]), onclick: function () { if (t[x[0]]) delete t[x[0]]; else t[x[0]] = 'abgehakt'; save(); render(); } }, [h('b', { text: x[1] }), h('span', { text: t[x[0]] ? '✓ ' + t[x[0]] : 'frei' })]);
     }).concat([
-      h('button', { class: 'btn brass', text: 'Neuer Zug', onclick: function () { ST.turn = {}; save(); render(); } }),
-      h('button', { class: 'btn sm ghost', text: 'Aus', title: 'Zugleiste ausschalten', onclick: function () { ST.turn = null; save(); render(); } })
+      h('button', { class: 'btn brass', text: 'Neuer Zug', onclick: function () { ST.turn = {}; ui.shieldHint = !!ST.shieldSpell; save(); render(); } }),
+      h('button', { class: 'btn sm ghost', text: 'Aus', title: 'Zugleiste ausschalten', onclick: function () { ST.turn = null; save(); render(); } }),
+      ui.shieldHint && ST.shieldSpell ? h('div', { class: 'alert shieldhint' }, [h('span', { text: 'Der Zauber Schild (+5 RK) endet normalerweise zu Beginn deines Zugs.' }),
+        h('button', { class: 'btn sm brass', text: 'Schild beenden', onclick: function () { ST.shieldSpell = false; ui.shieldHint = false; save(); render(); } }),
+        h('button', { class: 'btn sm ghost', text: 'Läuft weiter', onclick: function () { ui.shieldHint = false; render(); } })]) : null
     ]));
   }
   /* Vor dem Ausführen prüfen, ob die Aktion noch frei ist. Warnt nur, verbietet nichts. */
   function useTurn(act, what, slot, run) {
+    if (watching()) return;
     var t = ST.turn, warn = [];
     if (!t) { run(); return; }
     var label = TURN.filter(function (x) { return x[0] === act; })[0];
@@ -106,16 +111,17 @@
     clearTimeout(saveTimer); saveTimer = null;
     if (!PROF) return;
     try { PR.save(PROF); saveFailed = false; }
-    catch (e) { if (!saveFailed) toast('Speichern nicht möglich. Speichere die Profildatei unter „Profil“.'); saveFailed = true; }
+    catch (e) { if (!saveFailed) toast('Speichern nicht möglich. Sichere deinen Charakter über das Disketten-Symbol.'); saveFailed = true; }
   }
-  function save() { track(); clearTimeout(saveTimer); saveTimer = setTimeout(write, 150); }
+  function save() { if (ST) ST.changed = Date.now(); track(); clearTimeout(saveTimer); saveTimer = setTimeout(write, 150); }
   function flush() { if (saveTimer) write(); }
   function use(p) {
     PROF = p; CHAR = p ? p.char : null; ST = p ? p.state : null;
     ui.undo = []; ui.snap = null; ui.history = []; ui.last = null; ui.drawer = false; ui.mode = null; ui.crit = false; ui.concPrompt = null;
     ui.open = null; ui.castLvl = {}; ui.filter = 'all'; ui.q = ''; ui.inv = null;
     freeCount = 1; freeMod = 0;
-    if (ST) ui.snap = snap();
+    ui.shieldHint = false; ui.deathHold = false;
+    if (ST) { var fresh = !ST.firstUse; if (fresh) ST.firstUse = new Date().toISOString(); ui.snap = snap(); if (fresh) save(); }
   }
   function refresh() { render(); renderTray(); renderDrawer(); }
 
@@ -160,7 +166,7 @@
       if (a && !CHAR.armorProf[a.cat]) warn.push('Mit dieser Rüstung bist du nicht vertraut: Nachteil auf Stärke- und Geschicklichkeitswürfe, kein Zauberwirken.');
       if (CHAR.shield && !CHAR.armorProf.shield) warn.push('Ohne Vertrautheit mit Schilden zählt der Bonus nach den Regeln nicht.');
       [h('p', {}, ['Rüstungsklasse ', h('b', { class: 'num', text: String(armor()) })]),
-        sel('Rüstung', CHAR.armorType, [['manual', 'Grundwert aus dem Profil (' + CHAR.baseAC + ')']].concat(window.WIZ_ARMOR.map(function (x) { return [x.id, x.name]; })), function (v) { CHAR.armorType = v; }),
+        sel('Rüstung', CHAR.armorType, [['manual', 'Eigener Grundwert (' + CHAR.baseAC + ')']].concat(window.WIZ_ARMOR.map(function (x) { return [x.id, x.name]; })), function (v) { CHAR.armorType = v; }),
         sel('Magische Rüstung', CHAR.armorMagic, plus, function (v) { CHAR.armorMagic = +v; }),
         chk('Schild (+2)', CHAR, 'shield'),
         CHAR.shield ? sel('Magischer Schild', CHAR.shieldMagic, plus, function (v) { CHAR.shieldMagic = +v; }) : null,
@@ -207,7 +213,7 @@
     var r = D.d20(bonus - worn, mode);
     if (!forceMode) ui.mode = null;
     var note = '';
-    if (CHAR.traits.lucky && r.kept === 1) { var n = D.randInt(20); r.rolls[r.rolls.indexOf(1)] = n; r.kept = n; note = ' · Glück: 1 neu gewürfelt'; }
+    if (CHAR.traits.lucky && r.kept === 1) { var n = D.randInt(20); r.rolls[r.rolls.indexOf(1)] = n; r.kept = r.rolls.length < 2 ? n : mode === 'dis' ? Math.min.apply(null, r.rolls) : Math.max.apply(null, r.rolls); note = ' · Glück: 1 neu gewürfelt'; }
     if (opt.min10 && r.kept < 10) { note += ' · Verlässliches Talent: ' + r.kept + ' zählt als 10'; }
     var used = opt.min10 ? Math.max(10, r.kept) : r.kept;
     if (worn) note += ' · Erschöpfung −' + worn;
@@ -226,6 +232,7 @@
     return { label: label, value: r.total, detail: diceText(r), tone: critDouble ? 'crit' : '', dice: dd };
   }
   function showRoll(title, sub, pills, after) {
+    if (ui.tab !== 'wuerfel' && watching()) return;
     closeOutcome();
     var entry = { title: title, sub: sub || '', pills: pills, ts: new Date() };
     ui.last = entry; ui.history.unshift(entry); if (ui.history.length > 60) ui.history.pop();
@@ -302,7 +309,7 @@
       h('b', { text: o.title }),
       h('button', { class: 'btn brass', text: labels[0], onclick: pick('hit', o.save ? 'Erwischt!' : 'Treffer!') }),
       o.noMiss ? null : h('button', { class: 'btn', text: labels[1], onclick: pick('miss', o.save ? 'Ausgewichen!' : 'Daneben!') }),
-      h('button', { class: 'btn danger-fill', text: 'Getötet', onclick: pick('kill', 'Getötet!') }),
+      o.noKill ? null : h('button', { class: 'btn danger-fill', text: 'Getötet', onclick: pick('kill', 'Getötet!') }),
       h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Schließen', onclick: closeOutcome })
     ]));
   }
@@ -310,15 +317,18 @@
   function spellFx(sp, pills) {
     var rolls = sp.roll.filter(function (r) { return !r.later; }), kinds = rolls.map(function (r) { return r.kind; });
     var typed = sp.roll.filter(function (r) { return r.type; })[0], type = typed ? String(typed.type) : '';
-    var known = window.WizFx.kinds.filter(function (k) { return type.indexOf(k) >= 0; })[0];
+    var body = { 'Wucht': 'stone', 'Stich': 'dart', 'Hieb': 'scimitar' }[type], own = window.WizFx.spellKind(sp.name);
+    var known = window.WizFx.kinds.filter(function (k) { return type.indexOf(k) >= 0; })[0] || body;
     if (kinds.indexOf('heal') >= 0) return { kind: 'heal', auto: 'hit', title: sp.name };
-    var offensive = kinds.some(function (k) { return k === 'attack' || k === 'dmg' || k === 'darts' || k === 'save'; });
-    if (!offensive) return { kind: /schild|rüstung|schutz/i.test(sp.name) ? 'shield' : 'arcane', auto: 'hit', title: sp.name };
+    var damage = kinds.some(function (k) { return k === 'dmg' || k === 'darts'; });
+    var offensive = damage || kinds.some(function (k) { return k === 'attack' || k === 'save'; });
+    if (!offensive) return { kind: own || 'arcane', auto: 'hit', title: sp.name };
     var attack = pills.filter(function (p) { return p.label.indexOf('Zauberangriff') === 0; })[0];
-    return { kind: known || 'arcane', title: sp.name, save: kinds.indexOf('save') >= 0, auto: attack && attack.nat1 ? 'miss' : null, noMiss: (attack && attack.nat20) || kinds.indexOf('darts') >= 0 };
+    return { kind: (damage ? known || own : own) || 'arcane', title: sp.name, save: kinds.indexOf('save') >= 0, noKill: !damage, auto: attack && attack.nat1 ? 'miss' : null, noMiss: (attack && attack.nat20) || kinds.indexOf('darts') >= 0 };
   }
 
   function rollInitiative() {
+    if (watching()) return;
     var pill = d20Pill('Initiative', initBonus());
     ST.turn = ST.turn || {}; ST.initiative = pill.value; save();
     showRoll('Initiative', 'Kampfreihenfolge: ' + pill.value, [pill]);
@@ -375,6 +385,7 @@
 
   /* Zauber wirken: Platz verbrauchen, Konzentration setzen, Würfe ausführen */
   function castSpell(sp, castLvl, ritual) {
+    if (watching()) return;
     var slot = sp.level > 0 && !ritual;
     if (slot && slotsLeft(castLvl) < 1) { toast('Kein Zauberplatz Grad ' + castLvl + ' mehr übrig.'); return; }
     useTurn(ritual ? null : spellAct(sp), sp.name, slot, function () { doCast(sp, castLvl, ritual); });
@@ -404,28 +415,96 @@
   }
 
   /* ---------- Trefferpunkte ---------- */
+  function scene(name, args) { var o = { sound: ST.settings.sound !== false }; window.WizScenes[name].apply(null, args.concat([o])); }
+  function hpFx() { return fxOn() && ST.settings.hpFx !== false && !!window.WizScenes; }
+  /* Beobachtungsmodus: zuschauen, ohne aus Versehen zu handeln */
+  function watching() { if (!ST || !ST.observe) return false; toast('Du bist im Beobachtungsmodus. Beende ihn oben, um wieder mitzuspielen.'); return true; }
+  function isDead() { return (ST.hp === 0 && ST.death.f >= 3) || +ST.exhaustion >= 6; }
+  /* Todesbildschirm erst nach der laufenden Szene zeigen */
+  function thenDeath(name, args) { ui.deathHold = true; window.WizScenes[name].apply(null, args.concat([{ sound: ST.settings.sound !== false, sub: args.sub, done: function () { ui.deathHold = false; render(); } }])); }
   function applyDamage(n) {
-    n = Math.max(0, Math.floor(+n || 0)); if (!n) return;
-    if (resistsAll()) { toast('Resistenz: ' + n + ' Schaden wird zu ' + Math.floor(n / 2) + '.'); n = Math.floor(n / 2); }
+    n = Math.max(0, Math.floor(+n || 0)); if (!n || watching()) return;
+    var msg = [];
+    if (resistsAll()) { msg.push('Resistenz: ' + n + ' Schaden wird zu ' + Math.floor(n / 2) + '.'); n = Math.floor(n / 2); }
     var t = Math.min(ST.temp, n); ST.temp -= t; var rest = n - t;
-    var before = ST.hp; ST.hp = Math.max(0, ST.hp - rest);
-    if (ST.hp === 0 && before > 0) ST.death = { s: 0, f: 0 };
-    ui.concPrompt = ST.concentration ? { dc: Math.max(10, Math.floor(n / 2)), name: ST.concentration } : null;
-    save(); render();
+    var before = ST.hp, f0 = ST.death.f; ST.hp = Math.max(0, ST.hp - rest);
+    ui.concPrompt = null;
+    if (ST.hp === 0 && before > 0) {
+      ST.death = { s: 0, f: 0 };
+      if (rest - before >= CHAR.hpMax) msg.push('Der Restschaden erreicht dein TP-Maximum: Nach den Regeln wärst du sofort tot. Das entscheidet dein DM.');
+    } else if (before === 0 && rest > 0) {
+      ST.death = { s: ST.death.s >= 3 ? 0 : ST.death.s, f: Math.min(3, (ST.death.s >= 3 ? 0 : f0) + 1) };
+      if (ST.death.f < 3) msg.push('Schaden bei 0 TP: ein Fehlschlag. Bei einem kritischen Treffer trägst du einen zweiten ein.');
+    }
+    if (ST.concentration) {
+      if (ST.hp === 0) { msg.push('Konzentration auf ' + ST.concentration + ' endet.'); ST.concentration = null; }
+      else ui.concPrompt = { dc: Math.max(10, Math.floor(n / 2)), name: ST.concentration };
+    }
+    if (hpFx()) {
+      if (ST.hp === 0 && before > 0) thenDeath('down', []);
+      else if (before === 0 && ST.death.f >= 3) thenDeath('candle', ['dead', f0, 3]);
+      else scene('hurt', [n / CHAR.hpMax]);
+    }
+    save(); render(); if (msg.length) toast(msg.join(' '));
   }
+  function healFx(before) { if (hpFx() && ST.hp > before) scene('heal', [(ST.hp - before) / CHAR.hpMax, ST.hp >= CHAR.hpMax]); }
   function applyHeal(n) {
-    n = Math.max(0, Math.floor(+n || 0)); if (!n) return;
-    ST.hp = Math.min(CHAR.hpMax, ST.hp + n); ST.death = { s: 0, f: 0 }; save(); render();
+    n = Math.max(0, Math.floor(+n || 0)); if (!n || watching()) return;
+    var before = ST.hp; ST.hp = Math.min(CHAR.hpMax, ST.hp + n); ST.death = { s: 0, f: 0 }; save(); render(); healFx(before);
   }
   function useHitDie() {
+    if (watching()) return;
     if (ST.hitDice < 1) { toast('Keine Trefferwürfel mehr übrig.'); return; }
     ST.hitDice--;
     var r = D.roll('1d' + CHAR.hitDie, mod('CON'));
-    var gain = Math.max(0, r.total), real = Math.min(gain, CHAR.hpMax - ST.hp);
+    var before = ST.hp, gain = Math.max(0, r.total), real = Math.min(gain, CHAR.hpMax - ST.hp);
     ST.hp += real;
-    showRoll('Trefferwürfel', real + ' TP geheilt', [{ label: '1W' + CHAR.hitDie + ' + Kon', value: gain, detail: diceText(r), tone: '' }]);
+    showRoll('Trefferwürfel', real + ' TP geheilt', [{ label: '1W' + CHAR.hitDie + ' + Kon', value: gain, detail: diceText(r), tone: '' }], function () { healFx(before); });
     save(); render();
   }
+  function deathSave() {
+    if (watching()) return;
+    var p = d20Pill('Todesrettungswurf', 0), f0 = ST.death.f, ok = p.value >= 10, kind;
+    if (p.nat20) { ST.hp = 1; ST.death = { s: 0, f: 0 }; kind = 'up'; }
+    else if (p.nat1) { ST.death.f = Math.min(3, f0 + 2); kind = 'fail'; ok = false; }
+    else if (ok) { ST.death.s = Math.min(3, ST.death.s + 1); kind = ST.death.s >= 3 ? 'stable' : 'ok'; }
+    else { ST.death.f = Math.min(3, f0 + 1); kind = 'fail'; }
+    if (ST.death.f >= 3) kind = 'dead';
+    var f1 = ST.death.f, sub = kind === 'ok' ? 'Erfolg ' + ST.death.s + ' von 3' : kind === 'fail' ? 'Fehlschlag ' + f1 + ' von 3' : '';
+    ui.deathHold = true;
+    showRoll('Todesrettungswurf', kind === 'up' ? 'Wieder bei 1 TP' : kind === 'stable' ? 'Stabil' : ok ? 'Erfolg' : p.nat1 ? 'Zwei Fehlschläge' : 'Fehlschlag', [p], function () {
+      if (!fxOn()) { ui.deathHold = false; render(); return; }
+      var a = [kind, f0, f1]; a.sub = sub; thenDeath('candle', a);
+    });
+    save(); render();
+  }
+  function deathSync() {
+    var old = document.querySelector('.death'), show = PROF && isDead() && !ST.observe && !ui.deathHold && ui.tab !== 'profil';
+    if (!show) { if (old) old.remove(); return; }
+    if (old) return;
+    var cv = h('canvas', { width: '300', height: '340', 'aria-hidden': 'true' });
+    function rise(hp, text) { return function () { ST.hp = hp; ST.death = { s: 0, f: 0 }; if (ST.exhaustion >= 6) ST.exhaustion = 5; save(); render(); toast(text); if (hp && fxOn()) scene('candle', ['up', 3, 0]); }; }
+    document.body.appendChild(h('div', { class: 'death', role: 'dialog', 'aria-label': 'Dein Charakter ist gestorben' }, [cv,
+      h('h1', { text: CHAR.name }), h('p', { class: 'fallen', text: ST.exhaustion >= 6 ? 'ist an Erschöpfung gestorben.' : 'ist gefallen.' }),
+      h('div', { class: 'deathbtns' }, [
+        h('button', { class: 'btn brass', onclick: rise(1, 'Wie durch ein Wunder: 1 TP.') }, [h('b', { text: 'Auf magische Weise aufstehen' }), h('small', { text: 'Du bist wieder da, mit 1 TP' })]),
+        h('button', { class: 'btn', onclick: rise(0, 'Zurück auf 0 TP, die Todesrettung beginnt von vorn.') }, [h('b', { text: 'Zurück auf 0 TP' }), h('small', { text: 'Bewusstlos, Todesrettung beginnt neu' })]),
+        h('button', { class: 'btn', onclick: function () { ST.observe = true; save(); render(); window.scrollTo(0, 0); } }, [h('b', { text: 'Weiter zuschauen' }), h('small', { text: 'Beobachtungsmodus, jederzeit umstellbar' })])
+      ]),
+      ui.undo.length ? h('button', { class: 'btn sm ghost', text: '↶ Letzten Schritt zurücknehmen', onclick: undo }) : null]));
+    window.WizScenes.deadCandle(cv);
+  }
+  /* Erinnerung an die Profildatei: 4 Stunden nach der letzten Sicherung, wenn sich seitdem etwas geändert hat. Nie mitten im Kampf. */
+  var REMIND_H = 4;
+  function backupHint() {
+    var last = +new Date(ST.lastBackup || ST.firstUse), hours = Math.floor((Date.now() - last) / 36e5);
+    if (!(hours >= REMIND_H) || !(ST.changed > last + 6e4) || ST.turn || hasInit() || (ST.backupLater && Date.now() < ST.backupLater)) return null;
+    var age = hours < 48 ? hours + ' Stunden' : Math.floor(hours / 24) + ' Tage';
+    return h('div', { class: 'alert backuphint' }, [h('span', { text: ST.lastBackup ? 'Deine letzte Sicherung ist ' + age + ' alt.' : 'Du hast diesen Charakter noch nicht als Datei gesichert.' }),
+      h('button', { class: 'btn sm brass', text: 'Jetzt sichern', onclick: function () { CONFIG.backup(); } }),
+      h('button', { class: 'btn sm ghost', text: 'In ' + REMIND_H + ' Stunden erinnern', onclick: function () { ST.backupLater = Date.now() + REMIND_H * 36e5; save(); render(); } })]);
+  }
+  function hasInit() { return ST.initiative !== null && ST.initiative !== undefined; }
   function features() { return PROF.content.features.reduce(function (a, g) { return a.concat(g.items); }, []); }
   /* Alles, was abgezählt wird: eigene Ressourcen, Merkmale und Waffen mit Aufladungen */
   function charges() {
@@ -443,16 +522,18 @@
   }
   function emptySlots() { LV.forEach(function (l) { ST.slotsUsed[l] = 0; }); }
   function longRest() {
+    if (watching()) return;
     ST.hp = CHAR.hpMax; ST.temp = 0; emptySlots(); resetResources('lang');
     var back = CHAR.traits.allHitDice ? CHAR.hitDiceMax : Math.max(1, Math.floor(CHAR.hitDiceMax / 2));
     ST.hitDice = Math.min(CHAR.hitDiceMax, ST.hitDice + back);
     ST.recoveryUsed = false; ST.miUsed = false; ST.initiative = null; ST.turn = null; ST.mageArmor = false; ST.shieldSpell = false; ST.death = { s: 0, f: 0 }; ui.concPrompt = null;
-    if (ST.exhaustion > 0) ST.exhaustion--;
-    save(); render(); toast('Lange Rast gemacht.');
+    ST.concentration = null; if (ST.exhaustion > 0) ST.exhaustion--;
+    save(); render(); toast('Lange Rast gemacht.'); if (fxOn()) scene('longRest', []);
   }
   function shortRest() {
+    if (watching()) return;
     resetResources('kurz'); if (CHAR.traits.pactSlots) emptySlots();
-    save(); render(); toast('Kurze Rast gemacht. Trefferwürfel nutzt du einzeln.');
+    save(); render(); toast('Kurze Rast gemacht. Trefferwürfel nutzt du einzeln.'); if (fxOn()) scene('shortRest', []);
   }
   function recoveryModal() {
     if (ST.recoveryUsed) { toast('Arkane Erholung ist heute schon benutzt.'); return; }
@@ -489,7 +570,7 @@
   /* Einstieg in den Konfigurationsmodus: eigener Knopf statt Reiter, damit er auffällt */
   function editButton() {
     var b = h('button', { class: 'btn editbtn', onclick: function () { ui.tab = 'profil'; render(); renderTray(); window.scrollTo(0, 0); } });
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg><span>Charakter bearbeiten</span>';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg><span><i>Charakter </i>bearbeiten</span>'; b.setAttribute('aria-label', 'Charakter bearbeiten');
     return b;
   }
   /* Kleine Versionsangabe unten rechts, auf jeder Seite sichtbar */
@@ -534,6 +615,7 @@
     });
     var states = Object.keys(activeConds()).concat(ST.exhaustion ? ['Erschöpfung ' + ST.exhaustion] : []);
     if (states.length) el.appendChild(h('button', { class: 'condbar', text: 'Zustände: ' + states.join(', '), onclick: function () { ui.tab = 'held'; render(); var p = document.querySelector('.condchips'); if (p) p.parentNode.scrollIntoView({ block: 'center' }); } }));
+    if (ST.observe) el.appendChild(h('div', { class: 'conc watch' }, [h('span', {}, [h('b', { text: 'Beobachtungsmodus: ' }), 'Du schaust nur zu.']), h('button', { class: 'btn sm', text: 'Beenden', onclick: function () { ST.observe = false; save(); render(); } })]));
     if (ST.concentration) el.appendChild(h('div', { class: 'conc' }, [
       h('span', {}, ['Konzentration: ', h('b', { text: ST.concentration })]),
       h('button', { class: 'btn sm ghost', text: 'Beenden', onclick: function () { ST.concentration = null; ui.concPrompt = null; save(); render(); } })
@@ -605,7 +687,7 @@
             h('div', { class: 'hp-amount', role: 'group', 'aria-label': 'Eigene Menge' }, [qty,
             h('button', { class: 'btn danger', text: 'Schaden', onclick: function () { applyDamage(val()); } }),
             h('button', { class: 'btn brass', text: 'Heilung', onclick: function () { applyHeal(val()); } }),
-            h('button', { class: 'btn', text: 'Temp. TP', onclick: function () { ST.temp = Math.max(ST.temp, val()); save(); render(); } })])
+            h('button', { class: 'btn', text: 'Temp. TP', onclick: function () { if (watching()) return; var t0 = ST.temp; ST.temp = Math.max(ST.temp, val()); save(); render(); if (ST.temp > t0 && hpFx()) scene('temp', []); } })])
           ]),
           ui.concPrompt && ST.concentration ? h('div', { class: 'alert' }, [
             h('div', { text: 'Du bist auf ' + ui.concPrompt.name + ' konzentriert. Konstitutionsrettungswurf gegen SG ' + ui.concPrompt.dc + '.' }),
@@ -619,17 +701,11 @@
             ])
           ]) : null,
           ST.hp === 0 ? h('div', { class: 'alert warn' }, [
-            h('div', { text: 'Bewusstlos. Todesrettungswürfe (ab 10 Erfolg):' }),
+            h('div', { text: isDead() ? 'Gefallen.' : ST.death.s >= 3 ? 'Stabil: Du bist bewusstlos, musst aber nicht mehr würfeln. Jede Heilung bringt dich zurück.' : 'Bewusstlos. Todesrettungswürfe (ab 10 Erfolg):' }),
             h('div', { class: 'btnrow', style: 'margin-top:8px' }, [
               h('span', { text: 'Erfolge ' }), pipRow('s', ST.death.s, function (n) { ST.death.s = n; save(); render(); }),
               h('span', { text: ' Fehlschläge ' }), pipRow('f', ST.death.f, function (n) { ST.death.f = n; save(); render(); }),
-              h('button', { class: 'btn sm brass', text: 'Wurf', onclick: function () {
-                var p = d20Pill('Todesrettungswurf', 0);
-                if (p.value === 20) { ST.hp = 1; ST.death = { s: 0, f: 0 }; }
-                else if (p.value === 1) ST.death.f = Math.min(3, ST.death.f + 2);
-                else if (p.value >= 10) ST.death.s = Math.min(3, ST.death.s + 1); else ST.death.f = Math.min(3, ST.death.f + 1);
-                showRoll('Todesrettungswurf', p.value === 20 ? 'Wieder bei 1 TP' : p.value >= 10 ? 'Erfolg' : 'Fehlschlag', [p]); save(); render();
-              } })
+              ST.death.s >= 3 || isDead() ? null : h('button', { class: 'btn sm brass', text: 'Wurf', onclick: deathSave })
             ])
           ]) : null
         ])
@@ -641,10 +717,13 @@
         h('button', { class: 'btn sm', text: 'Kurze Rast', onclick: shortRest }),
         h('button', { class: 'btn sm rest', text: 'Lange Rast', onclick: function () {
           var m = modal('Lange Rast', h('div', {}, [h('p', { text: 'Setzt TP, Zauberplätze und Ressourcen zurück und holt ' + (CHAR.traits.allHitDice ? 'alle' : 'die Hälfte deiner') + ' Trefferwürfel zurück.' }), h('div', { class: 'btnrow' }, [h('button', { class: 'btn brass', text: 'Lange Rast machen', onclick: function () { m.close(); longRest(); } }), h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { m.close(); } })])]));
-        } })
+        } }),
+        ST.observe ? null : h('button', { class: 'btn sm ghost', text: 'Nur zuschauen', title: 'Beobachtungsmodus: Würfe, Zauber und TP sind gesperrt, bis du ihn beendest', onclick: function () { ST.observe = true; save(); render(); } })
       ])
     ]);
+    var bh = backupHint(); if (bh) root.appendChild(bh);
     root.appendChild(hpPanel);
+    var fight = hasInit(); if (fight) root.appendChild(combatPanel());
     var res = charges(), lv = LV.filter(function (l) { return CHAR.slotsMax[l] > 0; });
     var slotRows = lv.map(function (l) { return h('div', { class: 'slot-row' }, [h('span', { class: 'nm', text: 'Zauber Grad ' + l }), gems(l), h('span', { class: 'cnt', text: slotsLeft(l) + '/' + CHAR.slotsMax[l] })]); });
     if (res.length || lv.length) root.appendChild(h('section', { class: 'panel charges', style: 'margin-top:16px' }, [h('h2', { text: lv.length ? 'Zauberplätze und Aufladungen' : 'Ressourcen und Aufladungen' }), h('div', { class: 'slots' }, slotRows.concat(res.map(function (r) {
@@ -688,7 +767,7 @@
       ]);
     }));
     root.appendChild(conditionPanel());
-    root.appendChild(combatPanel());
+    if (!fight) root.appendChild(combatPanel());
     root.appendChild(ab);
   }
 
@@ -717,8 +796,8 @@
     if (f) {
       var extra = it.addLevel ? CHAR.level : 0;
       var p = dicePill(it.heal ? 'Heilung' : it.dtype || 'Wurf', f, extra, ui.crit && !it.heal && !!it.dtype); ui.crit = false;
-      if (it.heal) ST.hp = Math.min(CHAR.hpMax, ST.hp + p.value);
-      showRoll(it.name, it.magic ? 'magisch' : '', [p]);
+      var hp0 = ST.hp; if (it.heal) { ST.hp = Math.min(CHAR.hpMax, ST.hp + p.value); if (ST.hp > 0) ST.death = { s: 0, f: 0 }; }
+      showRoll(it.name, it.magic ? 'magisch' : '', [p], function () { if (it.heal) healFx(hp0); });
     } else toast(it.name + ' genutzt.');
     save(); render();
   }
@@ -857,7 +936,7 @@
     }).filter(Boolean);
     return h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Im Kampf' }), turnBar(),
       activeConds()['Kampfunfähig'] ? h('div', { class: 'alert warn', text: 'Kampfunfähig: keine Aktionen, Bonusaktionen oder Reaktionen.' }) : null,
-      cols.length ? h('div', { class: 'actgrid' }, cols) : h('p', { class: 'muted', text: 'Noch keine Waffen, Zauber oder Fähigkeiten. Richte sie unter „Profil“ ein.' }),
+      cols.length ? h('div', { class: 'actgrid' }, cols) : h('p', { class: 'muted', text: 'Noch keine Waffen, Zauber oder Fähigkeiten. Richte sie unter „Charakter bearbeiten“ ein.' }),
       h('label', { class: 'crit' }, [h('input', { type: 'checkbox', checked: ui.crit, onchange: function (e) { ui.crit = e.target.checked; } }), 'Nächster Schaden kritisch (Würfel verdoppelt)'])]);
   }
 
@@ -976,7 +1055,7 @@
       root.appendChild(h('div', { class: 'lvl-h' }, [h('h2', { text: l === 0 ? 'Zaubertricks' : 'Grad ' + l }), h('span', { class: 'muted', text: list.length + (list.length === 1 ? ' Zauber' : ' Zauber') })]));
       list.forEach(function (s) { root.appendChild(spellCard(s)); });
     });
-    if (!any) root.appendChild(h('div', { class: 'empty', text: !spells().length ? 'Noch keine Zauber. Lege sie unter „Profil“, „Zauber“ an.' : 'Kein Zauber passt zu diesem Filter. Setze den Filter auf „Alle“ oder ändere die Suche.' }));
+    if (!any) root.appendChild(h('div', { class: 'empty', text: !spells().length ? 'Noch keine Zauber. Lege sie unter „Charakter bearbeiten“, „Zauber“ an.' : 'Kein Zauber passt zu diesem Filter. Setze den Filter auf „Alle“ oder ändere die Suche.' }));
   }
   function renderMainKeepSearch(pos) {
     render(); var s = document.querySelector('.search'); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch (e) { /* egal */ } }
@@ -1051,7 +1130,7 @@
       });
     });
     if (CHAR.traits.magicInitiate && !hasPanel) root.appendChild(miPanel());
-    if (!PROF.content.features.length && !CHAR.traits.magicInitiate) root.appendChild(h('div', { class: 'empty', text: 'Noch keine Merkmale. Lege sie unter „Profil“, „Merkmale“ an.' }));
+    if (!PROF.content.features.length && !CHAR.traits.magicInitiate) root.appendChild(h('div', { class: 'empty', text: 'Noch keine Merkmale. Lege sie unter „Charakter bearbeiten“, „Merkmale“ an.' }));
   }
 
   /* ---------- Tab: Charakter ---------- */
@@ -1140,7 +1219,7 @@
         h('li', { text: 'Bei schwierigem Gelände oder Hindernissen verlangt der SL einen Stärkewurf (Athletik).' })
       ]));
       P.appendChild(h('div', { class: 'btnrow', style: 'margin-top:12px' }, [h('button', { class: 'btn spark', text: 'Athletik würfeln ' + sg(mod('STR') + (CHAR.skillProf.athletics === 2 ? 2 * pb() : CHAR.skillProf.athletics ? pb() : 0)), onclick: function () { rollCheck('Athletik, Sprung', mod('STR') + (CHAR.skillProf.athletics === 2 ? 2 * pb() : CHAR.skillProf.athletics ? pb() : 0), 'Stärke'); } })]));
-      P.appendChild(h('p', { class: 'muted small', text: haus ? 'Weiten nach der Formel eurer Runde, umstellbar unter „Profil“, „Regeln“. Ohne Anlauf wie bisher die Hälfte.' : 'Berechnung nach den Grundregeln 5e (2014).' }));
+      P.appendChild(h('p', { class: 'muted small', text: haus ? 'Weiten nach der Formel eurer Runde, umstellbar unter „Charakter bearbeiten“, „Regeln“. Ohne Anlauf wie bisher die Hälfte.' : 'Berechnung nach den Grundregeln 5e (2014).' }));
     }
     root.appendChild(P);
   }
@@ -1193,7 +1272,7 @@
       ]),
       bar,
       h('div', { class: 'loadinfo' }, [lim('Belastet ab', L.belastet), lim('Stark belastet ab', L.stark), lim('Traglast', L.traglast), lim('Max. Anheben', L.max)]),
-      h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Grenzen stellst du unter „Profil“, „Regeln“ ein. Folgen der Belastung rechnet die App nicht ein.' })
+      h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Grenzen stellst du unter „Charakter bearbeiten“, „Regeln“ ein. Folgen der Belastung rechnet die App nicht ein.' })
     ]));
 
     var coinTotal = COINS.reduce(function (a, k) { return a + (INV.coins[k[0]] || 0) * k[2]; }, 0);
@@ -1371,11 +1450,11 @@
     var y = window.scrollY;
     renderHead();
     var root = h('div'); var main = $('main'); main.innerHTML = '';
-    if (!PROF) { CONFIG.startScreen(root); main.appendChild(root); return; }
+    if (!PROF) { CONFIG.startScreen(root); main.appendChild(root); deathSync(); return; }
     ({ held: renderHeld, charakter: renderCharacter, zauber: renderSpells, wuerfel: renderDice, merkmale: renderFeatures, inventar: renderInventory, notizen: renderNotes, profil: CONFIG.render })[ui.tab](root);
     if (ui.tab === 'profil') root.appendChild(aboutPanel());
     main.appendChild(root);
-    window.scrollTo(0, y); miniSync();
+    window.scrollTo(0, y); miniSync(); document.body.classList.toggle('watching', !!ST.observe && ui.tab !== 'profil'); deathSync();
     if (ui.flashLvl) { var fl = ui.flashLvl; setTimeout(function () { if (ui.flashLvl === fl) ui.flashLvl = null; }, 700); }
   }
 
@@ -1383,6 +1462,7 @@
     CONFIG = window.WizConfig({
       h: h, modal: modal, toast: toast, save: save, render: function () { render(); renderTray(); }, head: renderHead,
       profile: function () { return PROF; },
+      levelFx: function (from, to, sub) { ui.tab = 'held'; render(); renderTray(); window.scrollTo(0, 0); if (fxOn()) window.WizScenes.levelUp(from, to, { sound: ST.settings.sound !== false, sub: sub }); else toast('Stufe ' + to + ' erreicht.'); },
       tab: function (t) { ui.tab = t; render(); renderTray(); window.scrollTo(0, 0); },
       add: function (p) { flush(); if (PROF && PROF.id === p.id) clearTimeout(saveTimer); use(PR.add(p)); refresh(); },
       open: function (id) { flush(); use(PR.open(id)); refresh(); },

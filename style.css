@@ -570,4 +570,66 @@ input, select, textarea { font-size: max(16px, 1em); }
 .acts { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .acts-btns { display: flex; gap: 12px; }
 @media (max-width: 1100px) { .top:not(.config) .top-row { align-items: flex-start; } .acts { flex-direction: column-reverse; align-items: flex-end; align-self: flex-start; gap: 8px; } }
-.vtag { position: fixed; right: 8px; bottom: calc(env(safe-area-inset-bottom) / 3 + 2px); z-index: 40; font-size: 11px; line-height: 1; color: var(--muted); opacity: .6; pointer-events: none; }
+.vtag { position: fixed; right: 34px; bottom: calc(env(safe-area-inset-bottom) / 3 + 2px); z-index: 40; font-size: 11px; line-height: 1; color: var(--muted); opacity: .6; pointer-events: none; }
+
+/* Szenen, Todesbildschirm, Beobachtungsmodus */
+.fx-stage.pass { pointer-events: none; z-index: 45; }
+.fx-word.scene { top: 74%; font-size: clamp(38px, 7vw, 76px); padding: 0 16px; }
+.fx-word.scene small { display: block; margin-top: 6px; font-size: .38em; font-weight: 600; color: var(--text); text-shadow: 0 2px 8px #000; }
+.fx-word.gold { color: #ffe9b0; }
+.fx-word.calm { color: #ffe2bd; text-shadow: 0 0 26px rgba(255,140,50,.8), 0 4px 0 #2a1408; }
+.death { position: fixed; inset: 0; z-index: 48; overflow: auto; display: flex; flex-direction: column; align-items: center; text-align: center; padding: max(20px, env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); background: radial-gradient(circle at 50% 30%, #23182b 0%, #0c0a14 55%, #050408 100%); animation: deathIn .9s ease-out both; }
+.death::before, .death::after { content: ''; margin: auto; }
+.death canvas { width: auto; height: min(300px, 34vh); }
+.death h1 { margin: 6px 0 0; font-size: clamp(32px, 5vw, 54px); color: #e9dfd2; }
+.death .fallen { margin: 4px 0 24px; font-size: 22px; color: #b48b8b; }
+.deathbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-bottom: 20px; }
+.deathbtns .btn { flex: 1 1 260px; max-width: 320px; padding: 14px 18px; }
+.deathbtns b, .deathbtns small { display: block; }
+.deathbtns small { margin-top: 3px; font-size: 14px; opacity: .8; }
+@keyframes deathIn { from { opacity: 0; } to { opacity: 1; } }
+.watching #main { filter: saturate(.35); }
+.conc.watch { background: rgba(210,169,95,.12); border-color: var(--brass-dim); }
+.conc.watch b { color: var(--brass); }
+.shieldhint, .backuphint { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.shieldhint { flex-basis: 100%; margin-top: 2px; }
+.backuphint { margin: 0 0 14px; border-color: var(--brass-dim); background: rgba(210,169,95,.1); }
+.shieldhint span, .backuphint span { flex: 1 1 240px; }
+
+/* Stufenaufstieg */
+.lvsec { padding: 12px 0; border-top: 1px solid var(--line); }
+.lvsec:first-child { border-top: 0; padding-top: 0; }
+.lvsec h3 { margin: 0 0 8px; }
+.lvsec p { margin: 0 0 8px; }
+.lvsec p b { font-size: 26px; }
+.levelform .tiny { width: 76px; min-height: 42px; font-size: 17px; text-align: center; border-radius: 10px; border: 1px solid var(--line); background: var(--slate); color: var(--text); }
+.lvslots { margin-bottom: 8px; }
+.editbtn i { font-style: normal; }
+
+/* Handy: schlanker Kopf, Inventar in zwei Zeilen */
+@media (max-width: 600px) {
+  .top:not(.config) .top-row { gap: 8px 10px; align-items: center; }
+  .top:not(.config) .ident { flex: 1 1 100%; }
+  .ident h1 { font-size: 23px; }
+  .ident p { font-size: 14px; }
+  .top:not(.config) .mini { display: none; }
+  .top:not(.config) .mini.show { display: flex; flex: 1 1 100%; min-height: 34px; justify-content: center; font-size: 14px; }
+  .mini.show b { font-size: 17px; }
+  .init-badge { min-width: 58px; min-height: 42px; padding: 2px 8px; }
+  .init-badge .v { font-size: 20px; }
+  .acts { flex: 1 1 auto; flex-direction: row; align-items: center; align-self: auto; justify-content: space-between; gap: 8px; margin-left: 0; }
+  .acts-btns { gap: 8px; }
+  .acts .mode button { padding: 6px 8px; font-size: 14px; min-height: 36px; }
+  .editbtn { padding: 6px 10px; font-size: 15px; gap: 5px; }
+  .editbtn i { display: none; }
+  .editbtn span { text-transform: capitalize; }
+  .tabs { margin-top: 4px; }
+  .tabs button { padding: 8px 12px 10px; min-height: 44px; font-size: 17px; }
+  .inv li { flex-wrap: wrap; gap: 0 6px; padding-bottom: 6px; }
+  .inv .nm { flex: 1 1 calc(100% - 60px); }
+  .inv .locbtn { margin-left: 50px; }
+  .inv .stepper { margin-left: auto; }
+  .inv li.sub { padding-left: 18px; }
+}
+.fx-word.scene.calm { top: 84%; }
+@media (max-width: 600px) { .acts { min-width: 0; } .acts .mode { padding: 2px; } .acts .mode button { padding: 6px; font-size: 13px; } .acts-btns { gap: 6px; } .editbtn { padding: 6px 8px; } .editbtn svg { width: 18px; height: 18px; } .iobtn { min-width: 40px; padding: 6px; } }
