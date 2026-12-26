@@ -560,7 +560,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .about-one small { display: block; color: var(--muted); font-size: 14px; }
 .splash-art { width: min(300px, 62vw, 32vh); }
 .splash-tap { position: static; margin: 26px 0 0; padding: 12px 26px; border: 1px solid var(--brass); border-radius: 12px; color: var(--brass); }
-.splash-crew { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 34px; margin-top: 24px; animation: spl-in .6s 1.9s ease-out both; }
+.splash-crew { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 24px; width: min(520px, 100%); margin-top: 24px; animation: spl-in .6s 1.9s ease-out both; }
 .splash-crew b { display: block; color: var(--brass); font-size: 16px; }
 .splash-crew span { display: block; color: var(--muted); font-size: 13px; }
 .splash-version { margin: 12px 0 0; font-size: 13px; color: var(--muted); animation: spl-in .6s 1.9s ease-out both; }
