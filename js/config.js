@@ -2,7 +2,7 @@
 window.WizConfig = function (api) {
   'use strict';
   var h = api.h, modal = api.modal, toast = api.toast, PR = window.WizProfiles, D = window.WizDice;
-  var SUBS = [['profile', 'Profile'], ['basis', 'Grundwerte'], ['uebung', 'Übungen'], ['magie', 'Magie und Ressourcen'], ['zauber', 'Zauber'], ['waffen', 'Waffen'], ['merkmale', 'Merkmale'], ['regeln', 'Regeln']];
+  var SUBS = [['profile', 'Meine Charaktere'], ['basis', 'Grundwerte'], ['uebung', 'Übungen'], ['magie', 'Magie und Ressourcen'], ['zauber', 'Zauber'], ['waffen', 'Waffen'], ['merkmale', 'Merkmale'], ['regeln', 'Regeln']];
   var STEPS = ['basis', 'uebung', 'magie', 'zauber', 'waffen', 'merkmale', 'regeln'];
   var sub = 'profile', spellQ = '', lib = { q: '', level: '', klass: '', ed: '', school: '', sort: 'level' };
   var ACT = [['aktion', 'Aktion'], ['bonus', 'Bonusaktion'], ['reaktion', 'Reaktion'], ['', 'keine']];

@@ -485,7 +485,15 @@
   }
 
   /* ---------- Kopfbereich und Wurf-Anzeige ---------- */
-  var TABS = [['held', 'Held'], ['charakter', 'Charakter'], ['zauber', 'Zauber'], ['wuerfel', 'Würfel'], ['merkmale', 'Merkmale'], ['inventar', 'Inventar'], ['notizen', 'Notizen'], ['profil', 'Profil']];
+  var TABS = [['held', 'Held'], ['charakter', 'Charakter'], ['zauber', 'Zauber'], ['wuerfel', 'Würfel'], ['merkmale', 'Merkmale'], ['inventar', 'Inventar'], ['notizen', 'Notizen']];
+  /* Einstieg in den Konfigurationsmodus: eigener Knopf statt Reiter, damit er auffällt */
+  function editButton() {
+    var b = h('button', { class: 'btn editbtn', onclick: function () { ui.tab = 'profil'; render(); renderTray(); window.scrollTo(0, 0); } });
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg><span>Charakter bearbeiten</span>';
+    return b;
+  }
+  /* Kleine Versionsangabe unten rechts, auf jeder Seite sichtbar */
+  document.body.appendChild(h('div', { class: 'vtag', text: 'v' + window.WIZ_VERSION }));
   function renderHead() {
     var el = $('top'); el.innerHTML = '';
     if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Heldenschmiede' }), h('p', { text: 'Noch kein Charakter' })])])); return; }
@@ -514,8 +522,10 @@
       ]),
       ST.initiative !== null && ST.initiative !== undefined ? h('button', { class: 'init-badge', title: 'Initiative ändern', onclick: initiativeModal }, [h('span', { class: 'v', text: String(ST.initiative) }), h('span', { class: 'l', text: 'Initiative' })]) : null,
       miniVitals(),
-      h('div', { class: 'mode', role: 'group', 'aria-label': 'Nächster d20-Wurf' }, modeBtns),
-      io
+      h('div', { class: 'acts' }, [
+        h('div', { class: 'mode', role: 'group', 'aria-label': 'Nächster d20-Wurf' }, modeBtns),
+        h('div', { class: 'acts-btns' }, [editButton(), io])
+      ])
     ]);
     el.appendChild(row);
     [['dis', 'Denk an Nachteil'], ['adv', 'Denk an Vorteil']].forEach(function (x) {
@@ -1088,7 +1098,7 @@
       P.appendChild(bioArea('Bindungen', 'bond', 3)); P.appendChild(bioArea('Makel', 'flaw', 3));
     } else if (sub === 'aussehen') {
       P.appendChild(h('h2', { text: 'Aussehen' }));
-      P.appendChild(h('div', { class: 'portrait-row' }, [B.portrait ? h('img', { src: B.portrait, alt: 'Porträt von ' + CHAR.name, class: 'portrait' }) : h('div', { class: 'imgempty', text: 'Porträt unter Profil, Grundwerte' }), bioArea('Beschreibung', 'aussehen', 9)]));
+      P.appendChild(h('div', { class: 'portrait-row' }, [B.portrait ? h('img', { src: B.portrait, alt: 'Porträt von ' + CHAR.name, class: 'portrait' }) : h('div', { class: 'imgempty', text: 'Porträt unter „Charakter bearbeiten“, Grundwerte' }), bioArea('Beschreibung', 'aussehen', 9)]));
     } else if (sub === 'story') {
       P.appendChild(h('h2', { text: 'Hintergrundgeschichte' }));
       P.appendChild(bioArea('Geschichte', 'story', 16));
@@ -1096,7 +1106,7 @@
       P.appendChild(bioArea('Talente', 'talents', 3));
     } else if (sub === 'allies') {
       P.appendChild(h('h2', { text: 'Verbündete und Organisationen' }));
-      P.appendChild(h('div', { class: 'portrait-row' }, [B.groupImage ? h('img', { src: B.groupImage, alt: 'Gruppenbild', class: 'portrait' }) : h('div', { class: 'imgempty', text: 'Gruppenbild unter Profil, Grundwerte' }), h('div', {}, [bioInput('Gruppe', 'orga'), h('h3', { style: 'margin:14px 0 6px', text: 'Namen' }), allyEditor(B)])]));
+      P.appendChild(h('div', { class: 'portrait-row' }, [B.groupImage ? h('img', { src: B.groupImage, alt: 'Gruppenbild', class: 'portrait' }) : h('div', { class: 'imgempty', text: 'Gruppenbild unter „Charakter bearbeiten“, Grundwerte' }), h('div', {}, [bioInput('Gruppe', 'orga'), h('h3', { style: 'margin:14px 0 6px', text: 'Namen' }), allyEditor(B)])]));
     } else if (sub === 'ubung') {
       P.appendChild(h('h2', { text: 'Übung und Sprachen' }));
       var saves = window.WIZ_ABILITIES.filter(function (a) { return CHAR.saveProf[a.id]; }).map(function (a) { return a.name; });
