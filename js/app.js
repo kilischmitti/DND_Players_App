@@ -593,7 +593,7 @@
   document.body.appendChild(h('div', { class: 'vtag', text: 'v' + window.WIZ_VERSION }));
   function renderHead() {
     var el = $('top'); el.innerHTML = '';
-    if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Heldenschmiede' }), h('p', { text: 'Noch kein Charakter' })]), helpButton()])); return; }
+    if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Heldenschmiede' }), h('p', { text: 'Wähle deinen Charakter' })]), helpButton()])); return; }
     el.classList.toggle('config', ui.tab === 'profil');
     var io = h('button', { class: 'btn iobtn', title: 'Sichern und Laden', 'aria-label': 'Sichern und Laden', onclick: function () { CONFIG.backup(); } });
     io.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4M7 20v-6h10v6"/></svg>';

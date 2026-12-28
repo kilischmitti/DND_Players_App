@@ -100,7 +100,7 @@
     };
   }
 
-  /* Wizbolt als Beispielprofil (bzw. Ziel der Übernahme des bisherigen Spielstands). */
+  /* Wizbolt als fertiger Charakter (bzw. Ziel der Übernahme des bisherigen Spielstands). */
   function wizbolt() {
     var c = clone(window.WIZ_DEFAULT_CHAR), s = clone(window.WIZ_DEFAULT_STATE), F = window.WIZ_FLAVOR || {};
     c.spellAbility = 'INT';
@@ -179,7 +179,7 @@
       writeIndex(i); localStorage.removeItem(PRE + id);
     },
     blank: function () { return normalize({ id: newId(), char: blankChar(), state: blankState() }); },
-    example: function () { var p = normalize(wizbolt()); if (localStorage.getItem(PRE + p.id)) p.id = newId(); return p; },
+    example: function (id) { var H = window.WIZ_HEROES.filter(function (x) { return x.id === id; })[0], p = normalize(H && H.make ? H.make() : wizbolt()); if (localStorage.getItem(PRE + p.id)) p.id = newId(); return p; },
     copy: function (p) { var c = clone(p); c.id = newId(); c.char.name += ' (Kopie)'; return c; },
     fileText: function (p) { return JSON.stringify({ app: 'dnd-profil', version: 2, exported: new Date().toISOString(), id: p.id, char: p.char, content: p.content, state: p.state }, null, 1); },
     parseFile: function (text) {

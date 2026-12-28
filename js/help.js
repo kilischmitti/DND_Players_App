@@ -2,8 +2,8 @@
    Aufbau: Schlüssel = Tab (oder 'c-' + Seite der Konfiguration), Einträge = [Überschrift, Erklärung]. */
 window.WIZ_HELP = {
   start: ['Erste Schritte', [
-    ['Beispiel ansehen', '„Beispiel Wizbolt öffnen“ zeigt dir einen fertigen Charakter zum Ausprobieren. Löschen kannst du ihn jederzeit.'],
-    ['Eigenen Charakter anlegen', '„Neuen Charakter anlegen“ führt dich Seite für Seite durch alle Angaben. Mit „Weiter“ kommst du zur nächsten.'],
+    ['Fertigen Charakter nehmen', 'Tippe auf ein Bild, dann öffnet sich dieser Charakter mit allen Werten. Du kannst danach alles ändern.'],
+    ['Eigenen Charakter anlegen', '„Neuer Charakter“ führt dich Seite für Seite durch alle Angaben. Mit „Weiter“ kommst du zur nächsten.'],
     ['Charakter mitbringen', 'Hast du schon eine gespeicherte Profildatei, holst du sie mit „Profildatei laden“ herein.']
   ]],
   allgemein: ['Überall', [
@@ -72,6 +72,7 @@ window.WIZ_HELP = {
   'c-profile': ['Meine Charaktere', [
     ['Wechseln', '„Öffnen“ wechselt zu einem anderen Charakter. Jeder behält seinen eigenen Spielstand.'],
     ['Neu anlegen', '„Neuen Charakter anlegen“ beginnt leer. „Profil duplizieren“ macht eine Kopie vom aktuellen.'],
+    ['Aus eurer Runde', 'Fertige Charaktere, die auf diesem Gerät noch fehlen. Antippen holt sie dazu.'],
     ['Stufe aufsteigen', 'Der Aufstieg führt dich durch TP, Zauberplätze und neue Merkmale. „Aufstieg zurücknehmen“ geht, bis du die App schließt.'],
     ['Löschen', 'Entfernt den Charakter von diesem Gerät. Speichere ihn vorher über das Disketten-Symbol, falls du ihn noch brauchst.'],
     ['Fertig', '„Konfiguration abschließen“ oben rechts bringt dich zurück zum Spielen.']

@@ -95,15 +95,14 @@ window.WizConfig = function (api) {
     api.render();
   }
   function create() { api.add(PR.blank()); sub = 'basis'; api.tab('profil'); }
-  function startButtons() {
-    var fi = fileInput();
-    return h('div', { class: 'btnrow' }, [
-      h('button', { class: 'btn brass', text: 'Neuen Charakter anlegen', onclick: create }),
-      h('button', { class: 'btn', text: 'Profildatei laden', onclick: function () { fi.click(); } }),
-      h('button', { class: 'btn', text: 'Beispiel Wizbolt öffnen', onclick: function () { api.add(PR.example()); api.tab('held'); } }),
-      fi
-    ]);
+  /* Auswahlkarten: fertige Helden aus js/heroes.js und ein neuer Charakter */
+  function heroCards(list, withNew) {
+    return h('div', { class: 'heroes' }, list.map(function (x) {
+      return h('button', { class: 'hero', onclick: function () { api.add(PR.example(x.id)); api.tab('held'); } }, [h('img', { src: x.img, alt: '' }), h('b', { text: x.name }), h('span', { text: x.sub })]);
+    }).concat(withNew ? [h('button', { class: 'hero new', onclick: create }, [h('i', { text: '+', 'aria-hidden': 'true' }), h('b', { text: 'Neuer Charakter' }), h('span', { text: 'Schritt für Schritt anlegen' })])] : []));
   }
+  /* Fertige Helden, die auf diesem Gerät noch fehlen */
+  function heroesLeft() { var have = PR.list().map(function (x) { return x.id; }); return window.WIZ_HEROES.filter(function (x) { return have.indexOf(x.id) < 0; }); }
   function backup() {
     var cur = P(), fi = fileInput(), m;
     fi.addEventListener('change', function () { m.close(); });
@@ -131,9 +130,10 @@ window.WizConfig = function (api) {
       })),
       h('div', { class: 'btnrow', style: 'margin-top:14px' }, [
         h('button', { class: 'btn brass', text: 'Neuen Charakter anlegen', onclick: create }),
-        h('button', { class: 'btn', text: 'Profil duplizieren', onclick: function () { api.add(PR.copy(cur)); } }),
-        h('button', { class: 'btn', text: 'Beispiel Wizbolt öffnen', onclick: function () { api.add(PR.example()); api.tab('held'); } })
+        h('button', { class: 'btn', text: 'Profil duplizieren', onclick: function () { api.add(PR.copy(cur)); } })
       ]),
+      heroesLeft().length ? h('h3', { style: 'margin:18px 0 8px', text: 'Aus eurer Runde' }) : null,
+      heroesLeft().length ? heroCards(heroesLeft()) : null,
       hint('Speichern und Laden von Dateien findest du oben rechts über das Disketten-Symbol.')
     ]));
     root.appendChild(panel('Stufenaufstieg', [hint('„' + cur.char.name + '“ ist Stufe ' + cur.char.level + '. Der Aufstieg geht TP, Trefferwürfel, Zauberplätze und neue Merkmale mit dir durch.'), levelButtons()]));
@@ -853,7 +853,9 @@ window.WizConfig = function (api) {
 
   return {
     startScreen: function (root) {
-      root.appendChild(panel('Willkommen', [h('p', { text: 'Lege deinen Charakter an, lade eine Profildatei oder sieh dir zuerst das Beispiel an.' }), startButtons()]));
+      var fi = fileInput();
+      root.appendChild(h('section', { class: 'startpick' }, [h('h2', { text: 'Wen spielst du?' }), heroCards(window.WIZ_HEROES, true),
+        h('p', { class: 'startload' }, [h('span', { class: 'muted', text: 'Schon einen Charakter gespeichert?' }), h('button', { class: 'btn', text: 'Profildatei laden', onclick: function () { fi.click(); } }), fi])]));
     },
     backup: backup,
     tabs: SUBS,
