@@ -17,7 +17,7 @@ window.WIZ_HELP = {
   held: ['Held', [
     ['Schaden und Heilung', '−5, −1, +1 und +5 wirken sofort. Für andere Mengen erst die Zahl eintippen, dann „Schaden“, „Heilung“ oder „Temp. TP“.'],
     ['Rasten', '„Kurze Rast“ und „Lange Rast“ füllen auf, was dadurch zurückkommt. Trefferwürfel nutzt du einzeln über „Trefferwürfel nutzen“.'],
-    ['Edelsteine', 'Jeder steht für einen Zauberplatz oder eine Aufladung. Antippen verbraucht ihn, noch mal antippen holt ihn zurück.'],
+    ['Edelsteine', 'Jeder steht für einen Zauberplatz oder eine Aufladung. Antippen verbraucht ihn, noch mal antippen holt ihn zurück. Große Vorräte wie Handauflegen zählst du mit −5, −1, +1 und +5.'],
     ['Rüstungsklasse', 'Antippen, um Rüstung, Schild oder Schutzzauber zu wechseln.'],
     ['Initiative', 'Antippen würfelt. Noch mal antippen: Wert ändern, neu würfeln oder „Kampf beendet“. Solange sie läuft, rückt „Im Kampf“ nach oben.'],
     ['Zustände', 'Antippen schaltet sie ein und aus. Darunter siehst du, was sie bewirken. Vorteil oder Nachteil stellst du selbst ein.'],

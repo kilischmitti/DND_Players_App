@@ -748,6 +748,10 @@
         var spent = i >= r.max - used;
         boxes.push(h('button', { class: 'gem' + (spent ? ' spent' : ''), 'aria-label': r.name + ', Nutzung ' + (i + 1) + (spent ? ' verbraucht' : ' verfügbar'), 'aria-pressed': String(!spent), onclick: function () { ST.resUsed[r.id] = spent ? used - 1 : used + 1; save(); render(); } }));
       })(i);
+      /* Große Vorräte (z. B. Handauflegen) als Zähler statt als lange Edelsteinreihe */
+      if (r.max > 10) return h('div', { class: 'slot-row pool' }, [h('span', { class: 'nm', text: r.name || 'Ressource' }), h('span', { class: 'cnt', text: (r.max - used) + '/' + r.max }), h('div', { class: 'poolbtns' }, [-5, -1, 1, 5].map(function (n) {
+        return h('button', { class: 'btn sm', disabled: n < 0 ? used + -n > r.max : used < 1, 'aria-label': r.name + (n < 0 ? ', ' + -n + ' verbrauchen' : ', ' + n + ' zurückholen'), text: (n < 0 ? '−' : '+') + Math.abs(n), onclick: function () { ST.resUsed[r.id] = Math.max(0, used - n); save(); render(); } });
+      }))]);
       return h('div', { class: 'slot-row' }, [h('span', { class: 'nm', text: r.name || 'Ressource' }), h('div', { class: 'gems' }, boxes), h('span', { class: 'cnt', text: (r.max - used) + '/' + r.max })]);
     })))]));
 

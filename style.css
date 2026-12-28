@@ -670,3 +670,6 @@ input, select, textarea { font-size: max(16px, 1em); }
 .slots { grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); }
 .top-row > .helpbtn { margin: 0; align-self: flex-start; }
 @media (max-width: 600px) { .top-row:has(> .helpbtn) { flex-wrap: nowrap; } .top:not(.config) .top-row:has(> .helpbtn) .ident { flex: 1 1 auto; } }
+.slot-row.pool { flex-wrap: wrap; }
+.poolbtns { display: flex; gap: 6px; }
+@media (min-width: 601px) and (max-width: 1100px) { .startpick .heroes { grid-template-columns: repeat(2, minmax(0, 300px)); } }

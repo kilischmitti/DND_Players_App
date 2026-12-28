@@ -104,9 +104,73 @@
       }
     };
   }
+  /* Stör: Werte aus vier Fotos des Charakterbogens (28.12.2026). Regeln 2024, soweit der Bogen nichts anderes sagt. */
+  function stoer() {
+    var spells = [['heilige-flamme'], ['gift-und-krankheit-entdecken'], ['gutes-und-boeses-entdecken'], ['nahrung-und-wasser-reinigen'], ['schutz-vor-gut-und-boese'], ['goettliches-niederstrecken', 'Durch Paladin-Niederstrecken immer vorbereitet'],
+      ['gebet-der-heilung'], ['schwache-genesung'], ['reittier-finden', 'Durch Treues Reittier immer vorbereitet. Reittier: Elch']].map(function (x) {
+      var s = copy(window.WIZ_SRD.filter(function (q) { return q.id === 'srd-' + x[0]; })[0]); if (x[1]) s.house = x[1]; s.source = ''; return s;
+    });
+    var prepared = {}; spells.forEach(function (s) { if (s.level) prepared[s.id] = true; });
+    function pal(name, ed, extra) {
+      var t = window.WIZ_CLASSFEATURES.filter(function (f) { return f.klass === 'Paladin' && f.ed === ed && f.name === name && !f.sub; })[0];
+      var o = { id: 'st-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: t.text }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o;
+    }
+    var gross = window.WIZ_SRDDATA.species.filter(function (s) { return s.name === 'Goliath'; })[0].traits.filter(function (t) { return t[0] === 'Große Gestalt'; })[0][1];
+    /* [Name, Anzahl, Gewicht je Stück in kg oder null] – Gewichte vom Bogen (2 lb = 1 kg), sonst aus der App-Liste */
+    var items = [
+      ['Schild', 1, 3], ['Kettenpanzer', 1, 27.5], ['Langschwert', 1, 1.5], ['Pistole', 1, 1.5], ['Speer', 1, 1.5], ['Handarmbrust', 1, 1.5], ['Kurzschwert', 1, 1], ['Köcher', 1, 0.5], ['Armbrustbolzen', 20, 0.0375],
+      ['Rucksack', 2, 2.5], ['Emblem', 1, null], ['Schlafsack', 2, 3.5], ['Essgeschirr', 1, 0.5], ['Rationen', 10, 1], ['Hanfseil, 15 m', 1, 5], ['Zunderkästchen', 1, 0.5], ['Fackel', 10, 0.5], ['Trinkschlauch', 1, 2.5],
+      ['Drachenschach', 1, null], ['Heilerausrüstung', 1, 1.5], ['Kleidung, Reise', 1, 2], ['Handschellen (2 GM)', 4, 3], ['Rammbock, tragbar (4 GM)', 1, 17.5], ['Siegelring (5 GM)', 1, null], ['Siegelwachs (5 GM)', 1, null], ['Fernglas (1.000 GM)', 1, 0.5],
+      ['Ausgehuniform', 1, null], ['Schneestiefel', 1, null]
+    ].map(function (x, i) { return { id: 'st' + (i + 1), name: x[0], qty: x[1], unit: '', weight: x[2] === null ? null : Math.round(x[1] * x[2] * 1000) / 1000, where: 'misc', counts: true, mark: '' }; });
+    return {
+      id: 'stoer',
+      char: {
+        name: 'Stör', race: 'Goliath', klass: 'Paladin', background: 'Soldat (Offizier)', level: 5, xp: 0,
+        abilities: { STR: 12, DEX: 12, CON: 11, INT: 12, WIS: 12, CHA: 17 },
+        saveProf: { CON: true, WIS: true, CHA: true }, skillProf: { athletics: true, insight: true, perception: true, intimidation: true, persuasion: true },
+        hpMax: 38, speed: '9 m', baseAC: 16, armorType: 'chainmail', shield: true, shieldMagic: 1, hitDie: 10, hitDiceMax: 5,
+        armorProf: { light: true, medium: true, heavy: true, shield: true },
+        spellAbility: 'CHA', slotsMax: { 1: 4, 2: 2 }, prepMax: 8, load: { mode: 'haus' },
+        resources: [{ id: 'st-pool', name: 'Handauflegen', max: 25, reset: 'lang' }],
+        bio: {
+          alter: '36', geschlecht: 'männlich', gesinnung: 'rechtschaffen neutral', groessenkat: 'mittel / groß', groesse: '2,20 m', augen: 'stechend, stahlfarben', haar: 'braun', haut: 'hell',
+          trait: 'Mein Humor ist derb. Ich trinke viel Bier und vertrage auch viel.', ideal: 'Nation. Meine Stadt, mein Land und mein Volk gehen über alles.',
+          bond: 'Für die Leute, mit denen ich gedient habe, würde ich noch immer mein Leben geben. Ich kämpfe für alle, die es selbst nicht können.', flaw: 'Wer sich nicht als Krieger bewiesen hat, bekommt von mir wenig Respekt.',
+          story: 'Paladin des Korps of Krieg\nFührer eines Verbandes des Korps\nHauptmann', talents: 'Wilder Angreifer', portrait: 'img/stoer.jpg', orga: 'Korps of Krieg',
+          languages: ['Gemeinsprache', 'Urtümlich (Elementar)', 'Riesisch'], tools: ['Spiel (Drachenschach)'], weapons: ['Alle Waffen']
+        }
+      },
+      state: { hp: 38, hitDice: 5, prepared: prepared, inv: { coins: { PM: 0, GM: 30, EM: 0, SM: 50, KM: 100 }, items: items } },
+      content: {
+        spells: spells,
+        weapons: [
+          { id: 'st-schwert', name: 'Langschwert', abil: 'STR', dice: '1d8', type: 'Hieb', range: '1,5 m', note: 'Auslaugen' },
+          { id: 'st-schwert2', name: 'Langschwert, zweihändig', abil: 'STR', dice: '1d10', type: 'Hieb', range: '1,5 m', note: 'Auslaugen' },
+          { id: 'st-pistole', name: 'Pistole', abil: 'DEX', dice: '1d10', type: 'Stich', range: '9 / 27 m', note: 'Plagen' },
+          { id: 'st-speer', name: 'Speer', abil: 'STR', dice: '1d6', type: 'Stich', range: '1,5 m, Wurf 6 / 18 m', note: 'Auslaugen' },
+          { id: 'st-speer2', name: 'Speer, zweihändig', abil: 'STR', dice: '1d8', type: 'Stich', range: '1,5 m', note: 'Auslaugen' }
+        ],
+        features: [
+          { group: 'Klasse: Paladin', items: [
+            pal('Handauflegen', '2024', { act: 'bonus', house: 'Vorrat 25 TP, abzuzählen auf der Seite „Held“' }), pal('Waffenbeherrschung', '2024'),
+            pal('Paladin-Niederstrecken', '2024', { uses: 1, reset: 'lang' }), pal('Göttliche Gesundheit', '2014'), pal('Göttliche Macht fokussieren', '2024', { act: 'bonus', uses: 2, reset: 'kurz1' }),
+            pal('Zusätzlicher Angriff', '2024'), pal('Treues Reittier', '2024', { uses: 1, reset: 'lang', house: 'Elch' }), pal('Zauberwirken', '2024')
+          ] },
+          { group: 'Volk: Goliath', items: [
+            { id: 'st-berg', name: 'Gebirgsgänger', text: 'Resistenz gegen Kälteschaden. Große Höhen bis 6.000 m machen dir nichts aus.' },
+            { id: 'st-stein', name: 'Steinhärte', text: 'Wenn du Schaden erleidest, kannst du als Reaktion 1W12 + Konstitutionsmodifikator würfeln und die Summe vom Schaden abziehen. So oft wie dein Übungsbonus.', act: 'reaktion', dice: '1d12', uses: 3, reset: 'lang' },
+            { id: 'st-gross', name: 'Große Gestalt', text: gross, act: 'bonus', uses: 1, reset: 'lang', duration: '10 Minuten' }
+          ] },
+          { group: 'Talente', items: [{ id: 'st-wild', name: 'Wilder Angreifer', text: 'Einmal pro Zug: Triffst du mit einer Waffe, würfelst du ihren Schaden zweimal und nimmst das bessere Ergebnis.' }] }
+        ]
+      }
+    };
+  }
   /* Reihenfolge = Reihenfolge auf dem Startbildschirm. Wizbolt baut js/profiles.js selbst zusammen. */
   window.WIZ_HEROES = [
     { id: 'wizbolt', name: 'Electrognomus Wizbolt', sub: 'Felsgnom, Magier, Stufe\u00a05', img: 'img/portrait.jpg' },
-    { id: 'rangrim', name: 'Rangrim Frostbart', sub: 'Gebirgszwerg, Barde, Stufe\u00a05', img: 'img/rangrim.jpg', make: rangrim }
+    { id: 'rangrim', name: 'Rangrim Frostbart', sub: 'Gebirgszwerg, Barde, Stufe\u00a05', img: 'img/rangrim.jpg', make: rangrim },
+    { id: 'stoer', name: 'Stör', sub: 'Goliath, Paladin, Stufe\u00a05', img: 'img/stoer.jpg', make: stoer } /* ohne img zeigt die Karte den Anfangsbuchstaben */
   ];
 })();

@@ -98,7 +98,7 @@ window.WizConfig = function (api) {
   /* Auswahlkarten: fertige Helden aus js/heroes.js und ein neuer Charakter */
   function heroCards(list, withNew) {
     return h('div', { class: 'heroes' }, list.map(function (x) {
-      return h('button', { class: 'hero', onclick: function () { api.add(PR.example(x.id)); api.tab('held'); } }, [h('img', { src: x.img, alt: '' }), h('b', { text: x.name }), h('span', { text: x.sub })]);
+      return h('button', { class: 'hero', onclick: function () { api.add(PR.example(x.id)); api.tab('held'); } }, [x.img ? h('img', { src: x.img, alt: '' }) : h('i', { text: x.name.charAt(0), 'aria-hidden': 'true' }), h('b', { text: x.name }), h('span', { text: x.sub })]);
     }).concat(withNew ? [h('button', { class: 'hero new', onclick: create }, [h('i', { text: '+', 'aria-hidden': 'true' }), h('b', { text: 'Neuer Charakter' }), h('span', { text: 'Schritt für Schritt anlegen' })])] : []));
   }
   /* Fertige Helden, die auf diesem Gerät noch fehlen */
