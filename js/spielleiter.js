@@ -26,6 +26,7 @@
         c.on('data', function (m) {
           if (c !== conn || !m) return; heard = Date.now(); if (!L.at || heard - L.at > 60000) { L.at = heard; write(); }
           if (m.t === 'liste' && Array.isArray(m.figs)) { figs = m.figs.slice(0, 40); you = m.you || null; var fg = L.figs[pid()]; if (!you && fg && figs.some(function (f) { return f.id === fg.id && f.by; })) { delete L.figs[pid()]; write(); push(true); } if (you) { L.figs[pid()] = { id: String(you.id), name: String(you.name) }; write(); lastSent = lastSent && JSON.stringify({ t: 'held', dev: L.dev, fig: L.figs[pid()], d: A.data() }); } A.head(); if (dlg) dlg(); }
+          else if (m.t === 'ini' && (m.v === null || (isFinite(m.v) && Math.abs(m.v) < 100))) { A.initiative(m.v === null ? null : Math.round(m.v)); push(true); /* Empfang bestätigen */ }
           else if (m.t === 'frei') { delete L.figs[pid()]; you = null; write(); push(true); A.head(); if (dlg) dlg(); }
         });
         var gone = function () { if (c === conn) { set('getrennt'); again(); } }; c.on('close', gone); c.on('error', gone);
@@ -48,7 +49,7 @@
       function add(e) { if (e) body.appendChild(e); }
       if (!wanted) {
         var inp = h('input', { type: 'text', id: 'linkCode', maxlength: '8', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Code vom Spielleiter', value: typed || L.code || '' });
-        add(h('p', { text: 'Dein Spielleiter sieht im Kriegsrat dann deine Trefferpunkte, Rüstungsklasse, Zustände und weitere Kampfwerte. Ändern kann er nichts.' }));
+        add(h('p', { text: 'Dein Spielleiter sieht im Kriegsrat dann deine Trefferpunkte, Rüstungsklasse, Zustände und weitere Kampfwerte. Ändern kann er nur die Initiative: Sie wird in beide Richtungen übernommen.' }));
         add(h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: 'Code vom Spielleiter' }), inp]));
         add(h('div', { class: 'btnrow', style: 'margin-top:12px' }, [h('button', { class: 'btn brass', id: 'linkJoin', text: 'Verbinden', onclick: function () { var c = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 5) { A.toast('Der Code hat 5 Zeichen.'); return; } join(c); draw(); } }), h('button', { class: 'btn ghost', text: 'Schließen', onclick: function () { m.close(); } })]));
         add(h('p', { class: 'muted small', text: 'Braucht Internet. Notizen und Inventar werden nicht übertragen.' })); return;

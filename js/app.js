@@ -215,8 +215,8 @@
   function linkData() {
     function pas(id) { return passive(window.WIZ_SKILLS.filter(function (s) { return s.id === id; })[0]); }
     var sv = {}; ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(function (a) { sv[a] = saveBonus(a); });
-    return { n: CHAR.name || '', kl: [CHAR.race, CHAR.klass, 'Stufe ' + CHAR.level].filter(Boolean).join(', '), hp: ST.hp, max: CHAR.hpMax, tmp: ST.temp || 0, ds: [ST.death.s, ST.death.f], ac: armor(), pw: pas('perception'), pi: pas('insight'), pf: pas('investigation'),
-      init: initBonus(), spd: speedText(), dark: CHAR.darkvision || '', dc: isCaster() ? spellDC() : null, conc: ST.concentration || '', ex: +ST.exhaustion || 0, insp: !!ST.inspiration, obs: !!ST.observe, sv: sv, co: Object.keys(activeConds()),
+    return { n: CHAR.name || '', kl: [CHAR.race, CHAR.klass, 'Stufe ' + CHAR.level].filter(Boolean).join(', '), hp: ST.hp, max: CHAR.hpMax, tmp: ST.temp || 0, ds: [ST.death.s, ST.death.f], ac: armor(), pw: pas('perception'),
+      init: initBonus(), ini: hasInit() ? ST.initiative : null, spd: speedText(), dark: CHAR.darkvision || '', dc: isCaster() ? spellDC() : null, conc: ST.concentration || '', ex: +ST.exhaustion || 0, insp: !!ST.inspiration, obs: !!ST.observe, sv: sv, co: Object.keys(activeConds()),
       sl: LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }).map(function (l) { return [+l, slotsLeft(l), CHAR.slotsMax[l]]; }) };
   }
 
@@ -594,6 +594,11 @@
     return h('div', { class: 'alert backuphint' }, [h('span', { text: ST.lastBackup ? 'Deine letzte Sicherung ist ' + age + ' alt.' : 'Du hast diesen Charakter noch nicht als Datei gesichert.' }),
       h('button', { class: 'btn sm brass', text: 'Jetzt sichern', onclick: function () { CONFIG.backup(); } }),
       h('button', { class: 'btn sm ghost', text: 'In ' + REMIND_H + ' Stunden erinnern', onclick: function () { ST.backupLater = Date.now() + REMIND_H * 36e5; save(); render(); } })]);
+  }
+  /* Initiative vom Spielleiter übernehmen (gewürfelt oder geändert auf der Battlemap) */
+  function linkInit(v) {
+    if (!ST || ST.observe || (hasInit() ? ST.initiative : null) === v) return;
+    ST.initiative = v; if (v === null) ST.turn = null; else ST.turn = ST.turn || {}; save(); if (ui.tab !== 'profil') render(); toast(v === null ? 'Initiative vom Spielleiter gelöscht.' : 'Initiative vom Spielleiter: ' + v);
   }
   function hasInit() { return ST.initiative !== null && ST.initiative !== undefined; }
   function features() { return PROF.content.features.reduce(function (a, g) { return a.concat(g.items); }, []); }
@@ -1632,7 +1637,7 @@
       open: function (id) { flush(); use(PR.open(id)); refresh(); },
       remove: function (id) { flush(); PR.remove(id); if (PROF && PROF.id === id) use(PR.active()); if (!PROF) ui.tab = 'held'; refresh(); }
     });
-    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
+    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, initiative: linkInit, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
     use(PR.active());
     window.addEventListener('pagehide', flush);
     window.addEventListener('scroll', miniSync, { passive: true });
