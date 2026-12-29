@@ -38,7 +38,7 @@
   function $(id) { return document.getElementById(id); }
 
   /* ---------- Rückgängig: merkt sich die Spielwerte vor jeder Änderung ---------- */
-  var UNDO_KEYS = ['hp', 'temp', 'death', 'slotsUsed', 'resUsed', 'hitDice', 'concentration', 'mageArmor', 'shieldSpell', 'recoveryUsed', 'miUsed', 'turn', 'exhaustion', 'conditions', 'inspiration', 'initiative', 'observe'];
+  var UNDO_KEYS = ['hp', 'temp', 'death', 'slotsUsed', 'resUsed', 'hitDice', 'concentration', 'mageArmor', 'shieldSpell', 'recoveryUsed', 'miUsed', 'turn', 'exhaustion', 'conditions', 'inspiration', 'initiative', 'observe', 'spellItemOn'];
   function snap() { var o = {}; UNDO_KEYS.forEach(function (k) { o[k] = ST[k] === undefined ? null : ST[k]; }); return JSON.stringify(o); }
   function track() {
     if (!ST) return;
@@ -135,7 +135,11 @@
   function initBonus() { return mod('DEX') + (+CHAR.initBonus || 0); }
   function spells() { return PROF.content.spells; }
   /* Bonus eines Gegenstands auf Zauberangriff und Zauber-SG, z. B. Mondsichel +2 */
-  function spellItem() { return isCaster() ? +CHAR.spellItemBonus || 0 : 0; }
+  function spellItemMax() { return isCaster() ? +CHAR.spellItemBonus || 0 : 0; }
+  function spellItemOn() { return ST.spellItemOn !== false; }
+  function spellItem() { return spellItemOn() ? spellItemMax() : 0; }
+  function spellItemName() { return CHAR.spellItemName || 'Zaubergegenstand'; }
+  function toggleSpellItem() { ST.spellItemOn = !spellItemOn(); save(); render(); }
   function spellAtk() { return pb() + spellMod() + spellItem(); }
   function spellDC() { return 8 + pb() + spellMod() + spellItem(); }
   function armorDef() { return window.WIZ_ARMOR.filter(function (a) { return a.id === CHAR.armorType; })[0] || null; }
@@ -763,8 +767,9 @@
       statBtn(speedLabel(), speedText()),
       statBtn('Übungsbonus', sg(pb())),
       CHAR.darkvision ? statBtn('Dunkelsicht', CHAR.darkvision) : null,
-      isCaster() ? statBtn('Zauber-SG' + (spellItem() ? ' (mit Gegenstand ' + sg(spellItem()) + ')' : ''), spellDC()) : null,
+      isCaster() ? statBtn('Zauber-SG' + (spellItem() ? ' (mit ' + spellItemName() + ' ' + sg(spellItem()) + ')' : ''), spellDC()) : null,
       isCaster() ? statBtn('Zauberangriff würfeln', sg(spellAtk()), function () { rollCheck('Zauberangriff', spellAtk()); }) : null,
+      spellItemMax() ? statBtn(spellItemName() + ' in der Hand (' + sg(spellItemMax()) + ' auf Zauber)', spellItemOn() ? 'Ja' : 'Nein', toggleSpellItem, spellItemOn()) : null,
       statBtn('Passive Wahrnehmung', 10 + skillBonus(window.WIZ_SKILLS.filter(function (s) { return s.id === 'perception'; })[0])),
       statBtn('Inspiration', ST.inspiration ? 'Ja' : 'Nein', function () { ST.inspiration = !ST.inspiration; save(); render(); }, ST.inspiration)
     ]));
@@ -1058,6 +1063,7 @@
         h('h2', { style: 'margin:0', text: 'Zauberplätze' }),
         h('div', { class: 'btnrow' }, [
           h('span', { class: 'badge' + (pc > pm ? ' k' : ' p'), style: pc > pm ? 'color:var(--danger);border-color:var(--danger)' : '', text: 'Vorbereitet ' + pc + ' von ' + pm }),
+          spellItemMax() ? h('button', { class: 'chip', 'aria-pressed': String(spellItemOn()), text: spellItemName() + ' in der Hand: ' + (spellItemOn() ? 'Ja' : 'Nein'), onclick: toggleSpellItem }) : null,
           CHAR.traits.arcaneRecovery ? h('button', { class: 'btn sm', disabled: ST.recoveryUsed, text: ST.recoveryUsed ? 'Erholung benutzt' : 'Arkane Erholung', onclick: recoveryModal }) : null
         ])
       ]),

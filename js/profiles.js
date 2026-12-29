@@ -24,7 +24,7 @@
       abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
       saveProf: {}, skillProf: {},
       hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1, armorType: 'manual', armorMagic: 0, shield: false, shieldMagic: 0, armorProf: {}, saveAdv: {}, doubleSkill: '', doubleLabel: '', darkvision: '',
-      spellAbility: '', spellItemBonus: 0, slotsMax: zeroSlots(), prepMax: null, heavyLoad: null,
+      spellAbility: '', spellItemBonus: 0, spellItemName: '', slotsMax: zeroSlots(), prepMax: null, heavyLoad: null,
       load: { mode: 'manuell', belastet: null, traglast: null, max: null },
       traits: { arcaneRecovery: false, mageArmor: false, magicInitiate: false, pactSlots: false, allHitDice: false, reliable: false, jack: false, lucky: false, crit19: false },
       resources: [],
@@ -38,7 +38,7 @@
   function blankState() {
     return {
       hp: 8, temp: 0, hitDice: 1, slotsUsed: zeroSlots(), resUsed: {}, death: { s: 0, f: 0 }, lastBackup: null,
-      inspiration: false, mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
+      spellItemOn: true, inspiration: false, mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
       miUsed: false, conditions: [], exhaustion: 0, mi: { klass: '', cantrips: ['', ''], spell: '' }, prepared: {}, notes: [],
       inv: { coins: { PM: 0, GM: 0, EM: 0, SM: 0, KM: 0 }, items: [] },
       settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true, fx: true, hpFx: true, sound: true }

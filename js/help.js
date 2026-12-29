@@ -38,6 +38,7 @@ window.WIZ_HELP = {
     ['Vorbereiten', 'Den Haken rechts am Zauber setzen. Oben steht, wie viele du schon vorbereitet hast.'],
     ['Wirken', 'Karte öffnen, Grad wählen, „Wirken“ antippen. Die App verbraucht den Platz, würfelt und merkt sich die Konzentration.'],
     ['Als Ritual wirken', 'Verbraucht keinen Zauberplatz. Der Knopf erscheint nur bei Ritualen.'],
+    ['Gegenstand in der Hand', 'Hat dein Charakter zum Beispiel eine Trommel oder Sichel, die beim Zaubern hilft, schaltest du den Bonus hier und auf der Seite „Held“ ein und aus.'],
     ['Einzelne Würfe', 'Die Knöpfe ganz unten auf der Karte würfeln nur, ohne einen Platz zu verbrauchen.'],
     ['Zauberplätze', 'Ein Edelstein ist ein Platz. Antippen verbraucht ihn oder holt ihn zurück.'],
     ['Finden', 'Filter nach Grad, Vorbereitet, Ritual oder Konzentration, oder ins Suchfeld tippen.'],
@@ -88,7 +89,7 @@ window.WIZ_HELP = {
     ['Sprachen und Werkzeuge', 'Antippen wählt sie aus. Fehlt etwas, schreib es ins Feld darunter und tippe auf „Dazu“.']
   ]],
   'c-magie': ['Magie und Ressourcen', [
-    ['Zauberattribut', 'Daraus rechnet die App Zauber-SG und Zauberangriff aus. Macht ein Gegenstand beides besser, trage ihn bei „Bonus durch Gegenstand“ ein.'],
+    ['Zauberattribut', 'Daraus rechnet die App Zauber-SG und Zauberangriff aus. Macht ein Gegenstand beides besser, trage ihn bei „Bonus durch Gegenstand“ ein. Auf den Seiten „Held“ und „Zauber“ schaltest du dann um, ob du ihn in der Hand hast.'],
     ['Zauberplätze', 'Trage ein, wie viele Plätze du je Grad höchstens hast.'],
     ['Ressourcen', 'Für alles, was du abzählst. „Zurück nach“ legt fest, welche Rast es auffüllt. Die Kästchen erscheinen auf der Seite „Held“.']
   ]],

@@ -57,7 +57,7 @@
         skillProf: { acrobatics: true, performance: true, history: true, insight: 2, persuasion: 2 },
         hpMax: 44, speed: '7,5 m', baseAC: 13, hitDie: 8, hitDiceMax: 5, darkvision: '18 m',
         armorProf: { light: true, medium: true }, doubleSkill: 'history', doubleLabel: 'Steingespür',
-        spellAbility: 'CHA', slotsMax: { 1: 4, 2: 3, 3: 2 }, prepMax: 9, load: { mode: 'haus' }, traits: { jack: true },
+        spellAbility: 'CHA', spellItemBonus: 1, spellItemName: 'Trommel', slotsMax: { 1: 4, 2: 3, 3: 2 }, prepMax: 9, load: { mode: 'haus' }, traits: { jack: true },
         bio: {
           alter: '169 Sommer', geschlecht: 'm', gesinnung: 'neutral gut', glaube: 'Moradin (Gott der Zwerge und Handwerker)', groessenkat: 'mittel', groesse: '1,48 m', gewicht: '180 Pfund',
           augen: 'blau', haar: 'blond', haut: 'halbdunkel',
@@ -71,7 +71,7 @@
           weapons: ['Einfache Waffen', 'Streitaxt', 'Beil', 'Leichte Hämmer', 'Kriegshämmer', 'Lang- und Kurzschwerter', 'Handarmbrüste', 'Rapiere']
         }
       },
-      state: { hp: 44, hitDice: 5, prepared: prepared, inv: { coins: { PM: 1, GM: 346, EM: 0, SM: 315, KM: 640 }, items: items } },
+      state: { hp: 44, spellItemOn: false, hitDice: 5, prepared: prepared, inv: { coins: { PM: 1, GM: 346, EM: 0, SM: 315, KM: 640 }, items: items } },
       content: {
         spells: spells,
         weapons: [
@@ -97,7 +97,7 @@
             { id: 'rf-stuermer', name: 'Stürmer', text: 'Nach dem Spurten kannst du als Bonusaktion einen Nahkampfangriff machen oder eine Kreatur stoßen. Bist du direkt davor mindestens 3 m geradeaus gelaufen, macht der Angriff bei einem Treffer 5 Schaden mehr, oder du stößt das Ziel bis zu 3 m weit weg.', act: 'bonus', options: ['Angriff', 'Wegstoßen'], house: 'Beim Sprint 3 m extra' }
           ] },
           { group: 'Magische Gegenstände', items: [
-            { id: 'rf-trommel', name: 'Trommel des Perkussionisten (+1)', text: 'Hältst du die Trommel in den Händen, sind Zauberangriff und Rettungswurf-SG deiner Bardenzauber um 1 höher. Die App rechnet das nicht ein.\nEinmal pro Tag kannst du sie als Aktion spielen und erhältst eine Nutzung der Bardischen Inspiration zurück.', act: 'aktion', uses: 1, reset: 'lang' },
+            { id: 'rf-trommel', name: 'Trommel des Perkussionisten (+1)', text: 'Hältst du die Trommel in den Händen, sind Zauberangriff und Rettungswurf-SG deiner Bardenzauber um 1 höher. Dafür auf der Seite „Held“ oder „Zauber“ auf „Trommel in der Hand“ tippen.\nEinmal pro Tag kannst du sie als Aktion spielen und erhältst eine Nutzung der Bardischen Inspiration zurück.', act: 'aktion', uses: 1, reset: 'lang' },
             { id: 'rf-pilzschild', name: 'Pilzschild „Schirm der Seegrashöhlen“ (+1)', text: '50 % Chance, einen Gegner im Nahkampf für 1 Runde zu betäuben.' }
           ] }
         ]
@@ -213,7 +213,7 @@
         saveProf: { INT: true, WIS: true }, skillProf: { athletics: true, medicine: true, stealth: true, animal: true, insight: true, survival: true, perception: true },
         hpMax: 33, speed: '9 m', baseAC: 15, armorType: 'studded', armorMagic: 1, initBonus: 5, hitDie: 8, hitDiceMax: 5, darkvision: '18 m',
         armorProf: { light: true, medium: true, shield: true },
-        spellAbility: 'WIS', spellItemBonus: 2, slotsMax: { 1: 4, 2: 3, 3: 2 }, prepMax: 10, load: { mode: 'haus' },
+        spellAbility: 'WIS', spellItemBonus: 2, spellItemName: 'Mondsichel', slotsMax: { 1: 4, 2: 3, 3: 2 }, prepMax: 10, load: { mode: 'haus' },
         bio: {
           alter: '22', geschlecht: 'w', gesinnung: 'rechtschaffen gut', groessenkat: 'mittel', groesse: '1,60 m', gewicht: '60 kg', augen: 'blau', haar: 'blau', flaw: 'Aalergie', portrait: 'img/olfine.jpg', talents: 'Wachsam\nEingeweihte der Magie (Kleriker)',
           allies: [{ name: 'Fred (Busch)', note: 'RK 9, TP 10, Bewegung 6 m. Empfindlich gegen Feuer, resistent gegen Stich. Passive Wahrnehmung 10, spricht Gemeinsprache. Sieht ohne Bewegung aus wie ein Busch. Stä −4, Ges −1, Kon 0, Int 0, Wei 0, Cha −2' }],
@@ -248,7 +248,7 @@
             { id: 'ol-wach', name: 'Wachsam', text: '+5 auf Initiative (ist eingerechnet). Solange du bei Bewusstsein bist, kann dich niemand überraschen. Gegner, die du nicht siehst, haben dadurch keinen Vorteil gegen dich.' },
             { id: 'ol-magie', name: 'Eingeweihte der Magie (Kleriker)', text: 'Du kennst Heilige Flamme und Verschonung der Sterbenden. Gift und Krankheit entdecken wirkst du einmal ohne Zauberplatz, danach wieder nach einer langen Rast.', uses: 1, reset: 'lang' }
           ] },
-          { group: 'Magische Gegenstände', items: [{ id: 'ol-mond', name: 'Mondsichel (+2)', text: '+2 auf Angriff und Schaden der Sichel sowie auf Zauberangriff und Zauber-SG (ist eingerechnet), nicht auf Fertigkeiten.\nEinmal pro langer Rast: Beim Reanimieren 1W4 Leben zurückgeben, auch bei anderen Charakteren. Der Wurf ändert deine TP nicht.', dice: '1d4' }] }
+          { group: 'Magische Gegenstände', items: [{ id: 'ol-mond', name: 'Mondsichel (+2)', text: '+2 auf Angriff und Schaden der Sichel sowie auf Zauberangriff und Zauber-SG (eingerechnet, solange „Mondsichel in der Hand“ auf „Ja“ steht), nicht auf Fertigkeiten.\nEinmal pro langer Rast: Beim Reanimieren 1W4 Leben zurückgeben, auch bei anderen Charakteren. Der Wurf ändert deine TP nicht.', dice: '1d4' }] }
         ]
       }
     };
