@@ -38,7 +38,7 @@
   function blankState() {
     return {
       hp: 8, temp: 0, hitDice: 1, slotsUsed: zeroSlots(), resUsed: {}, death: { s: 0, f: 0 }, lastBackup: null,
-      spellItemOn: true, inspiration: false, inspDie: '', mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
+      spellItemOn: true, inspiration: false, bonusDice: [], fxOn: {}, mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
       miUsed: false, conditions: [], exhaustion: 0, mi: { klass: '', cantrips: ['', ''], spell: '' }, prepared: {}, notes: [],
       inv: { coins: { PM: 0, GM: 0, EM: 0, SM: 0, KM: 0 }, items: [] },
       settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true, fx: true, hpFx: true, sound: true }
@@ -81,7 +81,10 @@
     if (c.traits.artificerLore) { c.doubleSkill = 'history'; c.doubleLabel = 'Artefakt'; }
     delete c.traits.gnomeCunning; delete c.traits.artificerLore;
     s.notes = objects(s.notes);
-    if (!/^d(6|8|10|12)$/.test(s.inspDie)) s.inspDie = '';
+    s.bonusDice = objects(s.bonusDice).filter(function (b) { return /^d(4|6|8|10|12)$/.test(b.die); }).map(function (b) { return { id: str(b.id) || newId(), die: b.die, keep: !!b.keep }; });
+    /* v51 kannte nur einen Inspirationswürfel */
+    if (/^d(6|8|10|12)$/.test(s.inspDie)) s.bonusDice.push({ id: newId(), die: s.inspDie, keep: false });
+    delete s.inspDie;
     /* Vorteile auf Rettungswürfe: bei älteren Charakteren einmalig aus den Volksmerkmalen ableiten */
     if (!Array.isArray(c.saveVs)) {
       c.saveVs = [];
@@ -110,6 +113,9 @@
             if (it.dice && !goodDice(it.dice)) it.dice = '';
             if (it.upDice && !goodDice(it.upDice)) it.upDice = '';
             if (!Array.isArray(it.options)) it.options = [];
+            if (it.fx !== undefined) it.fx = objects(it.fx).filter(function (e) { return window.WIZ_FXTARGETS.some(function (t) { return t[0] === e.on; }); }).map(function (e) {
+              return { on: e.on, how: /^(adv|dis)$/.test(e.how) && e.on !== 'ac' ? e.how : 'bonus', val: +e.val || 0, from: window.WIZ_FXFROM.some(function (x) { return x[0] === e.from; }) ? e.from : '', vs: str(e.vs) };
+            });
             return it;
           }) };
         })

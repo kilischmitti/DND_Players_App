@@ -34,7 +34,7 @@ window.WIZ_TEMPLATES = [
   { klass: 'Schurke', name: 'Unglaubliches Ausweichen', act: 'reaktion', text: 'Trifft dich ein Angreifer, den du sehen kannst, mit einem Angriffswurf, kannst du mit einer Reaktion den Schaden halbieren (abgerundet).' },
   { klass: 'Schurke', name: 'Entrinnen', text: 'Darfst du einen Geschicklichkeitsrettungswurf für halben Schaden machen, erleidest du bei Erfolg keinen und bei Misserfolg den halben Schaden. Nicht, wenn du kampfunfähig bist.' },
   { klass: 'Schurke', name: 'Verlässliches Talent', trait: 'reliable', text: 'Bei Attributswürfen mit Übung in Fertigkeit oder Werkzeug zählt ein W20-Ergebnis von 9 oder weniger als 10.' },
-  { klass: 'Barbar', name: 'Kampfrausch', act: 'bonus', uses: 2, reset: 'kurz1', text: 'Als Bonusaktion, sofern du keine schwere Rüstung trägst. Nach kurzer Rast eine Anwendung zurück, nach langer Rast alle. Anzahl nach Stufe anpassen.' },
+  { klass: 'Barbar', name: 'Kampfrausch', act: 'bonus', uses: 2, reset: 'kurz1', fxSwitch: true, fx: [{ on: 'check:STR', how: 'adv' }, { on: 'save:STR', how: 'adv' }], text: 'Als Bonusaktion, sofern du keine schwere Rüstung trägst. Nach kurzer Rast eine Anwendung zurück, nach langer Rast alle. Anzahl nach Stufe anpassen.' },
   { klass: 'Barbar', name: 'Rücksichtsloser Angriff', text: 'Beim ersten Angriffswurf deines Zugs: Angriffe mit Stärke sind bis zu deinem nächsten Zug im Vorteil, Angriffe gegen dich aber auch.' },
   { klass: 'Barde', name: 'Bardische Inspiration', act: 'bonus', scale: 'bard', uses: 1, reset: 'lang', text: 'Eine andere Kreatur in bis zu 18 m erhält einen Inspirationswürfel. Scheitert sie innerhalb einer Stunde bei einer W20-Prüfung, kann sie ihn addieren. Anzahl der Anwendungen: Charismamodifikator, mindestens 1.' },
   { klass: 'Barde', name: 'Alleskönner', trait: 'jack', text: 'Addiere den halben Übungsbonus (abgerundet) auf Fertigkeitswürfe ohne Übung.' },
@@ -43,3 +43,18 @@ window.WIZ_TEMPLATES = [
   { klass: 'Kämpfer', name: 'Verbesserter kritischer Treffer', trait: 'crit19', text: 'Waffen- und waffenlose Angriffe treffen kritisch bei einer 19 oder 20.' },
   { klass: 'Halbling', name: 'Halblingsglück', trait: 'lucky', text: 'Würfelst du bei einer W20-Prüfung eine 1, kannst du erneut würfeln und musst das neue Ergebnis verwenden.' }
 ];
+
+/* Wirkungen von Merkmalen auf Würfe und Werte: fx = [{ on, how: bonus|adv|dis, val, from, vs }], fxSwitch = gilt nur eingeschaltet */
+window.WIZ_FXTARGETS = (function () {
+  var o = [['save:all', 'Alle Rettungswürfe'], ['check:all', 'Alle Attributswürfe']];
+  window.WIZ_ABILITIES.forEach(function (a) { o.push(['save:' + a.id, 'Rettungswurf ' + a.name]); });
+  window.WIZ_ABILITIES.forEach(function (a) { o.push(['check:' + a.id, 'Attributswürfe ' + a.name + ' (mit Fertigkeiten)']); });
+  window.WIZ_SKILLS.forEach(function (s) { o.push(['skill:' + s.id, 'Fertigkeit ' + s.name]); });
+  return o.concat([['init', 'Initiative'], ['atk', 'Waffenangriffe'], ['spell', 'Zauberangriffe'], ['ac', 'Rüstungsklasse']]);
+})();
+window.WIZ_FXFROM = [['', 'Feste Zahl'], ['pb', 'Übungsbonus']].concat(window.WIZ_ABILITIES.map(function (a) { return [a.id, 'Modifikator ' + a.name]; }));
+window.WIZ_fxText = function (e) {
+  function name(list, id) { var x = list.filter(function (t) { return t[0] === id; })[0]; return x ? x[1] : id; }
+  var v = +e.val || 0;
+  return name(window.WIZ_FXTARGETS, e.on) + (e.vs ? ' ' + e.vs : '') + ': ' + (e.how === 'adv' ? 'Vorteil' : e.how === 'dis' ? 'Nachteil' : e.from ? '+ ' + name(window.WIZ_FXFROM, e.from) : (v < 0 ? '−' : '+') + Math.abs(v));
+};

@@ -20,10 +20,11 @@ window.WIZ_HELP = {
     ['Edelsteine', 'Jeder steht für einen Zauberplatz oder eine Aufladung. Antippen verbraucht ihn, noch mal antippen holt ihn zurück. Große Vorräte wie Handauflegen zählst du mit −5, −1, +1 und +5.'],
     ['Rüstungsklasse', 'Antippen, um Rüstung, Schild oder Schutzzauber zu wechseln.'],
     ['Initiative', 'Antippen würfelt. Noch mal antippen: Wert ändern, neu würfeln oder „Kampf beendet“. Solange sie läuft, rückt „Im Kampf“ nach oben.'],
-    ['Inspirationswürfel', 'Gibt dir ein Barde einen Würfel, tippst du auf die Kachel und wählst ihn aus. Nach einem W20-Wurf erscheint er unten in der Leiste: Antippen zählt ihn dazu und verbraucht ihn. Eine Rast lässt ihn verfallen.'],
+    ['Bonuswürfel', 'Für Würfel, die du von anderen bekommst, zum Beispiel vom Barden oder durch Segnen. Kachel antippen und Würfel wählen. Nach einem W20-Wurf erscheint er unten in der Leiste: Antippen zählt ihn dazu. Mit dem Haken „bleibt nach dem Wurf erhalten“ kannst du ihn bei jedem Wurf nutzen, bis du ihn entfernst oder rastest.'],
     ['Zustände', 'Antippen schaltet sie ein und aus. Darunter siehst du, was sie bewirken. Vorteil oder Nachteil stellst du selbst ein.'],
     ['Im Kampf', 'Auf den Namen der Waffe tippen würfelt den Angriff. „Getroffen“, „Daneben“ oder „Getötet“ spielt danach nur die Animation ab. Den Schaden würfelst du mit dem Feld daneben. Tippst du auf einen Zauber, öffnet sich seine Karte.'],
     ['Merkmale mit Zauberplatz', 'Steht dort „kostet einen Zauberplatz“, wählst du beim Antippen den Grad. Der Platz wird abgezogen. Ohne freien Platz geht es nicht.'],
+    ['Merkmale zum Einschalten', 'Die Kachel zeigt „An“ oder „Aus“. Eingeschaltet zählt die Wirkung bei jedem passenden Wurf. Benutzt du das Merkmal unter „Im Kampf“, schaltet es sich selbst ein, eine Rast schaltet es aus.'],
     ['Kritischer Schaden', 'Haken bei „Nächster Schaden kritisch“ setzen, dann den Schaden würfeln.'],
     ['Zugleiste', 'Hakt ab, was du in deinem Zug schon benutzt hast, und warnt bei doppelter Nutzung. „Neuer Zug“ macht alles wieder frei.'],
     ['Attribute und Fertigkeiten', 'Ganz unten. Antippen würfelt Probe, Rettungswurf oder Fertigkeit. Ein gefüllter Punkt heißt „geübt“.'],
@@ -65,7 +66,7 @@ window.WIZ_HELP = {
     ['Haken links', 'Mit Haken zählt der Gegenstand zur Last. Nimm ihn heraus, wenn du etwas nicht bei dir trägst.'],
     ['Auspacken', 'Macht aus einem Ausrüstungspaket einzelne Gegenstände.'],
     ['Münzen', 'Mit − und + oder direkt die Zahl eintippen.'],
-    ['Lastgrenzen', 'Stellst du unter „Charakter bearbeiten“, „Regeln“ ein.']
+    ['Lastgrenzen', 'Stellst du unter „Charakter bearbeiten“, „Regeln“ ein. Bist du belastet, sinkt die Bewegungsrate auf der Seite „Held“ von selbst. Nachteil stellst du selbst ein.']
   ]],
   notizen: ['Notizen', [
     ['Neue Notiz', 'Legt oben einen leeren Eintrag an, zum Beispiel einen pro Spielabend.'],
@@ -112,6 +113,7 @@ window.WIZ_HELP = {
     ['Aktionsart, Würfel, Aufladungen', 'Damit erscheint das Merkmal auf der Seite „Held“ zum Antippen.'],
     ['Reichweite', 'Steht dann direkt unter „Im Kampf“ und neben dem Namen. Erkennt die App sie im Text, bietet sie dir den Wert zum Übernehmen an.'],
     ['Verbraucht einen Zauberplatz', 'Haken setzen, wenn das Merkmal Zauberplätze kostet. Alte Aufladungen entfernt die App dabei.'],
+    ['Wirkung auf Würfe und Werte', 'Bonus, Vorteil oder Nachteil auf Rettungswürfe, Attribute, Fertigkeiten, Initiative, Angriffe oder Rüstungsklasse. Die App rechnet es selbst mit ein. Gilt es nur in einem Fall, bekommt es auf „Held“ einen eigenen Knopf. Mit Schalter wirkt es nur, solange du es einschaltest.'],
     ['Auswahlmöglichkeiten', 'Mit Komma getrennt eintragen. Jede wird unter „Im Kampf“ ein eigener Knopf.']
   ]],
   'c-regeln': ['Regeln', [

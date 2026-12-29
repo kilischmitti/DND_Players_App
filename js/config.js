@@ -556,7 +556,8 @@ window.WizConfig = function (api) {
   function addTemplate(t) {
     var groups = P().content.features, x = window.WIZ_TEMPLATES.filter(function (y) { return y.klass === t.klass && y.name === t.name; })[0] || {}, g = featureGroup('Klassenmerkmale');
     var it = { id: PR.newId(), name: t.name, text: t.text, act: x.act || t.act || '', options: x.options ? x.options.slice() : [], range: x.range || window.WIZ_rangeGuess(t.text) };
-    ['scale', 'uses', 'reset', 'dice', 'dtype', 'heal', 'addLevel', 'magic', 'slot', 'upDice', 'upMax'].forEach(function (k) { if (x[k] !== undefined) it[k] = x[k]; });
+    ['scale', 'uses', 'reset', 'dice', 'dtype', 'heal', 'addLevel', 'magic', 'slot', 'upDice', 'upMax', 'fxSwitch'].forEach(function (k) { if (x[k] !== undefined) it[k] = x[k]; });
+    if (x.fx) it.fx = x.fx.map(function (e) { return { on: e.on, how: e.how, val: +e.val || 0, from: e.from || '', vs: e.vs || '' }; });
     g.items.push(it); if (x.trait) P().char.traits[x.trait] = true;
   }
 
@@ -777,6 +778,23 @@ window.WizConfig = function (api) {
       h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Tempeldiener: SRD 5.1 von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
     ]), true);
   }
+  /* Wirkungen eines Merkmals auf Würfe und Werte */
+  function fxEditor(it) {
+    var box = h('div', { class: 'fxedit' }, [h('h3', { text: 'Wirkung auf Würfe und Werte' })]), list = it.fx || [];
+    list.forEach(function (e, n) {
+      var plain = /^(init|atk|spell|ac)$/.test(e.on);
+      box.appendChild(h('div', { class: 'fxrow' }, [h('div', { class: 'bgrid' }, [
+        select('Worauf', e.on, window.WIZ_FXTARGETS, function (v) { e.on = v; if (v === 'ac') e.how = 'bonus'; if (/^(init|atk|spell|ac)$/.test(v)) e.vs = ''; done(); }),
+        select('Wirkung', e.how, e.on === 'ac' ? [['bonus', 'Bonus']] : [['bonus', 'Bonus'], ['adv', 'Vorteil'], ['dis', 'Nachteil']], function (v) { e.how = v; done(); }),
+        e.how === 'bonus' ? select('Höhe', e.from || '', window.WIZ_FXFROM, function (v) { e.from = v; done(); }) : null,
+        e.how === 'bonus' && !e.from ? num('Zahl', e, 'val', -20, 20) : null,
+        plain ? null : text('Nur in einem Fall', e, 'vs', { placeholder: 'z. B. gegen Gift' })
+      ].filter(Boolean)), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Wirkung entfernen', onclick: function () { list.splice(n, 1); done(); } })]));
+    });
+    box.appendChild(h('button', { class: 'btn sm', text: 'Wirkung hinzufügen', onclick: function () { it.fx = list.concat([{ on: 'save:STR', how: 'bonus', val: 1, from: '', vs: '' }]); done(); } }));
+    if (list.length) box.appendChild(h('div', {}, [h('label', { class: 'slotcheck' }, [h('input', { type: 'checkbox', checked: !!it.fxSwitch, onchange: function (e) { it.fxSwitch = e.target.checked; done(); } }), 'Mit Schalter an und aus auf der Seite „Held“']), hint('Bleibt „Nur in einem Fall“ leer, zählt die Wirkung bei jedem passenden Wurf. Ohne Haken wirkt das Merkmal immer. Mit Haken schaltest du es an und aus, zum Beispiel für Kampfrausch. Eine Rast schaltet es aus.')]));
+    return box;
+  }
   function featureForm(it, g, i) {
     var opts = { v: (it.options || []).join(', ') };
     var d = h('details', { class: 'feat' }, [h('summary', { text: it.name || 'Ohne Namen' }), h('div', { class: 'in' }, [
@@ -794,6 +812,7 @@ window.WizConfig = function (api) {
       it.scale ? hint('Die Würfel wachsen automatisch mit der Stufe.') : diceBuilder('Würfel', it, 'dice', api.save),
       it.slot ? h('div', {}, [diceBuilder('Zusätzliche Würfel je höherem Grad', it, 'upDice', api.save), h('div', { class: 'bgrid' }, [num('Mehr Würfel höchstens bis Grad', it, 'upMax', 0, 9, '0 = ohne Grenze')])]) : null,
       h('div', { class: 'btnrow' }, [check('magisch', it, 'magic'), check('heilt Trefferpunkte', it, 'heal'), check('Stufe addieren', it, 'addLevel')]),
+      fxEditor(it),
       area('Beschreibung', it, 'text', 4), text('Hausregel oder Hinweis', it, 'house'),
       h('button', { class: 'btn sm danger', text: 'Merkmal entfernen', onclick: function () { g.items.splice(i, 1); done(); } })
     ])]);

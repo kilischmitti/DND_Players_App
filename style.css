@@ -679,9 +679,27 @@ input, select, textarea { font-size: max(16px, 1em); }
 @media (max-width: 600px) { .startpick .heroes { gap: 12px; } .startpick .hero { flex-basis: calc((100% - 12px) / 2); } }
 /* Zauberplatz für ein Merkmal wählen */
 .abil .acts .savenote { width: 100%; box-sizing: border-box; text-align: left; justify-content: flex-start; padding: 10px 6px; font-size: 15px; }
+.bonusrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.bonusname b { display: block; font-size: 20px; }
 .loadfx { margin: 10px 0 0; font-weight: 600; }
 .savevs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 10px; align-items: end; margin-bottom: 8px; }
 .slotpick { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 110px; padding: 10px 16px; }
 .slotcheck { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 8px; }
 .slotcheck input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; }
 .rangeguess { margin-top: 10px; }
+
+/* Bonuswürfel in der Wurfleiste, auf schmalen Bildschirmen darüber */
+.bonusbar { display: flex; gap: 10px; flex-shrink: 0; }
+.bonusbtn { white-space: nowrap; }
+@media (max-width: 700px) {
+  .bonusbar { position: absolute; right: 12px; bottom: calc(100% + 8px); max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: flex-end; }
+  body:has(.bonusbar) .outcome { margin-bottom: 56px; }
+}
+@media (max-width: 600px) { .undo-l { display: none; } .tray-title { flex: 1 1 110px; } .pills { flex: 0 1 auto; } .tray-in { gap: 10px; } }
+.fxedit { margin: 14px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.fxedit h3 { margin: 0 0 8px; }
+.fxrow { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.fxrow .bgrid { flex: 1; min-width: 0; }
+.fxrow .bgrid > :first-child { grid-column: 1 / -1; }
+.fxrow > .btn { margin-top: 26px; }
+.fxrow { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
