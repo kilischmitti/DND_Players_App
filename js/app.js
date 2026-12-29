@@ -595,10 +595,21 @@
       h('button', { class: 'btn sm brass', text: 'Jetzt sichern', onclick: function () { CONFIG.backup(); } }),
       h('button', { class: 'btn sm ghost', text: 'In ' + REMIND_H + ' Stunden erinnern', onclick: function () { ST.backupLater = Date.now() + REMIND_H * 36e5; save(); render(); } })]);
   }
+  function typing() {
+    var a = document.activeElement;
+    return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox') || !!(($('hpamt') || {}).value);
+  }
   /* Initiative vom Spielleiter übernehmen (gewürfelt oder geändert auf der Battlemap) */
   function linkInit(v) {
     if (!ST || ST.observe || (hasInit() ? ST.initiative : null) === v) return;
-    ST.initiative = v; if (v === null) ST.turn = null; else ST.turn = ST.turn || {}; save(); if (ui.tab !== 'profil') render(); toast(v === null ? 'Initiative vom Spielleiter gelöscht.' : 'Initiative vom Spielleiter: ' + v);
+    ST.initiative = v; if (v === null) ST.turn = null; else ST.turn = ST.turn || {};
+    /* Vorgabe des Spielleiters gehört nicht zu „Rückgängig“: auch in den gemerkten Ständen nachziehen */
+    var now = snap();
+    ui.undo = ui.undo.map(function (t) { var o = JSON.parse(t); o.initiative = v; o.turn = v === null ? null : o.turn || {}; return JSON.stringify(o); }).filter(function (t, i, all) { return t !== (i + 1 < all.length ? all[i + 1] : now); });
+    ui.snap = now; save();
+    /* Tippt gerade jemand, bleibt die Seite stehen, sonst wäre die Eingabe weg; der Kopf zeigt den Wert trotzdem */
+    if (ui.tab !== 'profil') { if (typing()) renderHead(); else render(); }
+    toast(v === null ? 'Initiative vom Spielleiter gelöscht.' : 'Initiative vom Spielleiter: ' + v);
   }
   function hasInit() { return ST.initiative !== null && ST.initiative !== undefined; }
   function features() { return PROF.content.features.reduce(function (a, g) { return a.concat(g.items); }, []); }
