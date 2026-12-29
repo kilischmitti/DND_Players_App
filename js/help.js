@@ -12,7 +12,8 @@ window.WIZ_HELP = {
     ['Leiste unten', 'Links steht dein letzter Wurf. „Verlauf“ zeigt die Würfe davor.'],
     ['Rückgängig', 'Nimmt Schritt für Schritt zurück, was sich an deinem Spielstand geändert hat, zum Beispiel TP oder Zauberplätze. Inventar und Notizen gehören nicht dazu.'],
     ['Charakter bearbeiten', 'Hier änderst du Werte, Zauber, Waffen und Regeln, steigst eine Stufe auf oder legst weitere Charaktere an.'],
-    ['Sichern und Laden', 'Das Disketten-Symbol speichert deinen Charakter als Datei. So bringst du ihn auch auf ein anderes Gerät. Die App merkt sich alles nur auf diesem Gerät, sichere also regelmäßig.']
+    ['Sichern und Laden', 'Das Disketten-Symbol speichert deinen Charakter als Datei. So bringst du ihn auch auf ein anderes Gerät. Die App merkt sich alles nur auf diesem Gerät, sichere also regelmäßig.'],
+    ['Mit dem Spielleiter verbinden', 'Das Ketten-Symbol verbindet dich mit dem Kriegsrat deines Spielleiters: Code eingeben, eigene Figur antippen. Er sieht dann TP, Rüstungsklasse, Zustände und Kampfwerte, ändern kann er nichts. Grüner Punkt: alles läuft. Gelber Punkt: keine Verbindung oder noch keine Figur gewählt. Ist das Handy gesperrt, sieht er den letzten Stand.']
   ]],
   held: ['Held', [
     ['Schaden und Heilung', '−5, −1, +1 und +5 wirken sofort. Für andere Mengen erst die Zahl eintippen, dann „Schaden“, „Heilung“ oder „Temp. TP“.'],

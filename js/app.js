@@ -113,7 +113,7 @@
     try { PR.save(PROF); saveFailed = false; }
     catch (e) { if (!saveFailed) toast('Speichern nicht möglich. Sichere deinen Charakter über das Disketten-Symbol.'); saveFailed = true; }
   }
-  function save() { if (PROF) PR.syncPb(PROF); if (ST) ST.changed = Date.now(); track(); clearTimeout(saveTimer); saveTimer = setTimeout(write, 150); }
+  function save() { if (PROF) PR.syncPb(PROF); if (ST) ST.changed = Date.now(); track(); clearTimeout(saveTimer); saveTimer = setTimeout(write, 150); window.WizLink.changed(); }
   function flush() { if (saveTimer) write(); }
   function use(p) {
     PROF = p; CHAR = p ? p.char : null; ST = p ? p.state : null;
@@ -122,6 +122,7 @@
     freeCount = 1; freeMod = 0;
     ui.shieldHint = false; ui.deathHold = false;
     if (ST) { var fresh = !ST.firstUse; if (fresh) ST.firstUse = new Date().toISOString(); ui.snap = snap(); if (fresh) save(); }
+    window.WizLink.changed();
   }
   function refresh() { render(); renderTray(); renderDrawer(); }
 
@@ -209,6 +210,15 @@
   function abilShort(id) { return window.WIZ_ABILITIES.filter(function (a) { return a.id === id; })[0].short; }
   function slotsLeft(l) { return Math.max(0, (CHAR.slotsMax[l] || 0) - (ST.slotsUsed[l] || 0)); }
   function maxSlotLevel() { return LV.slice().reverse().filter(function (l) { return CHAR.slotsMax[l] > 0; })[0] || 0; }
+
+  /* Werte für den Spielleiter (js/spielleiter.js), ohne Notizen, Inventar und Zauberliste */
+  function linkData() {
+    function pas(id) { return passive(window.WIZ_SKILLS.filter(function (s) { return s.id === id; })[0]); }
+    var sv = {}; ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(function (a) { sv[a] = saveBonus(a); });
+    return { n: CHAR.name || '', kl: [CHAR.race, CHAR.klass, 'Stufe ' + CHAR.level].filter(Boolean).join(', '), hp: ST.hp, max: CHAR.hpMax, tmp: ST.temp || 0, ds: [ST.death.s, ST.death.f], ac: armor(), pw: pas('perception'), pi: pas('insight'), pf: pas('investigation'),
+      init: initBonus(), spd: speedText(), dark: CHAR.darkvision || '', dc: isCaster() ? spellDC() : null, conc: ST.concentration || '', ex: +ST.exhaustion || 0, insp: !!ST.inspiration, obs: !!ST.observe, sv: sv, co: Object.keys(activeConds()),
+      sl: LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }).map(function (l) { return [+l, slotsLeft(l), CHAR.slotsMax[l]]; }) };
+  }
 
   /* ---------- Rückmeldung ---------- */
   var toastTimer;
@@ -720,7 +730,7 @@
     var tabs = h('div', { class: 'tabs', role: 'tablist' }, tabList().map(function (t) {
       return h('button', { role: 'tab', 'aria-selected': String(ui.tab === t[0]), text: t[1], onclick: function () { ui.tab = t[0]; render(); renderTray(); window.scrollTo(0, 0); } });
     }));
-    el.appendChild(h('div', { class: 'tabrow' }, [tabs, helpButton()]));
+    el.appendChild(h('div', { class: 'tabrow' }, [tabs, window.WizLink.button(), helpButton()]));
     miniSync();
   }
   function pillEl(p, fresh) {
@@ -1622,6 +1632,7 @@
       open: function (id) { flush(); use(PR.open(id)); refresh(); },
       remove: function (id) { flush(); PR.remove(id); if (PROF && PROF.id === id) use(PR.active()); if (!PROF) ui.tab = 'held'; refresh(); }
     });
+    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
     use(PR.active());
     window.addEventListener('pagehide', flush);
     window.addEventListener('scroll', miniSync, { passive: true });
