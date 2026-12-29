@@ -1,6 +1,6 @@
 /* Version und Mitwirkende. Bei jeder Änderung WIZ_VERSION zusammen mit CACHE in sw.js erhöhen. */
-window.WIZ_VERSION = 47;
-window.WIZ_DATE = '28.12.2026';
+window.WIZ_VERSION = 48;
+window.WIZ_DATE = '29.12.2026';
 /* [Name, Titel für den Startbildschirm, voller Titel, Aufgabe]; Aufbau wie im Kriegsrat */
 window.WIZ_CREDITS = [
   ['kilischmitti', 'Schöpfer und Kriegsherr', 'Schöpfer und Kriegsherr', 'Idee, Hausregeln, Leitung, Entscheidungen'],

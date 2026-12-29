@@ -88,7 +88,7 @@ window.WIZ_HELP = {
     ['Sprachen und Werkzeuge', 'Antippen wählt sie aus. Fehlt etwas, schreib es ins Feld darunter und tippe auf „Dazu“.']
   ]],
   'c-magie': ['Magie und Ressourcen', [
-    ['Zauberattribut', 'Daraus rechnet die App Zauber-SG und Zauberangriff aus.'],
+    ['Zauberattribut', 'Daraus rechnet die App Zauber-SG und Zauberangriff aus. Macht ein Gegenstand beides besser, trage ihn bei „Bonus durch Gegenstand“ ein.'],
     ['Zauberplätze', 'Trage ein, wie viele Plätze du je Grad höchstens hast.'],
     ['Ressourcen', 'Für alles, was du abzählst. „Zurück nach“ legt fest, welche Rast es auffüllt. Die Kästchen erscheinen auf der Seite „Held“.']
   ]],

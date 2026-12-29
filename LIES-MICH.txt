@@ -18,7 +18,7 @@ WICHTIG
 - Neue Version einspielen: Dateien im Repository ersetzen und in sw.js die Nummer bei CACHE erhöhen
   (z. B. wizbolt-v2). Dann lädt das iPad die neuen Dateien beim nächsten Öffnen mit Internet.
 - Jeder Spieler legt seinen Charakter unter "Profil" an oder lädt eine Profildatei.
-  Wizbolt (js/data.js) sowie Rangrim und Stör (js/heroes.js) sind als fertige Charaktere enthalten.
+  Wizbolt (js/data.js) sowie Rangrim, Stör und Olfine (js/heroes.js) sind als fertige Charaktere enthalten.
 
 ZAUBERBIBLIOTHEK
 Unter Zauber > "Aus Bibliothek hinzufügen": Zaubertricks bis Grad 4 nach Regelstand 2014 (SRD 5.1) und 2024 (SRD 5.2.1).

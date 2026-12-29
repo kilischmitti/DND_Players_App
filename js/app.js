@@ -134,8 +134,10 @@
   function spellMod() { return isCaster() ? mod(CHAR.spellAbility) : 0; }
   function initBonus() { return mod('DEX') + (+CHAR.initBonus || 0); }
   function spells() { return PROF.content.spells; }
-  function spellAtk() { return pb() + spellMod(); }
-  function spellDC() { return 8 + pb() + spellMod(); }
+  /* Bonus eines Gegenstands auf Zauberangriff und Zauber-SG, z. B. Mondsichel +2 */
+  function spellItem() { return isCaster() ? +CHAR.spellItemBonus || 0 : 0; }
+  function spellAtk() { return pb() + spellMod() + spellItem(); }
+  function spellDC() { return 8 + pb() + spellMod() + spellItem(); }
   function armorDef() { return window.WIZ_ARMOR.filter(function (a) { return a.id === CHAR.armorType; })[0] || null; }
   function hasSpell(name) { return spells().some(function (s) { return s.name === name; }); }
   function mageOn() { return !!ST.mageArmor && (CHAR.traits.mageArmor || hasSpell('Magierrüstung')); }
@@ -761,7 +763,7 @@
       statBtn(speedLabel(), speedText()),
       statBtn('Übungsbonus', sg(pb())),
       CHAR.darkvision ? statBtn('Dunkelsicht', CHAR.darkvision) : null,
-      isCaster() ? statBtn('Zauber-SG', spellDC()) : null,
+      isCaster() ? statBtn('Zauber-SG' + (spellItem() ? ' (mit Gegenstand ' + sg(spellItem()) + ')' : ''), spellDC()) : null,
       isCaster() ? statBtn('Zauberangriff würfeln', sg(spellAtk()), function () { rollCheck('Zauberangriff', spellAtk()); }) : null,
       statBtn('Passive Wahrnehmung', 10 + skillBonus(window.WIZ_SKILLS.filter(function (s) { return s.id === 'perception'; })[0])),
       statBtn('Inspiration', ST.inspiration ? 'Ja' : 'Nein', function () { ST.inspiration = !ST.inspiration; save(); render(); }, ST.inspiration)

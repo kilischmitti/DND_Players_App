@@ -24,7 +24,7 @@
       abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
       saveProf: {}, skillProf: {},
       hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1, armorType: 'manual', armorMagic: 0, shield: false, shieldMagic: 0, armorProf: {}, saveAdv: {}, doubleSkill: '', doubleLabel: '', darkvision: '',
-      spellAbility: '', slotsMax: zeroSlots(), prepMax: null, heavyLoad: null,
+      spellAbility: '', spellItemBonus: 0, slotsMax: zeroSlots(), prepMax: null, heavyLoad: null,
       load: { mode: 'manuell', belastet: null, traglast: null, max: null },
       traits: { arcaneRecovery: false, mageArmor: false, magicInitiate: false, pactSlots: false, allHitDice: false, reliable: false, jack: false, lucky: false, crit19: false },
       resources: [],

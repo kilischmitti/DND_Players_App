@@ -286,7 +286,8 @@ window.WizConfig = function (api) {
     root.appendChild(panel('Zauberwirken', [
       h('div', { class: 'bgrid' }, [
         select('Zauberattribut', C.spellAbility, abilOptions('Kein Zauberwirker'), function (v) { C.spellAbility = v; done(); }),
-        num('Vorbereitbare Zauber', C, 'prepMax', 0, 99, 'leer = Modifikator + Stufe')
+        num('Vorbereitbare Zauber', C, 'prepMax', 0, 99, 'leer = Modifikator + Stufe'),
+        num('Bonus durch Gegenstand', C, 'spellItemBonus', 0, 5, 'auf Zauberangriff und Zauber-SG')
       ]),
       h('h3', { style: 'margin:16px 0 4px', text: 'Zauberplätze je Grad' }),
       h('div', { class: 'bgrid slotsgrid' }, PR.LV.map(function (l) { return num('Grad ' + l, C.slotsMax, l, 0, 20, null, function (v) { P().state.slotsUsed[l] = Math.min(P().state.slotsUsed[l] || 0, v); }); })),

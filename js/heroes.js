@@ -167,10 +167,97 @@
       }
     };
   }
+  /* Olfine: Werte aus ihrem Charakterbogen (PDF, 29.12.2026). Zirkel der Sterne, Talente und Hintergrund in eigenen Worten, sonst SRD. */
+  function olfine() {
+    var spells = [
+      ['goettliche-fuehrung', 14, { house: 'Durch die Sternenkarte' }], ['shillelagh', 14, { verbal: 'Macht der Natur!' }], ['flammen-erzeugen', 14, { verbal: 'Flambus existonius!' }],
+      ['heilige-flamme', 24, { house: 'Durch das Talent' }], ['verschonung-der-sterbenden', 24, { house: 'Durch das Talent' }],
+      ['feenfeuer', 14, { verbal: 'Erleuchtet!' }, 1], ['wunden-heilen', 14, { verbal: 'Curare!' }, 1], ['donnerwoge', 14, { verbal: 'Thunderstorm!!!' }, 1],
+      ['lenkendes-geschoss', 14, { house: 'Durch die Sternenkarte immer vorbereitet, 3-mal pro langer Rast ohne Zauberplatz' }, 1],
+      ['gift-und-krankheit-entdecken', 14, { house: 'Durch das Talent immer vorbereitet, 1-mal pro langer Rast ohne Zauberplatz' }, 1],
+      ['person-bezaubern', 14, { roll: [{ kind: 'save', abil: 'WIS', half: false }] }], ['verstricken', 14, {}], ['magie-entdecken', 14, {}], ['nahrung-und-wasser-reinigen', 14, {}], ['mit-tieren-sprechen', 14, {}],
+      ['mondstrahl', 14, {}, 1], ['flammenkugel', 14, {}, 1], ['vorahnung', 24, {}, 1],
+      ['blitze-herbeirufen', 24, {}, 1], ['wasser-atmen', 14, {}]
+    ];
+    var prepared = {};
+    spells = spells.map(function (x) {
+      var id = (x[1] === 14 ? 'srd14-' : 'srd-') + x[0], s = copy((x[1] === 14 ? window.WIZ_SRD14 : window.WIZ_SRD).filter(function (q) { return q.id === id; })[0]);
+      Object.keys(x[2]).forEach(function (k) { s[k] = x[2][k]; }); s.source = ''; if (x[3]) prepared[s.id] = true; return s;
+    });
+    /* Nicht in der SRD, daher nur eine eigene Kurzfassung */
+    spells.push({ id: 'ol-feenwesen', name: 'Feenwesen herbeirufen', level: 3, school: 'Beschwörung', time: 'Aktion', range: '27 m', duration: 'Konzentration, bis zu 1 Stunde', comp: 'V, G, M', classes: 'Druide', conc: true, ritual: false, text: 'Ein Feengeist erscheint in Reichweite und kämpft an deiner Seite. Spielwerte und genaue Regeln: Bitte selbst ausfüllen.', roll: [] });
+    prepared['ol-feenwesen'] = true;
+    function dru(name, extra) {
+      var t = window.WIZ_CLASSFEATURES.filter(function (f) { return f.klass === 'Druide' && f.ed === '2024' && f.name === name && !f.sub; })[0];
+      var o = { id: 'ol-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: t.text }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o;
+    }
+    var elf = window.WIZ_SPECIES14.filter(function (s) { return s.name === 'Halbelf (2014)'; })[0].traits;
+    function halb(name) { return { id: 'ol-' + name.toLowerCase(), name: name, text: elf.filter(function (t) { return t[0] === name; })[0][1] }; }
+    /* [Name, Anzahl, Gesamtgewicht in kg vom Bogen oder null] */
+    var items = [
+      ['Beschlagene Lederrüstung (+1)', 1, 6.5], ['Druidischer Fokus', 1, null], ['Rucksack', 1, 2.5], ['Schlafsack', 2, 7], ['Reisegeschirr', 1, 0.5], ['Zunderkästchen', 1, 0.5], ['Fackel', 10, 5], ['Tagesration', 8, 8], ['Trinkschlauch', 1, 2.5], ['Hanfseil, 15 m', 1, 5],
+      ['Holzschild (+2)', 1, 2.5], ['Krummsäbel', 1, 1.5], ['Seekarten mit Behälter', 2, 0.5], ['Navigationswerkzeug', 1, 1], ['Mondsichel (+2)', 1, null], ['Stab', 1, 2], ['Jagdfalle', 1, 5], ['Jagdtrophäe', 1, null], ['Kleidung, Reise', 2, 2], ['Enterhaken', 1, 2],
+      ['Heilerausrüstung (6 Anwendungen)', 1, 1.5], ['Seife', 1, null], ['Köcher', 1, 0.5], ['Wolfszahn', 15, null], ['Bärenzahn', 2, null], ['Geldbeutel', 1, null], ['Wolfspelz', 1, 2], ['Kreide', 3, null], ['Kräuterkundeausrüstung', 1, 1.5],
+      ['Wasser aus Quelle', 1, null], ['Obsidianstück (10 GM)', 5, null], ['Herzkappenpilz', 1, null], ['Feder', 1, null], ['Heiltrank', 1, 0.25], ['Goldene Phiole', 1, null], ['Wetzstein', 1, 0.5], ['Rostiges Schwert', 1, 2], ['Wurfspeer', 2, 2], ['Schusterwerkzeug', 1, 2.5],
+      ['Zerbrochener Spiegel', 1, 0.25], ['Fremdes heiliges Symbol (Holzkreuz)', 1, null], ['Goldsachen', 1, null], ['Kompass (5 GM)', 1, null], ['Kartografenwerkzeug', 1, 3], ['Stein der Verständigung', 1, null], ['Zelt', 1, 10], ['Nordsteinschlüssel (Brücke)', 2, null],
+      ['Wurmzungenblätter', 4, null], ['Blauer Krötenschatten', 4, null], ['Frostsichere Flasche', 5, 7.5], ['Brombeeren', 1, 2], ['Winterpelzmantel', 1, null], ['Pelzgefütterte Winterkleidung (10 GM)', 1, null], ['Kurzbogen', 1, 1], ['Pfeile', 41, null], ['Bogen (+1 Schaden)', 1, null],
+      ['Schlüsselring', 1, null], ['Knochenfragment', 5, null], ['Schöner alter Hut', 1, null], ['Schleuder', 1, null], ['Box mit Nägeln', 1, null], ['Würfelset', 1, null], ['Panflöte', 1, null], ['Satz Spielkarten', 1, null], ['Eiserne Gürtelschnalle', 1, null], ['Dolch', 1, 0.5],
+      ['Getrocknete Blume', 1, null], ['Beutel', 1, null], ['Totem (kann druidischer Fokus sein)', 1, null], ['Gießkanne', 1, null], ['Angelausrüstung', 1, null], ['Kleidung, gewöhnlich', 1, null], ['Eisenstachel', 1, null], ['Handvoll Kohle', 1, null], ['Inhalationskräuter', 1, null],
+      ['Kleiner Holzkamm', 1, null], ['Komische Flasche', 1, null], ['Murmel', 2, null], ['Schreibfeder', 1, null]
+    ].map(function (x, i) { return { id: 'ol' + (i + 1), name: x[0], qty: x[1], unit: '', weight: x[2], where: 'misc', counts: true, mark: '' }; });
+    return {
+      id: 'olfine',
+      char: {
+        name: 'Olfine', race: 'Halbelf', klass: 'Druide (Zirkel der Sterne)', background: 'Sonderling (Wegfinder)', level: 5, xp: 0,
+        abilities: { STR: 10, DEX: 14, CON: 12, INT: 8, WIS: 16, CHA: 16 },
+        saveProf: { INT: true, WIS: true }, skillProf: { athletics: true, medicine: true, stealth: true, animal: true, insight: true, survival: true, perception: true },
+        hpMax: 33, speed: '9 m', baseAC: 15, armorType: 'studded', armorMagic: 1, initBonus: 5, hitDie: 8, hitDiceMax: 5, darkvision: '18 m',
+        armorProf: { light: true, medium: true, shield: true },
+        spellAbility: 'WIS', spellItemBonus: 2, slotsMax: { 1: 4, 2: 3, 3: 2 }, prepMax: 10, load: { mode: 'haus' },
+        bio: {
+          alter: '22', geschlecht: 'w', gesinnung: 'rechtschaffen gut', groessenkat: 'mittel', groesse: '1,60 m', gewicht: '60 kg', augen: 'blau', haar: 'blau', flaw: 'Aalergie', portrait: 'img/olfine.jpg', talents: 'Wachsam\nEingeweihte der Magie (Kleriker)',
+          allies: [{ name: 'Fred (Busch)', note: 'RK 9, TP 10, Bewegung 6 m. Empfindlich gegen Feuer, resistent gegen Stich. Passive Wahrnehmung 10, spricht Gemeinsprache. Sieht ohne Bewegung aus wie ein Busch. Stä −4, Ges −1, Kon 0, Int 0, Wei 0, Cha −2' }],
+          languages: ['Gemeinsprache', 'Elfisch', 'Celestisch', 'Druidisch'], tools: ['Kräuterkundeausrüstung', 'Panflöte', 'Kartografenwerkzeug'],
+          weapons: ['Knüppel', 'Dolche', 'Wurfpfeile', 'Wurfspeere', 'Streitkolben', 'Kampfstäbe', 'Krummsäbel', 'Sicheln', 'Schleudern', 'Speere']
+        }
+      },
+      state: { hp: 33, hitDice: 5, prepared: prepared, inv: { coins: { PM: 0, GM: 128, EM: 0, SM: 8, KM: 32 }, items: items } },
+      content: {
+        spells: spells,
+        weapons: [
+          { id: 'ol-sichel', name: 'Mondsichel (+2)', abil: 'DEX', dice: '1d4+2', atkBonus: 2, type: 'Hieb', magic: true, range: '1,5 m' },
+          { id: 'ol-saebel', name: 'Krummsäbel', abil: 'DEX', dice: '1d6', type: 'Hieb', range: '1,5 m' },
+          { id: 'ol-stab', name: 'Stab', abil: 'STR', dice: '1d6', type: 'Wucht', range: '1,5 m' },
+          { id: 'ol-stab2', name: 'Stab, zweihändig', abil: 'STR', dice: '1d8', type: 'Wucht', range: '1,5 m' },
+          { id: 'ol-shil', name: 'Stab mit Shillelagh', abil: 'WIS', dice: '1d8', type: 'Wucht', magic: true, range: '1,5 m', note: 'nur solange der Zauber wirkt' },
+          { id: 'ol-dolch', name: 'Dolch', abil: 'DEX', dice: '1d4', type: 'Stich', range: '1,5 m, Wurf 6 / 18 m' },
+          { id: 'ol-schleuder', name: 'Schleuder', abil: 'DEX', dice: '1d4', type: 'Wucht', range: '9 / 36 m' },
+          { id: 'ol-bogen', name: 'Kurzbogen', abil: 'DEX', dice: '1d6', type: 'Stich', range: '24 / 96 m' }
+        ],
+        features: [
+          { group: 'Klasse: Druide', items: [
+            dru('Tiergestalt', { act: 'bonus', uses: 2, reset: 'kurz1' }), dru('Wilder Gefährte', { act: 'aktion' }), dru('Wilde Wiederkehr'), dru('Urtümliche Ordnung', { house: 'Nach dem Bogen Wächterin (mittlere Rüstung, kein Metall)' }), dru('Druidisch'), dru('Zauberwirken')
+          ] },
+          { group: 'Zirkel der Sterne', items: [
+            { id: 'ol-karte', name: 'Sternenkarte', text: 'Ein Kristall, der Sternmuster zeigt, wenn man ihn an eine Lichtquelle hält. Er dient als Zauberfokus.\nSolange du ihn bei dir trägst, kennst du Göttliche Führung und hast Lenkendes Geschoss immer vorbereitet. So oft wie dein Übungsbonus wirkst du Lenkendes Geschoss ohne Zauberplatz.\nGeht die Karte verloren, ersetzt du sie mit einer einstündigen Zeremonie.', uses: 3, reset: 'lang' },
+            { id: 'ol-stern', name: 'Sternengestalt', text: 'Verbraucht eine Anwendung von Tiergestalt. Du behältst deine Werte, leuchtest und wählst ein Sternbild:\nBogenschütze: Beim Verwandeln und danach als Bonusaktion ein Zauberangriff auf ein Ziel bis 18 m, 1W8 + Weisheitsmodifikator gleißender Schaden.\nKelch: Heilst du mit einem Zauberplatz, bekommt zusätzlich eine Kreatur bis 9 m um dich 1W8 + Weisheitsmodifikator TP.\nDrache: Bei Würfen auf Intelligenz und Weisheit und beim Halten der Konzentration zählt ein W20 unter 10 als 10.', act: 'bonus', dice: '1d8+3', duration: '10 Minuten' }
+          ] },
+          { group: 'Volk: Halbelf', items: [halb('Dunkelsicht'), halb('Feenblut'), { id: 'ol-botschaft', name: 'Herausragender Botschafter', text: 'Bitte selbst ausfüllen.' }] },
+          { group: 'Hintergrund', items: [{ id: 'ol-wanderer', name: 'Wanderer', text: 'Du merkst dir Karten und Landschaften besonders gut. Gibt das Land etwas her, findest du frisches Wasser und Nahrung für bis zu fünf Personen.' }, { id: 'ol-ferne', name: 'Hilfe aus der Ferne', text: 'Bitte selbst ausfüllen.' }] },
+          { group: 'Talente', items: [
+            { id: 'ol-wach', name: 'Wachsam', text: '+5 auf Initiative (ist eingerechnet). Solange du bei Bewusstsein bist, kann dich niemand überraschen. Gegner, die du nicht siehst, haben dadurch keinen Vorteil gegen dich.' },
+            { id: 'ol-magie', name: 'Eingeweihte der Magie (Kleriker)', text: 'Du kennst Heilige Flamme und Verschonung der Sterbenden. Gift und Krankheit entdecken wirkst du einmal ohne Zauberplatz, danach wieder nach einer langen Rast.', uses: 1, reset: 'lang' }
+          ] },
+          { group: 'Magische Gegenstände', items: [{ id: 'ol-mond', name: 'Mondsichel (+2)', text: '+2 auf Angriff und Schaden der Sichel sowie auf Zauberangriff und Zauber-SG (ist eingerechnet), nicht auf Fertigkeiten.\nEinmal pro langer Rast: Beim Reanimieren 1W4 Leben zurückgeben, auch bei anderen Charakteren. Der Wurf ändert deine TP nicht.', dice: '1d4' }] }
+        ]
+      }
+    };
+  }
   /* Reihenfolge = Reihenfolge auf dem Startbildschirm. Wizbolt baut js/profiles.js selbst zusammen. */
   window.WIZ_HEROES = [
     { id: 'wizbolt', name: 'Electrognomus Wizbolt', sub: 'Felsgnom, Magier, Stufe\u00a05', img: 'img/portrait.jpg' },
     { id: 'rangrim', name: 'Rangrim Frostbart', sub: 'Gebirgszwerg, Barde, Stufe\u00a05', img: 'img/rangrim.jpg', make: rangrim },
-    { id: 'stoer', name: 'Stör', sub: 'Goliath, Paladin, Stufe\u00a05', img: 'img/stoer.jpg', make: stoer } /* ohne img zeigt die Karte den Anfangsbuchstaben */
+    { id: 'stoer', name: 'Stör', sub: 'Goliath, Paladin, Stufe\u00a05', img: 'img/stoer.jpg', make: stoer },
+    { id: 'olfine', name: 'Olfine', sub: 'Halbelf, Druidin, Stufe\u00a05', img: 'img/olfine.jpg', make: olfine } /* ohne img zeigt die Karte den Anfangsbuchstaben */
   ];
 })();
