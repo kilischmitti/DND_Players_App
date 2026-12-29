@@ -26,7 +26,7 @@
 
     function bard(name, ed, extra) {
       var t = window.WIZ_CLASSFEATURES.filter(function (f) { return f.klass === 'Barde' && f.ed === ed && f.name === name && !f.sub; })[0];
-      var o = { id: 'rf-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: t.text }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o;
+      var o = { id: 'rf-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: t.text, range: window.WIZ_rangeGuess(t.text) }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o;
     }
     var dwarf = window.WIZ_SPECIES14.filter(function (s) { return s.name === 'Hügelzwerg (2014)'; })[0].traits;
     function zwerg(name) { return { id: 'rf-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: dwarf.filter(function (t) { return t[0] === name; })[0][1] }; }
@@ -113,7 +113,7 @@
     var prepared = {}; spells.forEach(function (s) { if (s.level) prepared[s.id] = true; });
     function pal(name, ed, extra) {
       var t = window.WIZ_CLASSFEATURES.filter(function (f) { return f.klass === 'Paladin' && f.ed === ed && f.name === name && !f.sub; })[0];
-      var o = { id: 'st-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: t.text }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o;
+      var o = { id: 'st-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: t.text, range: window.WIZ_rangeGuess(t.text) }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o;
     }
     var gross = window.WIZ_SRDDATA.species.filter(function (s) { return s.name === 'Goliath'; })[0].traits.filter(function (t) { return t[0] === 'Große Gestalt'; })[0][1];
     /* [Name, Anzahl, Gewicht je Stück in kg oder null] – Gewichte vom Bogen (2 lb = 1 kg), sonst aus der App-Liste */
@@ -189,7 +189,7 @@
     prepared['ol-feenwesen'] = true;
     function dru(name, extra) {
       var t = window.WIZ_CLASSFEATURES.filter(function (f) { return f.klass === 'Druide' && f.ed === '2024' && f.name === name && !f.sub; })[0];
-      var o = { id: 'ol-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: t.text }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o;
+      var o = { id: 'ol-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: t.text, range: window.WIZ_rangeGuess(t.text) }; Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; }); return o;
     }
     var elf = window.WIZ_SPECIES14.filter(function (s) { return s.name === 'Halbelf (2014)'; })[0].traits;
     function halb(name) { return { id: 'ol-' + name.toLowerCase(), name: name, text: elf.filter(function (t) { return t[0] === name; })[0][1] }; }

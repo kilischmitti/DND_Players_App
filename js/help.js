@@ -22,6 +22,7 @@ window.WIZ_HELP = {
     ['Initiative', 'Antippen würfelt. Noch mal antippen: Wert ändern, neu würfeln oder „Kampf beendet“. Solange sie läuft, rückt „Im Kampf“ nach oben.'],
     ['Zustände', 'Antippen schaltet sie ein und aus. Darunter siehst du, was sie bewirken. Vorteil oder Nachteil stellst du selbst ein.'],
     ['Im Kampf', 'Auf den Namen der Waffe tippen würfelt den Angriff. „Getroffen“, „Daneben“ oder „Getötet“ spielt danach nur die Animation ab. Den Schaden würfelst du mit dem Feld daneben. Tippst du auf einen Zauber, öffnet sich seine Karte.'],
+    ['Merkmale mit Zauberplatz', 'Steht dort „kostet einen Zauberplatz“, wählst du beim Antippen den Grad. Der Platz wird abgezogen. Ohne freien Platz geht es nicht.'],
     ['Kritischer Schaden', 'Haken bei „Nächster Schaden kritisch“ setzen, dann den Schaden würfeln.'],
     ['Zugleiste', 'Hakt ab, was du in deinem Zug schon benutzt hast, und warnt bei doppelter Nutzung. „Neuer Zug“ macht alles wieder frei.'],
     ['Attribute und Fertigkeiten', 'Ganz unten. Antippen würfelt Probe, Rettungswurf oder Fertigkeit. Ein gefüllter Punkt heißt „geübt“.'],
@@ -108,6 +109,8 @@ window.WIZ_HELP = {
     ['Vorlagen', 'Klassenmerkmale, Unterklassen, Hintergründe und Talente holst du über die Knöpfe unten.'],
     ['Aus Text einfügen', 'Kopierten Text einfügen, jede Überschrift in eine eigene Zeile. Die App macht einzelne Merkmale daraus. Der Text bleibt auf deinem Gerät.'],
     ['Aktionsart, Würfel, Aufladungen', 'Damit erscheint das Merkmal auf der Seite „Held“ zum Antippen.'],
+    ['Reichweite', 'Steht dann direkt unter „Im Kampf“ und neben dem Namen. Erkennt die App sie im Text, bietet sie dir den Wert zum Übernehmen an.'],
+    ['Verbraucht einen Zauberplatz', 'Haken setzen, wenn das Merkmal Zauberplätze kostet. Alte Aufladungen entfernt die App dabei.'],
     ['Auswahlmöglichkeiten', 'Mit Komma getrennt eintragen. Jede wird unter „Im Kampf“ ein eigener Knopf.']
   ]],
   'c-regeln': ['Regeln', [

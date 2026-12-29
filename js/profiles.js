@@ -92,6 +92,7 @@
           return { group: str(g.group), items: objects(g.items).map(function (it) {
             if (!it.id) it.id = newId();
             if (it.dice && !goodDice(it.dice)) it.dice = '';
+            if (it.upDice && !goodDice(it.upDice)) it.upDice = '';
             if (!Array.isArray(it.options)) it.options = [];
             return it;
           }) };

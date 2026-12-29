@@ -8,3 +8,10 @@ window.WIZ_merge = function (neu, alt, key) {
   alt.forEach(function (x) { if (map[key(x)]) map[key(x)].ed = 'beide'; else out.push(Object.assign({ ed: '2014' }, x)); });
   return out;
 };
+
+/* Rüstungen (SRD 5.1) und Waffen auch in der Gegenstandsliste 2014. Namen wie in der Liste 2024, damit gleiche Einträge nur einmal erscheinen. */
+(function () {
+  [['Gepolsterte Rüstung', 4], ['Lederrüstung', 5], ['Beschlagene Lederrüstung', 6.5], ['Fellrüstung', 6], ['Kettenhemd', 10], ['Schuppenpanzer', 22.5], ['Brustplatte', 10], ['Plattenpanzer (mittelschwer)', 20],
+    ['Ringpanzer', 20], ['Kettenpanzer', 27.5], ['Schienenpanzer', 30], ['Ritterrüstung', 32.5], ['Schild', 3]].forEach(function (x) { window.WIZ_ITEMDB14.push({ n: x[0], kg: x[1], cat: 'Rüstung' }); });
+  window.WIZ_WEAPONDB14.forEach(function (w) { window.WIZ_ITEMDB14.push({ n: w.name, kg: w.kg || null, cat: 'Waffen' }); });
+})();

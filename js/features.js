@@ -17,7 +17,18 @@ window.WIZ_ARMOR = [
 ];
 window.WIZ_ARMOR_CATS = [['light', 'Leichte'], ['medium', 'Mittlere'], ['heavy', 'Schwere'], ['shield', 'Schilde']];
 window.WIZ_DMG_TYPES = ['Wucht', 'Stich', 'Hieb', 'Feuer', 'Kälte', 'Blitz', 'Schall', 'Säure', 'Gift', 'Nekrotisch', 'Gleißend', 'Energie', 'Psychisch'];
+/* Reichweite aus dem Regeltext lesen, nur bei eindeutigen Formulierungen, sonst leer */
+window.WIZ_rangeGuess = function (text) {
+  var W = { drei: 3, vier: 4, sechs: 6, neun: 9, 'zwölf': 12 };
+  var m = /(?:Abstand|Entfernung|Umkreis) von (?:bis zu |höchstens )?(\d+(?:,\d+)?|drei|vier|sechs|neun|zwölf) (Meter|Kilometer)n? (?:von dir|um dich)/.exec(text || '');
+  if (m) return (W[m[1]] || m[1]) + (m[2] === 'Meter' ? ' m' : ' km');
+  m = /Ausströmung von (\d+(?:,\d+)?|drei|vier|sechs|neun|zwölf) Metern/.exec(text || '');
+  return m ? (W[m[1]] || m[1]) + ' m um dich' : '';
+};
 window.WIZ_TEMPLATES = [
+  /* slot: verbraucht einen Zauberplatz; upDice: mehr Würfel je höherem Grad, höchstens bis Grad upMax */
+  { klass: 'Paladin', name: 'Göttliches Niederstrecken', slot: true, dice: '2d8', upDice: '1d8', upMax: 4, dtype: 'Gleißend', magic: true },
+  { klass: 'Waldläufer', name: 'Urtümliche Wahrnehmung', act: 'aktion', slot: true, range: '1,6 km' },
   { klass: 'Schurke', name: 'Raffinierte Aktion', act: 'bonus', options: ['Rückzug', 'Spurt', 'Verstecken'], text: 'In deinem Zug kannst du eine dieser Aktionen als Bonusaktion ausführen: Rückzug, Spurt oder Verstecken.' },
   { klass: 'Schurke', name: 'Hinterhältiger Angriff', scale: 'sneak', text: 'Einmal pro Zug zusätzlicher Schaden bei einem Treffer mit Finesse- oder Fernkampfwaffe, wenn du im Vorteil bist, oder wenn ein nicht kampfunfähiger Verbündeter höchstens 1,5 m vom Ziel entfernt ist und du nicht im Nachteil bist. Schadensart wie die der Waffe.' },
   { klass: 'Schurke', name: 'Unglaubliches Ausweichen', act: 'reaktion', text: 'Trifft dich ein Angreifer, den du sehen kannst, mit einem Angriffswurf, kannst du mit einer Reaktion den Schaden halbieren (abgerundet).' },

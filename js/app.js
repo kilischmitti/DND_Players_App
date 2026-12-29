@@ -813,19 +813,45 @@
     if (used >= +x.uses) { toast('Keine Aufladung mehr für ' + x.name + '.'); return false; }
     ST.resUsed[x.id] = used + 1; return true;
   }
-  function useFeature(it) {
-    if (+it.uses > 0 && (ST.resUsed[it.id] || 0) >= +it.uses) { spend(it); return; }
-    useTurn(it.act, it.name, false, function () { doFeature(it); });
-  }
-  function doFeature(it) {
-    if (!spend(it)) return;
+  /* Merkmale, die einen Zauberplatz verbrauchen (z. B. Göttliches Niederstrecken 2014) */
+  function slotLevels() { return LV.filter(function (l) { return slotsLeft(l) > 0; }); }
+  function slotSum() { return LV.reduce(function (n, l) { return n + Math.max(0, slotsLeft(l)); }, 0); }
+  function featureDiceAt(it, lvl) {
     var f = featureDice(it);
+    return f && it.slot && it.upDice && lvl > 1 ? D.addDice(f, it.upDice, Math.min(lvl, +it.upMax || 9) - 1) : f;
+  }
+  /* Prüft Aufladungen, fragt bei Bedarf nach dem Grad und ruft run(Grad) auf; Grad = null ohne Zauberplatz */
+  function withSlot(it, run) {
+    if (watching()) return;
+    if (+it.uses > 0 && (ST.resUsed[it.id] || 0) >= +it.uses) { spend(it); return; }
+    if (!it.slot) { run(null); return; }
+    var lv = slotLevels(), m;
+    if (!lv.length) { toast('Kein Zauberplatz mehr übrig für ' + it.name + '.'); return; }
+    if (lv.length === 1) { run(lv[0]); return; }
+    m = modal(it.name, h('div', {}, [h('p', { text: 'Welchen Zauberplatz verbrauchst du?' }), h('div', { class: 'btnrow' }, lv.map(function (l) {
+      var f = featureDiceAt(it, l);
+      return h('button', { class: 'btn brass slotpick', onclick: function () { m.close(); run(l); } }, [h('b', { text: 'Grad ' + l }), h('span', { class: 'small', text: 'noch ' + slotsLeft(l) + (f ? ', ' + deWuerfel(f) : '') })]);
+    }).concat([h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { m.close(); } })]))]));
+  }
+  /* Aufladung und Zauberplatz abziehen */
+  function payFeature(it, lvl) {
+    if (lvl && slotsLeft(lvl) < 1) { toast('Kein Zauberplatz Grad ' + lvl + ' mehr übrig.'); return false; }
+    if (!spend(it)) return false;
+    if (lvl) { ST.slotsUsed[lvl] = (ST.slotsUsed[lvl] || 0) + 1; ui.flashLvl = lvl; }
+    return true;
+  }
+  function useFeature(it) {
+    withSlot(it, function (lvl) { useTurn(it.act, it.name, false, function () { doFeature(it, lvl); }); });
+  }
+  function doFeature(it, lvl) {
+    if (!payFeature(it, lvl)) return;
+    var f = featureDiceAt(it, lvl), paid = lvl ? 'Zauberplatz Grad ' + lvl : '';
     if (f) {
       var extra = it.addLevel ? CHAR.level : 0;
       var p = dicePill(it.heal ? 'Heilung' : it.dtype || 'Wurf', f, extra, ui.crit && !it.heal && !!it.dtype); ui.crit = false;
       var hp0 = ST.hp; if (it.heal) { ST.hp = Math.min(CHAR.hpMax, ST.hp + p.value); if (ST.hp > 0) ST.death = { s: 0, f: 0 }; }
-      showRoll(it.name, it.magic ? 'magisch' : '', [p], function () { if (it.heal) healFx(hp0); });
-    } else toast(it.name + ' genutzt.');
+      showRoll(it.name, [paid, it.magic ? 'magisch' : ''].filter(Boolean).join(', '), [p], function () { if (it.heal) healFx(hp0); });
+    } else toast(it.name + ' genutzt.' + (paid ? ' ' + paid + ' verbraucht.' : ''));
     save(); render();
   }
   function weaponAttack(w) { return mod(w.abil) + (w.prof ? pb() : 0) + (+w.atkBonus || 0); }
@@ -940,18 +966,18 @@
     var cols = ACTS.map(function (a) {
       var key = a[0], items = [];
       PROF.content.weapons.filter(function (w) { return (w.act || '') === key; }).forEach(function (w) { items.push(weaponRow(w)); });
-      features().filter(function (f) { return key ? f.act === key : !f.act && (featureDice(f) || +f.uses > 0); }).forEach(function (f) {
+      features().filter(function (f) { return key ? f.act === key : !f.act && (featureDice(f) || +f.uses > 0 || f.slot); }).forEach(function (f) {
         var dice = featureDice(f), left = +f.uses > 0 ? +f.uses - Math.min(+f.uses, ST.resUsed[f.id] || 0) : null;
         items.push(h('div', { class: 'wrow' }, [
-          h('button', { class: 'rowbtn', onclick: function () { if (dice || left !== null) useFeature(f); else { ui.tab = 'merkmale'; render(); } } }, [h('span', { class: 'nm', text: f.name }), h('span', { class: 'muted small', text: [dice ? deWuerfel(dice) + (f.addLevel ? '+' + CHAR.level : '') : '', f.dtype || '', left !== null ? left + '/' + f.uses : '', f.duration ? 'Dauer: ' + f.duration : ''].filter(Boolean).join(' ') })]),
+          h('button', { class: 'rowbtn', onclick: function () { if (dice || left !== null || f.slot) useFeature(f); else { ui.tab = 'merkmale'; render(); } } }, [h('span', { class: 'nm', text: f.name }), h('span', { class: 'muted small', text: [f.range || '', dice ? deWuerfel(dice) + (f.addLevel ? '+' + CHAR.level : '') : '', f.dtype || '', left !== null ? left + '/' + f.uses : '', f.slot ? (slotSum() ? 'kostet einen Zauberplatz, noch ' + slotSum() : 'kein Zauberplatz übrig') : '', f.duration ? 'Dauer: ' + f.duration : ''].filter(Boolean).join(f.range || f.slot ? ', ' : ' ') })]),
           f.options && f.options.length ? h('div', { class: 'opts' }, f.options.map(function (o) {
-            return h('button', { class: 'tag', text: o, onclick: function () { if (+f.uses > 0 && (ST.resUsed[f.id] || 0) >= +f.uses) { spend(f); return; } useTurn(f.act, f.name + ': ' + o, false, function () {
-              if (!spend(f)) return;
+            return h('button', { class: 'tag', text: o, onclick: function () { withSlot(f, function (lvl) { useTurn(f.act, f.name + ': ' + o, false, function () {
+              if (!payFeature(f, lvl)) return;
               var sk = o === 'Verstecken' ? window.WIZ_SKILLS.filter(function (x) { return x.id === 'stealth'; })[0] : null;
               if (sk) rollCheck(f.name + ': Verstecken', skillBonus(sk), 'Heimlichkeit', null, { min10: CHAR.traits.reliable && !!CHAR.skillProf.stealth });
-              else toast(f.name + ': ' + o);
+              else toast(f.name + ': ' + o + (lvl ? '. Zauberplatz Grad ' + lvl + ' verbraucht.' : ''));
               save(); render();
-            }); } });
+            }); }); } });
           })) : null
         ]));
       });
@@ -1152,7 +1178,7 @@
       root.appendChild(h('h2', { style: 'margin:18px 0 8px', text: g.group }));
       g.items.forEach(function (it) {
         var kind = { aktion: 'Aktion', bonus: 'Bonusaktion', reaktion: 'Reaktion' }[it.act];
-        var d = h('details', { class: 'feat' }, [h('summary', {}, [it.name, kind ? h('span', { class: 'badge p', text: kind, style: 'margin-left:10px' }) : null]), h('div', { class: 'in' }, [it.duration ? h('div', { class: 'muted small', text: 'Wirkungsdauer: ' + it.duration }) : null, it.text, it.house ? h('div', { class: 'house', text: it.house }) : null, it.action === 'recovery' && CHAR.traits.arcaneRecovery ? h('div', { style: 'margin-top:10px' }, [h('button', { class: 'btn sm', text: 'Arkane Erholung', onclick: recoveryModal })]) : null])]);
+        var d = h('details', { class: 'feat' }, [h('summary', {}, [it.name, kind ? h('span', { class: 'badge p', text: kind, style: 'margin-left:10px' }) : null, it.range ? h('span', { class: 'badge', text: it.range, style: 'margin-left:8px' }) : null, it.slot ? h('span', { class: 'badge', text: 'Zauberplatz', style: 'margin-left:8px' }) : null]), h('div', { class: 'in' }, [it.duration ? h('div', { class: 'muted small', text: 'Wirkungsdauer: ' + it.duration }) : null, it.text, it.house ? h('div', { class: 'house', text: it.house }) : null, it.action === 'recovery' && CHAR.traits.arcaneRecovery ? h('div', { style: 'margin-top:10px' }, [h('button', { class: 'btn sm', text: 'Arkane Erholung', onclick: recoveryModal })]) : null])]);
         root.appendChild(d);
         if (it.action === 'mi' && CHAR.traits.magicInitiate) { root.appendChild(miPanel()); hasPanel = true; }
       });

@@ -553,8 +553,8 @@ window.WizConfig = function (api) {
   /* Klassenmerkmal übernehmen, mit Voreinstellungen (Würfel, Aufladungen, Auswahl) aus den handgepflegten Vorlagen */
   function addTemplate(t) {
     var groups = P().content.features, x = window.WIZ_TEMPLATES.filter(function (y) { return y.klass === t.klass && y.name === t.name; })[0] || {}, g = featureGroup('Klassenmerkmale');
-    var it = { id: PR.newId(), name: t.name, text: t.text, act: x.act || t.act || '', options: x.options ? x.options.slice() : [] };
-    ['scale', 'uses', 'reset', 'dice', 'dtype', 'heal', 'addLevel', 'magic'].forEach(function (k) { if (x[k] !== undefined) it[k] = x[k]; });
+    var it = { id: PR.newId(), name: t.name, text: t.text, act: x.act || t.act || '', options: x.options ? x.options.slice() : [], range: x.range || window.WIZ_rangeGuess(t.text) };
+    ['scale', 'uses', 'reset', 'dice', 'dtype', 'heal', 'addLevel', 'magic', 'slot', 'upDice', 'upMax'].forEach(function (k) { if (x[k] !== undefined) it[k] = x[k]; });
     g.items.push(it); if (x.trait) P().char.traits[x.trait] = true;
   }
 
@@ -721,7 +721,7 @@ window.WizConfig = function (api) {
       var g = groups.filter(function (y) { return y.group === gname; })[0];
       if (!g) groups.push(g = { group: gname, items: [] });
       found.forEach(function (x) {
-        g.items.push({ id: PR.newId(), name: x.name, text: x.text, act: /als (eine )?Bonusaktion/i.test(x.text) ? 'bonus' : /als (eine )?Reaktion/i.test(x.text) ? 'reaktion' : /als (eine )?Aktion/i.test(x.text) ? 'aktion' : '', options: [] });
+        g.items.push({ id: PR.newId(), name: x.name, text: x.text, act: /als (eine )?Bonusaktion/i.test(x.text) ? 'bonus' : /als (eine )?Reaktion/i.test(x.text) ? 'reaktion' : /als (eine )?Aktion/i.test(x.text) ? 'aktion' : '', options: [], range: window.WIZ_rangeGuess(x.text) });
       });
       m.close(); done();
     } });
@@ -783,9 +783,14 @@ window.WizConfig = function (api) {
         select('Aktionsart', it.act || '', ACT, function (v) { it.act = v; done(); }),
         field('Auswahlmöglichkeiten (mit Komma)', h('input', { type: 'text', value: opts.v, placeholder: 'z. B. Rückzug, Spurt', oninput: function (e) { it.options = e.target.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean); api.save(); } })),
         typeSelect('Schadensart', it, 'dtype', api.save),
+        field('Reichweite', h('input', { type: 'text', value: it.range || '', placeholder: 'z. B. 18 m', oninput: function (e) { it.range = e.target.value; api.save(); }, onchange: function () { done(); } })),
         text('Wirkungsdauer', it, 'duration', { placeholder: 'z. B. 1 Minute oder bis Zugende' })
       ].concat(chargeFields(it))),
+      !it.range && window.WIZ_rangeGuess(it.text) ? h('button', { class: 'btn sm rangeguess', text: 'Reichweite aus dem Text übernehmen: ' + window.WIZ_rangeGuess(it.text), onclick: function () { it.range = window.WIZ_rangeGuess(it.text); done(); } }) : null,
+      h('label', { class: 'slotcheck' }, [h('input', { type: 'checkbox', checked: !!it.slot, onchange: function (e) { it.slot = e.target.checked; if (it.slot) it.uses = 0; done(); } }), 'verbraucht einen Zauberplatz']),
+      it.slot ? hint('Beim Antippen wählst du den Grad, die App zieht den Platz ab. Eigene Aufladungen hast du dann nur, wenn du oben welche einträgst.') : null,
       it.scale ? hint('Die Würfel wachsen automatisch mit der Stufe.') : diceBuilder('Würfel', it, 'dice', api.save),
+      it.slot ? h('div', {}, [diceBuilder('Zusätzliche Würfel je höherem Grad', it, 'upDice', api.save), h('div', { class: 'bgrid' }, [num('Mehr Würfel höchstens bis Grad', it, 'upMax', 0, 9, '0 = ohne Grenze')])]) : null,
       h('div', { class: 'btnrow' }, [check('magisch', it, 'magic'), check('heilt Trefferpunkte', it, 'heal'), check('Stufe addieren', it, 'addLevel')]),
       area('Beschreibung', it, 'text', 4), text('Hausregel oder Hinweis', it, 'house'),
       h('button', { class: 'btn sm danger', text: 'Merkmal entfernen', onclick: function () { g.items.splice(i, 1); done(); } })
