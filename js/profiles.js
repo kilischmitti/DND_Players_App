@@ -23,7 +23,7 @@
       name: 'Neuer Charakter', player: '', race: '', klass: '', background: '', level: 1, xp: 0, jumpMode: 'haus',
       abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
       saveProf: {}, skillProf: {},
-      hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1, armorType: 'manual', armorMagic: 0, shield: false, shieldMagic: 0, armorProf: {}, saveAdv: {}, doubleSkill: '', doubleLabel: '', darkvision: '',
+      hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1, armorType: 'manual', armorMagic: 0, shield: false, shieldMagic: 0, armorProf: {}, saveAdv: {}, saveVs: null, noSleep: false, doubleSkill: '', doubleLabel: '', darkvision: '',
       spellAbility: '', spellItemBonus: 0, spellItemName: '', slotsMax: zeroSlots(), prepMax: null, heavyLoad: null,
       load: { mode: 'manuell', belastet: null, traglast: null, max: null },
       traits: { arcaneRecovery: false, mageArmor: false, magicInitiate: false, pactSlots: false, allHitDice: false, reliable: false, jack: false, lucky: false, crit19: false },
@@ -38,7 +38,7 @@
   function blankState() {
     return {
       hp: 8, temp: 0, hitDice: 1, slotsUsed: zeroSlots(), resUsed: {}, death: { s: 0, f: 0 }, lastBackup: null,
-      spellItemOn: true, inspiration: false, mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
+      spellItemOn: true, inspiration: false, inspDie: '', mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
       miUsed: false, conditions: [], exhaustion: 0, mi: { klass: '', cantrips: ['', ''], spell: '' }, prepared: {}, notes: [],
       inv: { coins: { PM: 0, GM: 0, EM: 0, SM: 0, KM: 0 }, items: [] },
       settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true, fx: true, hpFx: true, sound: true }
@@ -64,6 +64,11 @@
     o.roll.forEach(function (r) { r.label = str(r.label) || 'Wurf'; r.type = str(r.type); if (r.kind === 'save' && !/^(STR|DEX|CON|INT|WIS|CHA)$/.test(r.abil)) r.abil = 'DEX'; });
     return o;
   }
+  /* Merkmale, die man so oft wie den Übungsbonus nutzen darf, wachsen mit der Stufe mit */
+  function syncPb(p) {
+    var n = 2 + Math.floor((p.char.level - 1) / 4);
+    p.content.features.forEach(function (g) { g.items.forEach(function (it) { if (it.usesPb) it.uses = n; }); });
+  }
   function normalize(p) {
     var c = merge(blankChar(), p.char), s = merge(blankState(), p.state), k = isObj(p.content) ? p.content : {};
     ['allies', 'languages', 'tools', 'weapons'].forEach(function (f) { if (!Array.isArray(c.bio[f])) c.bio[f] = []; });
@@ -76,6 +81,17 @@
     if (c.traits.artificerLore) { c.doubleSkill = 'history'; c.doubleLabel = 'Artefakt'; }
     delete c.traits.gnomeCunning; delete c.traits.artificerLore;
     s.notes = objects(s.notes);
+    if (!/^d(6|8|10|12)$/.test(s.inspDie)) s.inspDie = '';
+    /* Vorteile auf Rettungswürfe: bei älteren Charakteren einmalig aus den Volksmerkmalen ableiten */
+    if (!Array.isArray(c.saveVs)) {
+      c.saveVs = [];
+      objects(k.features).filter(function (g) { return /^(Volk|Spezies): /.test(str(g.group)); }).forEach(function (g) {
+        var r = window.WIZ_speciesSaves(str(g.group), objects(g.items).map(function (it) { return [str(it.name), str(it.text)]; }));
+        r.vs.forEach(function (v) { if (!c.saveAdv[v.abil]) c.saveVs.push(v); });
+        if (r.sleep) c.noSleep = true;
+      });
+    }
+    c.saveVs = objects(c.saveVs).filter(function (v) { return /^(STR|DEX|CON|INT|WIS|CHA)$/.test(v.abil); }).map(function (v) { return { abil: v.abil, vs: str(v.vs) }; });
     if (!isObj(s.inv) || !Array.isArray(s.inv.items)) s.inv = blankState().inv;
     s.inv.items = objects(s.inv.items); s.inv.items.forEach(function (i) { i.name = str(i.name); i.qty = +i.qty || 0; });
     if (!isObj(s.inv.coins)) s.inv.coins = blankState().inv.coins;
@@ -155,7 +171,7 @@
       return p; } catch (e) { return null; }
   }
   window.WizProfiles = {
-    LV: LV, clone: clone, newId: newId,
+    LV: LV, clone: clone, newId: newId, syncPb: syncPb,
     list: function () { var i = readIndex(); return i ? i.list : []; },
     /* Aktives Profil laden. Beim ersten Start wird ein vorhandener Wizbolt-Stand übernommen (der alte Eintrag bleibt liegen). */
     active: function () {

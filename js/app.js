@@ -38,7 +38,7 @@
   function $(id) { return document.getElementById(id); }
 
   /* ---------- Rückgängig: merkt sich die Spielwerte vor jeder Änderung ---------- */
-  var UNDO_KEYS = ['hp', 'temp', 'death', 'slotsUsed', 'resUsed', 'hitDice', 'concentration', 'mageArmor', 'shieldSpell', 'recoveryUsed', 'miUsed', 'turn', 'exhaustion', 'conditions', 'inspiration', 'initiative', 'observe', 'spellItemOn'];
+  var UNDO_KEYS = ['hp', 'temp', 'death', 'slotsUsed', 'resUsed', 'hitDice', 'concentration', 'mageArmor', 'shieldSpell', 'recoveryUsed', 'miUsed', 'turn', 'exhaustion', 'conditions', 'inspiration', 'inspDie', 'initiative', 'observe', 'spellItemOn'];
   function snap() { var o = {}; UNDO_KEYS.forEach(function (k) { o[k] = ST[k] === undefined ? null : ST[k]; }); return JSON.stringify(o); }
   function track() {
     if (!ST) return;
@@ -113,7 +113,7 @@
     try { PR.save(PROF); saveFailed = false; }
     catch (e) { if (!saveFailed) toast('Speichern nicht möglich. Sichere deinen Charakter über das Disketten-Symbol.'); saveFailed = true; }
   }
-  function save() { if (ST) ST.changed = Date.now(); track(); clearTimeout(saveTimer); saveTimer = setTimeout(write, 150); }
+  function save() { if (PROF) PR.syncPb(PROF); if (ST) ST.changed = Date.now(); track(); clearTimeout(saveTimer); saveTimer = setTimeout(write, 150); }
   function flush() { if (saveTimer) write(); }
   function use(p) {
     PROF = p; CHAR = p ? p.char : null; ST = p ? p.state : null;
@@ -240,7 +240,7 @@
   function showRoll(title, sub, pills, after) {
     if (ui.tab !== 'wuerfel' && watching()) return;
     closeOutcome();
-    var entry = { title: title, sub: sub || '', pills: pills, ts: new Date() };
+    var entry = { title: title, sub: sub || '', pills: pills, ts: new Date(), after: after };
     ui.last = entry; ui.history.unshift(entry); if (ui.history.length > 60) ui.history.pop();
     var done = function () { if (document.getElementById('formula')) render(); renderTray(true); renderHead(); if (ui.drawer) renderDrawer(); if (after) after(); };
     playDice(entry, done);
@@ -352,6 +352,37 @@
     ]));
   }
   function rollCheck(title, bonus, sub, forceMode, opt) { showRoll(title, sub || '', [d20Pill('Wurf', bonus, forceMode, opt)]); }
+  /* Inspirationswürfel, den ein Barde geschenkt hat: zählt zum letzten W20-Wurf */
+  function inspTarget() {
+    var e = ui.last; if (!e || e.insp) return null;
+    var p = e.pills.filter(function (x) { return x.dice && x.dice.some(function (d) { return d.sides === 20; }); })[0];
+    return p ? { entry: e, pill: p } : null;
+  }
+  function useInspDie(alone) {
+    if (!ST.inspDie || watching()) return;
+    var die = ST.inspDie, t = alone ? null : inspTarget(), p = dicePill(deWuerfel(die), '1' + die), again = t && document.querySelector('.outcome') ? t.entry.after : null;
+    ST.inspDie = '';
+    if (t) {
+      p = { label: 'Mit Inspiration', value: t.pill.value + p.value, detail: 'Wurf ' + t.pill.value + ' + ' + deWuerfel(die) + ' (' + p.value + ')', tone: '', dice: p.dice };
+      if (t.entry.title === 'Initiative') ST.initiative = p.value;
+    }
+    save(); showRoll(t ? t.entry.title + ' + Inspiration' : 'Bardische Inspiration', 'Inspirationswürfel eingesetzt', [p], again);
+    ui.last.insp = true; render();
+  }
+  function inspDieModal() {
+    var m, t = inspTarget(), dice = ['d6', 'd8', 'd10', 'd12'];
+    function btn(cls, label, fn) { return h('button', { class: 'btn ' + cls, text: label, onclick: function () { m.close(); fn(); } }); }
+    var body = ST.inspDie ? [
+      h('p', { text: 'Du hast einen ' + deWuerfel(ST.inspDie) + '. Er zählt zu einem Attributs-, Angriffs- oder Rettungswurf. Du darfst erst würfeln und dann entscheiden, ob du ihn einsetzt.' }),
+      t ? h('p', {}, ['Letzter Wurf: ', h('b', { text: t.entry.title + ' ' + t.pill.value })]) : h('p', { class: 'muted', text: 'Noch kein W20-Wurf da, zu dem er zählen könnte.' }),
+      h('div', { class: 'btnrow' }, [t ? btn('brass', 'Zum letzten Wurf dazu', function () { useInspDie(); }) : null, btn(t ? '' : 'brass', 'Nur den ' + deWuerfel(ST.inspDie) + ' würfeln', function () { useInspDie(true); }), btn('ghost', 'Verfallen lassen', function () { ST.inspDie = ''; save(); render(); })])
+    ] : [
+      h('p', { text: 'Welchen Würfel hat dir der Barde gegeben?' }),
+      h('div', { class: 'btnrow' }, dice.map(function (d) { return btn('brass', deWuerfel(d), function () { ST.inspDie = d; save(); render(); renderTray(); }); })),
+      h('p', { class: 'muted small', text: 'W6 ab Bardenstufe 1, W8 ab 5, W10 ab 10, W12 ab 15. Du kannst immer nur einen haben.' })
+    ];
+    m = modal('Inspirationswürfel', h('div', {}, body.concat([h('div', { class: 'btnrow', style: 'margin-top:12px' }, [h('button', { class: 'btn ghost', text: 'Schließen', onclick: function () { m.close(); } })])])));
+  }
   function weaponAttackRoll(w, atk) {
     var pill = d20Pill('Wurf', atk, null, { critFrom: CHAR.traits.crit19 ? 19 : 20 });
     if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
@@ -402,6 +433,7 @@
       if (slotsLeft(castLvl) < 1) { toast('Kein Zauberplatz Grad ' + castLvl + ' mehr übrig.'); return; }
       ST.slotsUsed[castLvl] = (ST.slotsUsed[castLvl] || 0) + 1;
       ui.flashLvl = castLvl;
+      delete ui.castLvl[sp.id]; /* nächstes Mal wieder mit dem Grundgrad beginnen */
     }
     if (sp.name === 'Schild') ST.shieldSpell = true;
     if (sp.conc) {
@@ -529,7 +561,7 @@
   function emptySlots() { LV.forEach(function (l) { ST.slotsUsed[l] = 0; }); }
   function longRest() {
     if (watching()) return;
-    ST.hp = CHAR.hpMax; ST.temp = 0; emptySlots(); resetResources('lang');
+    ST.hp = CHAR.hpMax; ST.temp = 0; emptySlots(); ST.inspDie = ''; resetResources('lang');
     var back = CHAR.traits.allHitDice ? CHAR.hitDiceMax : Math.max(1, Math.floor(CHAR.hitDiceMax / 2));
     ST.hitDice = Math.min(CHAR.hitDiceMax, ST.hitDice + back);
     ST.recoveryUsed = false; ST.miUsed = false; ST.initiative = null; ST.turn = null; ST.mageArmor = false; ST.shieldSpell = false; ST.death = { s: 0, f: 0 }; ui.concPrompt = null;
@@ -538,7 +570,7 @@
   }
   function shortRest() {
     if (watching()) return;
-    resetResources('kurz'); if (CHAR.traits.pactSlots) emptySlots();
+    ST.inspDie = ''; resetResources('kurz'); if (CHAR.traits.pactSlots) emptySlots();
     save(); render(); toast('Kurze Rast gemacht. Trefferwürfel nutzt du einzeln.'); if (fxOn()) scene('shortRest', []);
   }
   function recoveryModal() {
@@ -663,6 +695,7 @@
       var e = ui.last;
       inner.appendChild(h('div', { class: 'tray-title' }, [h('b', { text: e.title }), h('span', { text: e.pills.length === 1 ? e.pills[0].detail : e.sub })]));
       inner.appendChild(h('div', { class: 'pills' }, e.pills.map(function (p) { return pillEl(p, fresh); })));
+      if (ST.inspDie && inspTarget()) inner.appendChild(h('button', { class: 'btn brass', id: 'inspadd', 'aria-label': 'Inspirationswürfel dazu', text: '+ ' + deWuerfel(ST.inspDie), onclick: function () { useInspDie(); } }));
     }
     inner.appendChild(h('button', { class: 'btn ghost', id: 'undo', disabled: !ui.undo.length, text: '↶ Rückgängig', onclick: undo }));
     inner.appendChild(h('button', { class: 'btn ghost', 'aria-expanded': String(ui.drawer), text: ui.drawer ? 'Verlauf zu' : 'Verlauf', onclick: function () { ui.drawer = !ui.drawer; renderDrawer(); renderTray(); } }));
@@ -771,7 +804,8 @@
       isCaster() ? statBtn('Zauberangriff würfeln', sg(spellAtk()), function () { rollCheck('Zauberangriff', spellAtk()); }) : null,
       spellItemMax() ? statBtn(spellItemName() + ' in der Hand (' + sg(spellItemMax()) + ' auf Zauber)', spellItemOn() ? 'Ja' : 'Nein', toggleSpellItem, spellItemOn()) : null,
       statBtn('Passive Wahrnehmung', 10 + skillBonus(window.WIZ_SKILLS.filter(function (s) { return s.id === 'perception'; })[0])),
-      statBtn('Inspiration', ST.inspiration ? 'Ja' : 'Nein', function () { ST.inspiration = !ST.inspiration; save(); render(); }, ST.inspiration)
+      statBtn('Inspiration', ST.inspiration ? 'Ja' : 'Nein', function () { ST.inspiration = !ST.inspiration; save(); render(); }, ST.inspiration),
+      statBtn('Inspirationswürfel (vom Barden)', ST.inspDie ? deWuerfel(ST.inspDie) : '–', inspDieModal, ST.inspDie)
     ]));
 
     var ab = h('div', { class: 'groups' }, window.WIZ_ABILITIES.map(function (a) {
@@ -782,6 +816,10 @@
         row(!!CHAR.saveProf[a.id], 'Rettungswurf', sg(sv), function () { rollCheck(a.name + ', Rettungswurf', sv); })
       ];
       if (CHAR.saveAdv[a.id]) acts.push(row(null, 'Rettung gegen Magie (Vorteil)', sg(sv), function () { rollCheck(a.name + ', Rettungswurf gegen Magie', sv, 'mit Vorteil', 'adv'); }, 'gg'));
+      (CHAR.saveVs || []).filter(function (v) { return v.abil === a.id; }).forEach(function (v) {
+        acts.push(row(null, (v.vs ? 'Rettung gegen ' + v.vs : 'Rettungswurf') + ' (Vorteil)', sg(sv), function () { rollCheck(a.name + ', Rettungswurf' + (v.vs ? ' gegen ' + v.vs : ''), sv, 'mit Vorteil', 'adv'); }, 'gg'));
+      });
+      if (a.id === 'WIS' && CHAR.noSleep) acts.push(h('div', { class: 'gg savenote', text: 'Kann nicht magisch eingeschläfert werden' }));
       window.WIZ_SKILLS.filter(function (x) { return x.abil === a.id; }).forEach(function (x) {
         var b = skillBonus(x), opt = { min10: CHAR.traits.reliable && !!CHAR.skillProf[x.id] };
         acts.push(row(!!CHAR.skillProf[x.id], x.name + (CHAR.skillProf[x.id] === 2 ? ' (Expertise)' : ''), sg(b), function () { rollCheck(x.name, b, abilShort(x.abil), null, opt); }, 'skill'));
@@ -825,12 +863,12 @@
     if (watching()) return;
     if (+it.uses > 0 && (ST.resUsed[it.id] || 0) >= +it.uses) { spend(it); return; }
     if (!it.slot) { run(null); return; }
-    var lv = slotLevels(), m;
-    if (!lv.length) { toast('Kein Zauberplatz mehr übrig für ' + it.name + '.'); return; }
-    if (lv.length === 1) { run(lv[0]); return; }
+    /* Immer fragen, auch wenn nur ein Grad übrig ist; verbrauchte Grade bleiben sichtbar, aber gesperrt */
+    var lv = LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }), m;
+    if (!slotLevels().length) { toast('Kein Zauberplatz mehr übrig für ' + it.name + '.'); return; }
     m = modal(it.name, h('div', {}, [h('p', { text: 'Welchen Zauberplatz verbrauchst du?' }), h('div', { class: 'btnrow' }, lv.map(function (l) {
       var f = featureDiceAt(it, l);
-      return h('button', { class: 'btn brass slotpick', onclick: function () { m.close(); run(l); } }, [h('b', { text: 'Grad ' + l }), h('span', { class: 'small', text: 'noch ' + slotsLeft(l) + (f ? ', ' + deWuerfel(f) : '') })]);
+      return h('button', { class: 'btn brass slotpick', disabled: slotsLeft(l) < 1, onclick: function () { m.close(); run(l); } }, [h('b', { text: 'Grad ' + l }), h('span', { class: 'small', text: (slotsLeft(l) < 1 ? 'verbraucht' : 'noch ' + slotsLeft(l)) + (f ? ', ' + deWuerfel(f) : '') })]);
     }).concat([h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { m.close(); } })]))]));
   }
   /* Aufladung und Zauberplatz abziehen */
@@ -1296,7 +1334,7 @@
   function fmtW(n) { return (Math.round(n * 100) / 100).toString().replace('.', ','); }
   function loadLimits() {
     var str = CHAR.abilities.STR, con = CHAR.abilities.CON, L = CHAR.load || {}, stark = +CHAR.heavyLoad || 0;
-    if (L.mode === 'haus') return { belastet: Math.round((15 * str + 10 * con) / 2), stark: stark, traglast: 15 * str, max: 30 * str };
+    if (L.mode === 'haus') return { belastet: (15 * str + 10 * con) / 2, stark: Math.round((15 * str + 10 * con) / 2 * 105) / 100, traglast: 15 * str, max: 30 * str };
     return { belastet: +L.belastet || 0, stark: stark, traglast: +L.traglast || 0, max: +L.max || 0 };
   }
   function totalLoad() { return ST.inv.items.reduce(function (a, it) { return a + (it.counts !== false ? (+it.weight || 0) : 0); }, 0); }
@@ -1308,6 +1346,8 @@
     if (L.belastet || L.stark || L.traglast || L.max) return ['Nicht belastet', 'ok'];
     return ['Keine Grenzen eingestellt', 'none'];
   }
+  /* Folgen nach Spielerhandbuch 2014, Variante „Belastung“ (10 bzw. 20 Fuß) */
+  var LOADFX = { warn: 'Belastet: Bewegungsrate −3 m.', heavy: 'Stark belastet: Bewegungsrate −6 m, dazu Nachteil auf Attributs-, Angriffs- und Rettungswürfe mit Stärke, Geschicklichkeit oder Konstitution.' };
   function invCtx() { return ui.inv || (ui.inv = { loc: 'all', q: '' }); }
   function renderInventory(root) {
     var INV = ST.inv, L = loadLimits(), W = totalLoad(), stat = loadStatus(W, L), c = invCtx();
@@ -1325,8 +1365,9 @@
         h('b', { class: 'loadstate', text: stat[0] })
       ]),
       bar,
+      LOADFX[stat[1]] ? h('p', { class: 'loadfx', text: LOADFX[stat[1]] }) : null,
       h('div', { class: 'loadinfo' }, [lim('Belastet ab', L.belastet), lim('Stark belastet ab', L.stark), lim('Traglast', L.traglast), lim('Max. Anheben', L.max)]),
-      h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Grenzen stellst du unter „Charakter bearbeiten“, „Regeln“ ein. Folgen der Belastung rechnet die App nicht ein.' })
+      h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Grenzen stellst du unter „Charakter bearbeiten“, „Regeln“ ein. Die Folgen rechnet die App nicht ein.' })
     ]));
 
     var coinTotal = COINS.reduce(function (a, k) { return a + (INV.coins[k[0]] || 0) * k[2]; }, 0);

@@ -176,9 +176,9 @@ window.WizConfig = function (api) {
     if (!g) groups.push(g = { group: name, items: [] });
     return g;
   }
-  function addFeature(group, name, text) {
+  function addFeature(group, name, text, extra) {
     var g = featureGroup(group);
-    if (!g.items.some(function (x) { return x.name === name; })) g.items.push({ id: PR.newId(), name: name, text: text, act: '', options: [] });
+    if (!g.items.some(function (x) { return x.name === name; })) g.items.push(Object.assign({ id: PR.newId(), name: name, text: text, act: '', options: [] }, extra ? JSON.parse(JSON.stringify(extra)) : {}));
   }
   function addOnce(arr, v) { if (v && arr.indexOf(v) < 0) arr.push(v); }
   function findFeat(name) { return window.WIZ_SRDDATA.feats.filter(function (f) { return name.indexOf(f.name) === 0; })[0]; }
@@ -210,15 +210,17 @@ window.WizConfig = function (api) {
   }
   function speciesModal() {
     picker('Spezies wählen', window.WIZ_SRDDATA.species.concat(window.WIZ_SPECIES14).slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); }), function (s) {
-      return [para('Größe', s.size), para('Bewegungsrate', s.speed)].concat(s.traits.map(function (t) { return para(t[0], t[1]); }));
+      return [s.intro ? h('p', { text: s.intro }) : null, para('Größe', s.size), para('Bewegungsrate', s.speed), s.book ? para('Grundlage', s.book) : null].concat(s.traits.map(function (t) { return para(t[0], t[1]); }));
     }, function (s) {
-      var C = P().char, dark = s.traits.filter(function (t) { return t[0] === 'Dunkelsicht'; })[0];
+      var C = P().char, dark = s.traits.filter(function (t) { return /Dunkelsicht$/.test(t[0]); })[0], sv = window.WIZ_speciesSaves(s.name, s.traits);
       C.race = s.name; C.speed = s.speed; C.bio.groessenkat = s.size.split(' ')[0];
-      var m = dark && /(\d+) Metern/.exec(dark[1]); C.darkvision = m ? m[1] + ' m' : '';
+      var m = dark && /(\d+) Meter/.exec(dark[1]); C.darkvision = m ? m[1] + ' m' : '';
       P().content.features = P().content.features.filter(function (g) { return g.group.indexOf('Spezies: ') !== 0; });
-      s.traits.forEach(function (t) { addFeature('Spezies: ' + s.name, t[0], t[1]); });
+      s.traits.forEach(function (t) { addFeature('Spezies: ' + s.name, t[0], t[1], t[2]); });
+      C.saveVs = sv.vs; C.noSleep = sv.sleep; if (sv.vs.some(function (v) { return v.abil === 'INT'; })) C.saveAdv = {};
+      C.traits.lucky = s.traits.some(function (t) { return t[0] === 'Halblingsglück'; });
       return s.name + ' übernommen. Die Merkmale stehen im Tab „Merkmale“.';
-    }, 'Ohne Zusatz: Regeln 2024 (SRD 5.2.1). „(2014)“: SRD 5.1. Beide von Wizards of the Coast LLC, CC BY 4.0. Die übrigen Völker sind Kurzbeschreibungen in eigenen Worten, die genauen Regeln stehen im Buch.');
+    }, 'Ohne Zusatz: Regeln 2024 (SRD 5.2.1). „(2014)“: SRD 5.1. Beide von Wizards of the Coast LLC, CC BY 4.0. Bei den übrigen steht das Buch als Grundlage dabei, die Merkmale sind in eigenen Worten zusammengefasst.');
   }
   function backgroundModal() {
     picker('Hintergrund wählen', window.WIZ_SRDDATA.backgrounds, function (b) {
@@ -483,7 +485,7 @@ window.WizConfig = function (api) {
 
   /* ---------- Waffen und Merkmale ---------- */
   function chargeFields(x) {
-    return [num('Aufladungen', x, 'uses', 0, 99), +x.uses > 0 ? select('Zurück nach', x.reset || 'lang', RESET, function (v) { x.reset = v; done(); }) : null];
+    return [num('Aufladungen', x, 'uses', 0, 99, '', function () { delete x.usesPb; }), +x.uses > 0 ? select('Zurück nach', x.reset || 'lang', RESET, function (v) { x.reset = v; done(); }) : null];
   }
   function rangeOf(w) {
     var thrown = /Wurfwaffe \(Reichweite ([^)]+)\)/.exec(w.props), shot = /Geschosse \(Reichweite ([^,)]+)/.exec(w.props);
@@ -830,6 +832,13 @@ window.WizConfig = function (api) {
       check('Kritischer Treffer mit Waffen schon ab 19', C.traits, 'crit19'),
       h('h3', { style: 'margin-top:12px', text: 'Vorteil auf Rettungswürfe gegen Magie' }),
       h('div', { class: 'btnrow' }, window.WIZ_ABILITIES.map(function (a) { return check(a.name, C.saveAdv, a.id); })),
+      h('h3', { style: 'margin-top:12px', text: 'Vorteil auf bestimmte Rettungswürfe' }),
+      hint('Zum Beispiel gegen Bezauberung bei Elfen oder gegen Gift bei Zwergen. Wählst du eine Spezies aus der Liste, trägt die App das selbst ein.'),
+      h('div', {}, C.saveVs.map(function (v, i) {
+        return h('div', { class: 'savevs' }, [select('Rettungswurf', v.abil, abilOptions(), function (x) { v.abil = x; done(); }), text('gegen', v, 'vs', { placeholder: 'leer = immer' }), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Entfernen', onclick: function () { C.saveVs.splice(i, 1); done(); } })]);
+      })),
+      h('div', { class: 'btnrow' }, [h('button', { class: 'btn sm', text: 'Vorteil hinzufügen', onclick: function () { C.saveVs.push({ abil: 'WIS', vs: '' }); done(); } })]),
+      check('Kann nicht magisch eingeschläfert werden', C, 'noSleep'),
       h('h3', { style: 'margin-top:12px', text: 'Doppelter Übungsbonus in Sonderfällen' }),
       h('div', { class: 'bgrid' }, [
         select('Fertigkeit', C.doubleSkill, [['', 'keine']].concat(window.WIZ_SKILLS.map(function (s) { return [s.id, s.name]; })), function (v) { C.doubleSkill = v; done(); }),
@@ -853,7 +862,7 @@ window.WizConfig = function (api) {
     root.appendChild(panel('Traglast', [
       h('div', { class: 'bgrid' }, [select('Berechnung', L.mode, [['manuell', 'Grenzen selbst eintragen'], ['haus', 'Formel aus der Wizbolt-Runde']], function (v) { L.mode = v; done(); })]),
       L.mode === 'haus'
-        ? h('div', {}, [hint('Belastet ab (Stärke × 15 + Konstitution × 10) / 2, Traglast Stärke × 15, Maximum Stärke × 30.'), h('div', { class: 'bgrid' }, [num('Stark belastet ab', C, 'heavyLoad', 0, 9999, 'leer = aus')])])
+        ? hint('Belastet ab (Stärke × 15 + Konstitution × 10) / 2, stark belastet ab Belastet × 1,05, Traglast Stärke × 15, Maximum Stärke × 30.')
         : h('div', { class: 'bgrid' }, [num('Belastet ab', L, 'belastet', 0, 9999, 'leer = aus'), num('Stark belastet ab', C, 'heavyLoad', 0, 9999, 'leer = aus'), num('Traglast', L, 'traglast', 0, 9999, 'leer = aus'), num('Maximum', L, 'max', 0, 9999, 'leer = aus')])
     ]));
   }

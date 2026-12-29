@@ -20,6 +20,7 @@ window.WIZ_HELP = {
     ['Edelsteine', 'Jeder steht für einen Zauberplatz oder eine Aufladung. Antippen verbraucht ihn, noch mal antippen holt ihn zurück. Große Vorräte wie Handauflegen zählst du mit −5, −1, +1 und +5.'],
     ['Rüstungsklasse', 'Antippen, um Rüstung, Schild oder Schutzzauber zu wechseln.'],
     ['Initiative', 'Antippen würfelt. Noch mal antippen: Wert ändern, neu würfeln oder „Kampf beendet“. Solange sie läuft, rückt „Im Kampf“ nach oben.'],
+    ['Inspirationswürfel', 'Gibt dir ein Barde einen Würfel, tippst du auf die Kachel und wählst ihn aus. Nach einem W20-Wurf erscheint er unten in der Leiste: Antippen zählt ihn dazu und verbraucht ihn. Eine Rast lässt ihn verfallen.'],
     ['Zustände', 'Antippen schaltet sie ein und aus. Darunter siehst du, was sie bewirken. Vorteil oder Nachteil stellst du selbst ein.'],
     ['Im Kampf', 'Auf den Namen der Waffe tippen würfelt den Angriff. „Getroffen“, „Daneben“ oder „Getötet“ spielt danach nur die Animation ab. Den Schaden würfelst du mit dem Feld daneben. Tippst du auf einen Zauber, öffnet sich seine Karte.'],
     ['Merkmale mit Zauberplatz', 'Steht dort „kostet einen Zauberplatz“, wählst du beim Antippen den Grad. Der Platz wird abgezogen. Ohne freien Platz geht es nicht.'],
@@ -117,6 +118,7 @@ window.WIZ_HELP = {
     ['Besondere Fähigkeiten', 'Haken setzen, dann rechnet die App sie bei jedem passenden Wurf mit ein.'],
     ['Hausregeln', 'Zum Beispiel Sprungformel oder fester Bonus auf Zauberschaden.'],
     ['Animationen und Ton', 'Würfel, Effekte, TP-Animationen und Ton lassen sich einzeln ausschalten.'],
+    ['Vorteil auf Rettungswürfe', 'Trage ein, wogegen dein Charakter Vorteil hat. Auf der Seite „Held“ bekommt er dafür einen eigenen Knopf beim passenden Attribut.'],
     ['Traglast', 'Trage die Grenzen selbst ein oder nimm die Formel eurer Runde.']
   ]]
 };
