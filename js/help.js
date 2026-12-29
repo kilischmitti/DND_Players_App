@@ -114,7 +114,7 @@ window.WIZ_HELP = {
     ['Aktionsart, Würfel, Aufladungen', 'Damit erscheint das Merkmal auf der Seite „Held“ zum Antippen.'],
     ['Reichweite', 'Steht dann direkt unter „Im Kampf“ und neben dem Namen. Erkennt die App sie im Text, bietet sie dir den Wert zum Übernehmen an.'],
     ['Verbraucht einen Zauberplatz', 'Haken setzen, wenn das Merkmal Zauberplätze kostet. Alte Aufladungen entfernt die App dabei.'],
-    ['Wirkung auf Würfe und Werte', 'Bonus, Vorteil oder Nachteil auf Rettungswürfe, Attribute, Fertigkeiten, Initiative, Angriffe oder Rüstungsklasse. Die App rechnet es selbst mit ein. Gilt es nur in einem Fall, bekommt es auf „Held“ einen eigenen Knopf. Mit Schalter wirkt es nur, solange du es einschaltest.'],
+    ['Wirkung auf Würfe und Werte', 'Bonus, Vorteil, Nachteil oder doppelter Übungsbonus auf Rettungswürfe, Attribute, Fertigkeiten, Initiative, Angriffe oder Rüstungsklasse. Unter „Worauf“ kannst du mehrere auswählen. Die App rechnet es selbst mit ein. Gilt es nur in einem Fall, bekommt es auf „Held“ einen eigenen Knopf. Mit Schalter wirkt es nur, solange du es einschaltest.'],
     ['Auswahlmöglichkeiten', 'Mit Komma getrennt eintragen. Jede wird unter „Im Kampf“ ein eigener Knopf.']
   ]],
   'c-regeln': ['Regeln', [

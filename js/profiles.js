@@ -113,9 +113,11 @@
             if (it.dice && !goodDice(it.dice)) it.dice = '';
             if (it.upDice && !goodDice(it.upDice)) it.upDice = '';
             if (!Array.isArray(it.options)) it.options = [];
-            if (it.fx !== undefined) it.fx = objects(it.fx).filter(function (e) { return window.WIZ_FXTARGETS.some(function (t) { return t[0] === e.on; }); }).map(function (e) {
-              return { on: e.on, how: /^(adv|dis)$/.test(e.how) && e.on !== 'ac' ? e.how : 'bonus', val: +e.val || 0, from: window.WIZ_FXFROM.some(function (x) { return x[0] === e.from; }) ? e.from : '', vs: str(e.vs) };
-            });
+            if (it.fx !== undefined) it.fx = objects(it.fx).map(function (e) {
+              /* bis v55 war on ein einzelner Text */
+              var on = [].concat(e.on || []).filter(function (o, n, all) { return all.indexOf(o) === n && window.WIZ_FXTARGETS.some(function (t) { return t[0] === o; }); });
+              return { on: on, how: /^(adv|dis|exp)$/.test(e.how) ? e.how : 'bonus', val: +e.val || 0, from: window.WIZ_FXFROM.some(function (x) { return x[0] === e.from; }) ? e.from : '', vs: str(e.vs) };
+            }).filter(function (e) { return e.on.length; });
             return it;
           }) };
         })

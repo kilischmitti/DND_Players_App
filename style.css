@@ -710,3 +710,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .linkstate { padding: 10px 14px; border-radius: 10px; border: 1px solid #e8b93c; } .linkstate.on { border-color: #6fcf76; }
 .linkfigs { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; } .linkfig { display: flex; align-items: center; gap: 12px; min-height: 52px; text-align: left; width: 100%; } .linkfig i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); flex: none; } .linkfig span { flex: 1; } .linkfig[aria-pressed="true"] { border-color: #6fcf76; }
 .tabrow .linkbtn { align-self: center; min-width: 44px; min-height: 40px; padding: 5px; margin-right: 8px; flex: none; }
+.fxchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fxchips .chip[aria-pressed="true"] { background: var(--brass); color: #231a0b; font-weight: 600; }
+.fxpick { width: 100%; text-align: left; white-space: normal; }
+.fxnote { grid-column: 1 / -1; margin: 0; }

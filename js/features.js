@@ -29,12 +29,13 @@ window.WIZ_TEMPLATES = [
   /* slot: verbraucht einen Zauberplatz; upDice: mehr Würfel je höherem Grad, höchstens bis Grad upMax */
   { klass: 'Paladin', name: 'Göttliches Niederstrecken', slot: true, dice: '2d8', upDice: '1d8', upMax: 4, dtype: 'Gleißend', magic: true },
   { klass: 'Waldläufer', name: 'Urtümliche Wahrnehmung', act: 'aktion', slot: true, range: '1,6 km' },
+  { klass: 'Waldläufer', name: 'Bevorzugtes Gelände', fxSwitch: true, fx: [{ on: ['check:INT', 'check:WIS'], how: 'exp' }] },
   { klass: 'Schurke', name: 'Raffinierte Aktion', act: 'bonus', options: ['Rückzug', 'Spurt', 'Verstecken'], text: 'In deinem Zug kannst du eine dieser Aktionen als Bonusaktion ausführen: Rückzug, Spurt oder Verstecken.' },
   { klass: 'Schurke', name: 'Hinterhältiger Angriff', scale: 'sneak', text: 'Einmal pro Zug zusätzlicher Schaden bei einem Treffer mit Finesse- oder Fernkampfwaffe, wenn du im Vorteil bist, oder wenn ein nicht kampfunfähiger Verbündeter höchstens 1,5 m vom Ziel entfernt ist und du nicht im Nachteil bist. Schadensart wie die der Waffe.' },
   { klass: 'Schurke', name: 'Unglaubliches Ausweichen', act: 'reaktion', text: 'Trifft dich ein Angreifer, den du sehen kannst, mit einem Angriffswurf, kannst du mit einer Reaktion den Schaden halbieren (abgerundet).' },
   { klass: 'Schurke', name: 'Entrinnen', text: 'Darfst du einen Geschicklichkeitsrettungswurf für halben Schaden machen, erleidest du bei Erfolg keinen und bei Misserfolg den halben Schaden. Nicht, wenn du kampfunfähig bist.' },
   { klass: 'Schurke', name: 'Verlässliches Talent', trait: 'reliable', text: 'Bei Attributswürfen mit Übung in Fertigkeit oder Werkzeug zählt ein W20-Ergebnis von 9 oder weniger als 10.' },
-  { klass: 'Barbar', name: 'Kampfrausch', act: 'bonus', uses: 2, reset: 'kurz1', fxSwitch: true, fx: [{ on: 'check:STR', how: 'adv' }, { on: 'save:STR', how: 'adv' }], text: 'Als Bonusaktion, sofern du keine schwere Rüstung trägst. Nach kurzer Rast eine Anwendung zurück, nach langer Rast alle. Anzahl nach Stufe anpassen.' },
+  { klass: 'Barbar', name: 'Kampfrausch', act: 'bonus', uses: 2, reset: 'kurz1', fxSwitch: true, fx: [{ on: ['check:STR', 'save:STR'], how: 'adv' }], text: 'Als Bonusaktion, sofern du keine schwere Rüstung trägst. Nach kurzer Rast eine Anwendung zurück, nach langer Rast alle. Anzahl nach Stufe anpassen.' },
   { klass: 'Barbar', name: 'Rücksichtsloser Angriff', text: 'Beim ersten Angriffswurf deines Zugs: Angriffe mit Stärke sind bis zu deinem nächsten Zug im Vorteil, Angriffe gegen dich aber auch.' },
   { klass: 'Barde', name: 'Bardische Inspiration', act: 'bonus', scale: 'bard', uses: 1, reset: 'lang', text: 'Eine andere Kreatur in bis zu 18 m erhält einen Inspirationswürfel. Scheitert sie innerhalb einer Stunde bei einer W20-Prüfung, kann sie ihn addieren. Anzahl der Anwendungen: Charismamodifikator, mindestens 1.' },
   { klass: 'Barde', name: 'Alleskönner', trait: 'jack', text: 'Addiere den halben Übungsbonus (abgerundet) auf Fertigkeitswürfe ohne Übung.' },
@@ -44,7 +45,7 @@ window.WIZ_TEMPLATES = [
   { klass: 'Halbling', name: 'Halblingsglück', trait: 'lucky', text: 'Würfelst du bei einer W20-Prüfung eine 1, kannst du erneut würfeln und musst das neue Ergebnis verwenden.' }
 ];
 
-/* Wirkungen von Merkmalen auf Würfe und Werte: fx = [{ on, how: bonus|adv|dis, val, from, vs }], fxSwitch = gilt nur eingeschaltet */
+/* Wirkungen von Merkmalen auf Würfe und Werte: fx = [{ on: [Ziele], how: bonus|adv|dis|exp, val, from, vs }], exp = doppelter Übungsbonus, egal ob geübt, fxSwitch = gilt nur eingeschaltet */
 window.WIZ_FXTARGETS = (function () {
   var o = [['save:all', 'Alle Rettungswürfe'], ['check:all', 'Alle Attributswürfe']];
   window.WIZ_ABILITIES.forEach(function (a) { o.push(['save:' + a.id, 'Rettungswurf ' + a.name]); });
@@ -56,5 +57,6 @@ window.WIZ_FXFROM = [['', 'Feste Zahl'], ['pb', 'Übungsbonus']].concat(window.W
 window.WIZ_fxText = function (e) {
   function name(list, id) { var x = list.filter(function (t) { return t[0] === id; })[0]; return x ? x[1] : id; }
   var v = +e.val || 0;
-  return name(window.WIZ_FXTARGETS, e.on) + (e.vs ? ' ' + e.vs : '') + ': ' + (e.how === 'adv' ? 'Vorteil' : e.how === 'dis' ? 'Nachteil' : e.from ? '+ ' + name(window.WIZ_FXFROM, e.from) : (v < 0 ? '−' : '+') + Math.abs(v));
+  var on = [].concat(e.on || []);
+  return (on.length ? on.map(function (o) { return name(window.WIZ_FXTARGETS, o); }).join(', ') : 'Noch nichts ausgewählt') + (e.vs ? ' ' + e.vs : '') + ': ' + (e.how === 'adv' ? 'Vorteil' : e.how === 'dis' ? 'Nachteil' : e.how === 'exp' ? 'doppelter Übungsbonus' : e.from ? '+ ' + name(window.WIZ_FXFROM, e.from) : (v < 0 ? '−' : '+') + Math.abs(v));
 };

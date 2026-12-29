@@ -134,7 +134,7 @@
   function fxIsOn(f) { return !f.fxSwitch || !!(ST.fxOn || {})[f.id]; }
   function fxList(keys, special) {
     var out = [];
-    fxFeatures().filter(fxIsOn).forEach(function (f) { f.fx.forEach(function (e) { if (keys.indexOf(e.on) >= 0 && !!e.vs === !!special) out.push({ e: e, name: f.name }); }); });
+    fxFeatures().filter(fxIsOn).forEach(function (f) { f.fx.forEach(function (e) { if (keys.some(function (k) { return e.on.indexOf(k) >= 0; }) && !!e.vs === !!special) out.push({ e: e, name: f.name }); }); });
     return out;
   }
   function fxVal(e) { return e.how !== 'bonus' ? 0 : e.from === 'pb' ? pb() : e.from ? mod(e.from) : +e.val || 0; }
@@ -143,15 +143,22 @@
     var l = fxList(keys), adv = l.some(function (x) { return x.e.how === 'adv'; }), dis = l.some(function (x) { return x.e.how === 'dis'; });
     return adv === dis ? '' : adv ? 'adv' : 'dis';
   }
-  function fxMark(keys) { return { adv: ' (Vorteil)', dis: ' (Nachteil)' }[fxMode(keys)] || ''; }
+  /* Doppelter Übungsbonus ersetzt den normalen, egal ob geübt oder nicht (Hausregel des Spielleiters) */
+  function fxDouble(keys) { return fxList(keys).some(function (x) { return x.e.how === 'exp'; }); }
+  function saveProfPart(a) { return CHAR.saveProf[a] ? pb() : 0; }
+  function skillProfPart(s) { return CHAR.skillProf[s.id] === 2 ? 2 * pb() : CHAR.skillProf[s.id] ? pb() : CHAR.traits.jack ? Math.floor(pb() / 2) : 0; }
+  function fxMark(keys, noDouble) {
+    var t = [!noDouble && fxDouble(keys) ? 'doppelter Übungsbonus' : '', { adv: 'Vorteil', dis: 'Nachteil' }[fxMode(keys)] || ''].filter(Boolean).join(', ');
+    return t ? ' (' + t + ')' : '';
+  }
   function saveKeys(a) { return ['save:' + a, 'save:all']; }
   function checkKeys(a) { return ['check:' + a, 'check:all']; }
   function skillKeys(s) { return ['skill:' + s.id].concat(checkKeys(s.abil)); }
   var INITKEYS = ['init', 'check:DEX', 'check:all'];
   function passive(s) { return 10 + skillBonus(s) + ({ adv: 5, dis: -5 }[fxMode(skillKeys(s))] || 0); }
   function toggleFx(f) { if (watching()) return; ST.fxOn = ST.fxOn || {}; ST.fxOn[f.id] = !ST.fxOn[f.id]; save(); render(); }
-  function saveBonus(a) { return mod(a) + (CHAR.saveProf[a] ? pb() : 0) + fxSum(saveKeys(a)); }
-  function skillBonus(s) { return mod(s.abil) + fxSum(skillKeys(s)) + (CHAR.skillProf[s.id] === 2 ? 2 * pb() : CHAR.skillProf[s.id] ? pb() : CHAR.traits.jack ? Math.floor(pb() / 2) : 0); }
+  function saveBonus(a) { return mod(a) + (fxDouble(saveKeys(a)) ? 2 * pb() : saveProfPart(a)) + fxSum(saveKeys(a)); }
+  function skillBonus(s) { return mod(s.abil) + fxSum(skillKeys(s)) + (fxDouble(skillKeys(s)) ? 2 * pb() : skillProfPart(s)); }
   function isCaster() { return !!CHAR.spellAbility; }
   function spellMod() { return isCaster() ? mod(CHAR.spellAbility) : 0; }
   function initBonus() { return mod('DEX') + (+CHAR.initBonus || 0) + fxSum(INITKEYS); }
@@ -247,7 +254,7 @@
     opt = opt || {};
     var mode = forceMode || ui.mode, fromFx = '';
     if (opt.keys && !forceMode) {
-      var act = fxList(opt.keys).filter(function (x) { return x.e.how !== 'bonus'; }), more = opt.more ? act.concat([opt.more]) : act;
+      var act = fxList(opt.keys).filter(function (x) { return x.e.how === 'adv' || x.e.how === 'dis'; }), more = opt.more ? act.concat([opt.more]) : act;
       var adv = mode === 'adv' || more.some(function (x) { return x.e.how === 'adv'; }), dis = mode === 'dis' || more.some(function (x) { return x.e.how === 'dis'; });
       if (more.length) { fromFx = more.map(function (x) { return (x.e.how === 'adv' ? 'Vorteil' : 'Nachteil') + ': ' + x.name; }).join(', ') + (adv && dis ? ', hebt sich auf' : ''); mode = adv === dis ? null : adv ? 'adv' : 'dis'; }
     }
@@ -880,17 +887,18 @@
 
     var ab = h('div', { class: 'groups' }, window.WIZ_ABILITIES.map(function (a) {
       var m = mod(a.id), sv = saveBonus(a.id), cb = m + fxSum(checkKeys(a.id));
-      function special(keys, label, base) {
-        return fxList(keys, true).map(function (x) {
-          var b = base + fxVal(x.e), how = { adv: ' (Vorteil)', dis: ' (Nachteil)' }[x.e.how] || ' (' + sg(fxVal(x.e)) + ')';
-          return row(null, label + ' ' + x.e.vs + how, sg(b), function () { rollCheck(a.name + ', ' + label + ' ' + x.e.vs, b, x.name, null, { keys: keys, more: x.e.how === 'bonus' ? null : x }); }, 'gg');
+      /* part: enthaltener Übungsanteil, den „doppelter Übungsbonus“ ersetzt; ohne part (Probe) zählt er nicht */
+      function special(keys, label, base, part, wide) {
+        return fxList(keys, true).filter(function (x) { return x.e.how !== 'exp' || part !== undefined; }).concat(wide ? fxList(wide, true).filter(function (x) { return x.e.how === 'exp' && !keys.some(function (k) { return x.e.on.indexOf(k) >= 0; }); }) : []).map(function (x) {
+          var b = x.e.how === 'exp' ? base - part + 2 * pb() : base + fxVal(x.e), how = { adv: ' (Vorteil)', dis: ' (Nachteil)', exp: ' (doppelter Übungsbonus)' }[x.e.how] || ' (' + sg(fxVal(x.e)) + ')';
+          return row(null, label + ' ' + x.e.vs + how, sg(b), function () { rollCheck(a.name + ', ' + label + ' ' + x.e.vs, b, x.name, null, { keys: keys, more: /^(adv|dis)$/.test(x.e.how) ? x : null }); }, 'gg');
         });
       }
       function row(on, name, value, fn, cls) { return h('button', { class: cls || null, onclick: fn }, [h('span', {}, [on === null ? null : h('i', { class: 'prof' + (on ? ' on' : '') }), name]), h('b', { class: 'num', text: value })]); }
       var acts = [
-        row(null, 'Probe' + fxMark(checkKeys(a.id)), sg(cb), function () { rollCheck(a.name + ', Probe', cb, null, null, { keys: checkKeys(a.id) }); }),
+        row(null, 'Probe' + fxMark(checkKeys(a.id), true), sg(cb), function () { rollCheck(a.name + ', Probe', cb, null, null, { keys: checkKeys(a.id) }); }),
         row(!!CHAR.saveProf[a.id], 'Rettungswurf' + fxMark(saveKeys(a.id)), sg(sv), function () { rollCheck(a.name + ', Rettungswurf', sv, null, null, { keys: saveKeys(a.id) }); })
-      ].concat(special(saveKeys(a.id), 'Rettungswurf', sv), special(checkKeys(a.id), 'Probe', cb));
+      ].concat(special(saveKeys(a.id), 'Rettungswurf', sv, fxDouble(saveKeys(a.id)) ? 2 * pb() : saveProfPart(a.id)), special(checkKeys(a.id), 'Probe', cb));
       if (CHAR.saveAdv[a.id]) acts.push(row(null, 'Rettung gegen Magie (Vorteil)', sg(sv), function () { rollCheck(a.name + ', Rettungswurf gegen Magie', sv, 'mit Vorteil', 'adv'); }, 'gg'));
       (CHAR.saveVs || []).filter(function (v) { return v.abil === a.id; }).forEach(function (v) {
         acts.push(row(null, (v.vs ? 'Rettung gegen ' + v.vs : 'Rettungswurf') + ' (Vorteil)', sg(sv), function () { rollCheck(a.name + ', Rettungswurf' + (v.vs ? ' gegen ' + v.vs : ''), sv, 'mit Vorteil', 'adv'); }, 'gg'));
@@ -899,8 +907,8 @@
       window.WIZ_SKILLS.filter(function (x) { return x.abil === a.id; }).forEach(function (x) {
         var b = skillBonus(x), opt = { min10: CHAR.traits.reliable && !!CHAR.skillProf[x.id], keys: skillKeys(x) };
         acts.push(row(!!CHAR.skillProf[x.id], x.name + (CHAR.skillProf[x.id] === 2 ? ' (Expertise)' : '') + fxMark(skillKeys(x)), sg(b), function () { rollCheck(x.name, b, abilShort(x.abil), null, opt); }, 'skill'));
-        special(['skill:' + x.id], x.name, b).forEach(function (r) { acts.push(r); });
-        if (CHAR.doubleSkill === x.id) acts.push(row(null, (CHAR.doubleLabel || 'Besonders') + ' (doppelter Übungsbonus)', sg(b + pb()), function () { rollCheck(x.name + ', ' + (CHAR.doubleLabel || 'doppelter Bonus'), b + pb(), 'doppelter Übungsbonus', null, opt); }, 'gg'));
+        special(['skill:' + x.id], x.name, b, fxDouble(skillKeys(x)) ? 2 * pb() : skillProfPart(x), checkKeys(x.abil)).forEach(function (r) { acts.push(r); });
+        if (CHAR.doubleSkill === x.id) acts.push(row(null, (CHAR.doubleLabel || 'Besonders') + ' (doppelter Übungsbonus)', sg((fxDouble(skillKeys(x)) ? b : b + pb())), function () { rollCheck(x.name + ', ' + (CHAR.doubleLabel || 'doppelter Bonus'), (fxDouble(skillKeys(x)) ? b : b + pb()), 'doppelter Übungsbonus', null, opt); }, 'gg'));
       });
       return h('div', { class: 'abil' }, [
         h('div', { class: 'head' }, [h('b', { text: a.name })]),

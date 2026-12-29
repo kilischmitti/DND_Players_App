@@ -557,7 +557,7 @@ window.WizConfig = function (api) {
     var groups = P().content.features, x = window.WIZ_TEMPLATES.filter(function (y) { return y.klass === t.klass && y.name === t.name; })[0] || {}, g = featureGroup('Klassenmerkmale');
     var it = { id: PR.newId(), name: t.name, text: t.text, act: x.act || t.act || '', options: x.options ? x.options.slice() : [], range: x.range || window.WIZ_rangeGuess(t.text) };
     ['scale', 'uses', 'reset', 'dice', 'dtype', 'heal', 'addLevel', 'magic', 'slot', 'upDice', 'upMax', 'fxSwitch'].forEach(function (k) { if (x[k] !== undefined) it[k] = x[k]; });
-    if (x.fx) it.fx = x.fx.map(function (e) { return { on: e.on, how: e.how, val: +e.val || 0, from: e.from || '', vs: e.vs || '' }; });
+    if (x.fx) it.fx = x.fx.map(function (e) { return { on: [].concat(e.on), how: e.how, val: +e.val || 0, from: e.from || '', vs: e.vs || '' }; });
     g.items.push(it); if (x.trait) P().char.traits[x.trait] = true;
   }
 
@@ -778,20 +778,39 @@ window.WizConfig = function (api) {
       h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: 'Tempeldiener: SRD 5.1 von Wizards of the Coast LLC, CC BY 4.0.' }), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
     ]), true);
   }
+  /* Mehrfachauswahl, worauf eine Wirkung zählt */
+  function fxTargets(e) {
+    var m, box = h('div'), G = [['Rettungswürfe', /^save:/], ['Attributswürfe mit allen passenden Fertigkeiten', /^check:/], ['Einzelne Fertigkeiten', /^skill:/], ['Weitere Werte', /^(init|atk|spell|ac)$/]];
+    function draw() {
+      box.innerHTML = '';
+      G.forEach(function (g) {
+        box.appendChild(h('h3', { style: 'margin:14px 0 8px', text: g[0] }));
+        box.appendChild(h('div', { class: 'fxchips' }, window.WIZ_FXTARGETS.filter(function (t) { return g[1].test(t[0]); }).map(function (t) {
+          var on = e.on.indexOf(t[0]) >= 0, label = t[1].replace(/^(Rettungswurf|Attributswürfe|Fertigkeit) /, '').replace(' (mit Fertigkeiten)', '').replace(/^Alle .*/, 'Alle');
+          return h('button', { class: 'chip', 'aria-pressed': String(on), 'data-on': t[0], text: label, onclick: function () { if (on) e.on.splice(e.on.indexOf(t[0]), 1); else e.on.push(t[0]); api.save(); draw(); } });
+        })));
+      });
+    }
+    draw();
+    m = modal('Worauf wirkt das Merkmal?', h('div', {}, [hint('Du kannst mehrere auswählen. Nochmal tippen nimmt die Auswahl zurück.'), box, h('div', { class: 'btnrow', style: 'margin-top:16px' }, [h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); done(); } })])]), true);
+  }
   /* Wirkungen eines Merkmals auf Würfe und Werte */
   function fxEditor(it) {
     var box = h('div', { class: 'fxedit' }, [h('h3', { text: 'Wirkung auf Würfe und Werte' })]), list = it.fx || [];
     list.forEach(function (e, n) {
-      var plain = /^(init|atk|spell|ac)$/.test(e.on);
+      var plain = e.on.filter(function (o) { return /^(init|atk|spell|ac)$/.test(o); }), names = e.on.map(function (o) { return window.WIZ_FXTARGETS.filter(function (t) { return t[0] === o; })[0][1]; });
       box.appendChild(h('div', { class: 'fxrow' }, [h('div', { class: 'bgrid' }, [
-        select('Worauf', e.on, window.WIZ_FXTARGETS, function (v) { e.on = v; if (v === 'ac') e.how = 'bonus'; if (/^(init|atk|spell|ac)$/.test(v)) e.vs = ''; done(); }),
-        select('Wirkung', e.how, e.on === 'ac' ? [['bonus', 'Bonus']] : [['bonus', 'Bonus'], ['adv', 'Vorteil'], ['dis', 'Nachteil']], function (v) { e.how = v; done(); }),
+        field('Worauf', h('button', { class: 'btn fxpick', text: names.length ? names.join(', ') : 'Bitte auswählen', onclick: function (ev) { ev.preventDefault(); fxTargets(e); } })),
+        select('Wirkung', e.how, [['bonus', 'Bonus'], ['adv', 'Vorteil'], ['dis', 'Nachteil'], ['exp', 'Übungsbonus × 2']], function (v) { e.how = v; done(); }),
         e.how === 'bonus' ? select('Höhe', e.from || '', window.WIZ_FXFROM, function (v) { e.from = v; done(); }) : null,
         e.how === 'bonus' && !e.from ? num('Zahl', e, 'val', -20, 20) : null,
-        plain ? null : text('Nur in einem Fall', e, 'vs', { placeholder: 'z. B. gegen Gift' })
+        text('Nur in einem Fall', e, 'vs', { placeholder: 'z. B. gegen Gift' }),
+        e.how === 'exp' ? h('p', { class: 'muted small fxnote', text: 'Die Fertigkeit oder der Rettungswurf bekommt den doppelten Übungsbonus, egal ob geübt oder nicht. Ein vorhandener Übungsbonus kommt nicht noch dazu. Proben ohne Fertigkeit bleiben unverändert.' }) : null,
+        plain.length && (e.vs || e.how === 'exp') ? h('p', { class: 'muted small fxnote', text: 'Initiative, Angriffe und Rüstungsklasse zählen hier nicht mit.' }) : null,
+        e.on.indexOf('ac') >= 0 && /^(adv|dis)$/.test(e.how) ? h('p', { class: 'muted small fxnote', text: 'Auf die Rüstungsklasse wirkt nur ein Bonus.' }) : null
       ].filter(Boolean)), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Wirkung entfernen', onclick: function () { list.splice(n, 1); done(); } })]));
     });
-    box.appendChild(h('button', { class: 'btn sm', text: 'Wirkung hinzufügen', onclick: function () { it.fx = list.concat([{ on: 'save:STR', how: 'bonus', val: 1, from: '', vs: '' }]); done(); } }));
+    box.appendChild(h('button', { class: 'btn sm', text: 'Wirkung hinzufügen', onclick: function () { var e = { on: [], how: 'bonus', val: 1, from: '', vs: '' }; it.fx = list.concat([e]); done(); fxTargets(e); } }));
     if (list.length) box.appendChild(h('div', {}, [h('label', { class: 'slotcheck' }, [h('input', { type: 'checkbox', checked: !!it.fxSwitch, onchange: function (e) { it.fxSwitch = e.target.checked; done(); } }), 'Mit Schalter an und aus auf der Seite „Held“']), hint('Bleibt „Nur in einem Fall“ leer, zählt die Wirkung bei jedem passenden Wurf. Ohne Haken wirkt das Merkmal immer. Mit Haken schaltest du es an und aus, zum Beispiel für Kampfrausch. Eine Rast schaltet es aus.')]));
     return box;
   }
