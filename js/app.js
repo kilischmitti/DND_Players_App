@@ -85,7 +85,7 @@
     var label = TURN.filter(function (x) { return x[0] === act; })[0];
     if (label && t[act] && !(what === 'Angriff' && t[act] === 'Angriff')) warn.push(label[1] + ' ist schon verbraucht (' + t[act] + ').');
     if (slot && act !== 'reaktion' && t.slot) warn.push('In diesem Zug hast du schon einen Zauberplatz verbraucht (Regel 2024: nur einer pro Zug).');
-    function go() { if (label) t[act] = what; if (slot && act !== 'reaktion') t.slot = true; run(); save(); render(); }
+    function go() { var old = JSON.stringify(t); if (label) t[act] = what; if (slot && act !== 'reaktion') t.slot = true; ui.back = function () { ST.turn = JSON.parse(old); }; run(); ui.back = null; save(); render(); }
     if (!warn.length) { go(); return; }
     var m = modal('Schon verbraucht', h('div', {}, warn.map(function (w) { return h('p', { text: w }); }).concat([h('div', { class: 'btnrow' }, [
       h('button', { class: 'btn brass', text: 'Abbrechen', onclick: function () { m.close(); } }),
@@ -95,14 +95,23 @@
 
   /* ---------- Kurzanzeige TP und RK im Kopf ---------- */
   function miniVitals() {
-    return h('button', { class: 'mini', id: 'mini', title: 'Zu den Trefferpunkten', onclick: function () { ui.tab = 'held'; render(); renderTray(); window.scrollTo(0, 0); } }, [
-      h('span', {}, ['TP ', h('b', { text: ST.hp + (ST.temp ? '+' + ST.temp : '') }), ' / ' + CHAR.hpMax]),
-      h('span', {}, ['RK ', h('b', { text: String(armor()) })])
+    return h('button', { class: 'mini', id: 'mini', title: 'Zu Trefferpunkten und Rüstungsklasse', onclick: function () {
+      var only = $('miniHp').hidden && $('acTile'); /* es fehlt nur die RK: dorthin blättern */
+      if (only) { only.scrollIntoView({ block: 'center' }); miniSync(); return; }
+      ui.tab = 'held'; render(); renderTray(); window.scrollTo(0, 0);
+    } }, [
+      h('span', { id: 'miniHp' }, ['TP ', h('b', { text: ST.hp + (ST.temp ? '+' + ST.temp : '') }), ' / ' + CHAR.hpMax]),
+      h('span', { id: 'miniAc' }, ['RK ', h('b', { text: String(armor()) })])
     ]);
   }
+  /* In der Kopfzeile steht, was auf der Seite gerade nicht zu sehen ist: TP und RK jeweils für sich.
+     Im Kampf rutscht die RK nach unten, deshalb zählt dann auch „noch weiter unten“ als nicht zu sehen. */
   function miniSync() {
     var m = $('mini'); if (!m) return;
-    var hp = document.querySelector('.hp-panel'), show = ui.tab !== 'held' || !hp || hp.getBoundingClientRect().bottom < $('top').offsetHeight;
+    var held = ui.tab === 'held', top = $('top').offsetHeight, tray = $('tray'), low = tray ? Math.min(window.innerHeight, tray.getBoundingClientRect().top || window.innerHeight) : window.innerHeight, fight = !!ST.turn || hasInit();
+    function gone(el, below) { if (!held || !el) return true; var r = el.getBoundingClientRect(); return r.bottom < top + 8 || (below && r.top > low - 24); }
+    var hp = gone(document.querySelector('.hp-panel'), false), ac = gone($('acTile'), fight), show = hp || ac;
+    $('miniHp').hidden = !hp; $('miniAc').hidden = !ac;
     m.classList.toggle('show', show); m.setAttribute('aria-hidden', String(!show)); m.tabIndex = show ? 0 : -1;
   }
 
@@ -266,7 +275,8 @@
     var r = D.d20(bonus - worn, mode);
     if (!forceMode) ui.mode = null;
     var note = fromFx ? ' · ' + fromFx : '';
-    if (CHAR.traits.lucky && !opt.comp && r.kept === 1) { var n = D.randInt(20); r.rolls[r.rolls.indexOf(1)] = n; r.kept = r.rolls.length < 2 ? n : mode === 'dis' ? Math.min.apply(null, r.rolls) : Math.max.apply(null, r.rolls); note += ' · Glück: 1 neu gewürfelt'; }
+    var lucky = CHAR.traits.lucky && !opt.comp; D.tag({ label: label, note: fromFx, lucky: lucky });
+    if (lucky && !r.hand && r.kept === 1) { var n = D.randInt(20); r.rolls[r.rolls.indexOf(1)] = n; r.kept = r.rolls.length < 2 ? n : mode === 'dis' ? Math.min.apply(null, r.rolls) : Math.max.apply(null, r.rolls); note += ' · Glück: 1 neu gewürfelt'; }
     if (opt.min10 && r.kept < 10) { note += ' · Verlässliches Talent: ' + r.kept + ' zählt als 10'; }
     var used = opt.min10 ? Math.max(10, r.kept) : r.kept;
     if (worn) note += ' · Erschöpfung −' + worn;
@@ -274,15 +284,47 @@
     var tag = mode === 'adv' ? ' mit Vorteil' : mode === 'dis' ? ' mit Nachteil' : '';
     var dd = r.rolls.map(function (v) { return { sides: 20, v: v, drop: r.rolls.length === 2 && v !== r.kept }; });
     if (dd.length === 2 && dd[0].v === dd[1].v) dd[1].drop = true;
-    return { label: label + tag, value: total, detail: d20text(r) + note, tone: crit ? 'crit' : fumble ? 'fumble' : '', nat: crit ? 'Natürliche ' + r.kept : fumble ? 'Natürliche 1' : '', dice: dd, nat20: r.kept === 20, nat1: fumble };
+    return { label: label + tag, value: total, detail: d20text(r) + note, tone: crit ? 'crit' : fumble ? 'fumble' : '', nat: crit ? 'Natürliche ' + r.kept : fumble ? 'Natürliche 1' : '', dice: dd, nat20: r.kept === 20, nat1: fumble, hand: r.hand };
   }
   function dicePill(label, formula, extra, critDouble) {
     var p = D.parse(formula);
     if (critDouble) p = { dice: p.dice.map(function (d) { return { n: d.n * 2, sides: d.sides, sign: d.sign }; }), mod: p.mod };
-    var r = D.roll(p, extra);
+    var r = D.roll(p, extra); D.tag({ label: label, crit: !!critDouble });
     var dd = [];
-    r.groups.forEach(function (g) { if (g.sign > 0) g.values.forEach(function (v) { dd.push({ sides: g.sides, v: v }); }); });
-    return { label: label, value: r.total, detail: diceText(r), tone: critDouble ? 'crit' : '', dice: dd };
+    if (!r.hand) r.groups.forEach(function (g) { if (g.sign > 0) g.values.forEach(function (v) { dd.push({ sides: g.sides, v: v }); }); });
+    return { label: label, value: r.total, detail: diceText(r), tone: critDouble ? 'crit' : '', dice: dd, hand: r.hand };
+  }
+  /* Wurf ausführen: build() erzeugt die Würfe, then(ergebnis) macht weiter. Wer mit echten Würfeln spielt, trägt vorher seine Augen ein. */
+  function dice(title, build, then) {
+    if (!ST.settings.hand || ST.observe) { then(build()); return; }
+    var mode = ui.mode, crit = ui.crit, back = ui.back, list = D.record(build); ui.mode = mode; ui.crit = crit;
+    if (!list.length) { then(build()); return; }
+    askDice(title, list, function (vals) { ui.mode = mode; ui.crit = crit; then(D.feed(vals, build)); save(); render(); renderHead(); }, function () { if (back) { back(); save(); render(); } });
+  }
+  function askDice(title, list, ok, cancel) {
+    var ins = [], outs = [], err = h('p', { class: 'handerr', role: 'alert' });
+    function val(i) { var v = ins[i].value.trim(); return v === '' ? null : /^\d+$/.test(v) ? +v : NaN; }
+    function bad(i) { var v = val(i), q = list[i]; return v !== null && !(v >= q.n && v <= q.n * q.sides); }
+    function show(i) {
+      var v = val(i), q = list[i]; ins[i].classList.toggle('bad', bad(i));
+      outs[i].textContent = v === null ? '= ?' : bad(i) ? q.n + ' bis ' + q.n * q.sides : '= ' + (q.sign * v + q.mod); outs[i].className = 'handsum' + (q.d20 && v === 20 ? ' good' : q.d20 && v === 1 ? ' low' : '');
+    }
+    var rows = list.map(function (q, i) {
+      var w = (q.n === 1 ? '' : q.n) + 'W' + q.sides, two = q.mode === 'adv' || q.mode === 'dis', tip = [];
+      if (two) tip.push((q.mode === 'adv' ? 'Vorteil' : 'Nachteil') + ': zweimal würfeln, ' + (q.mode === 'adv' ? 'höheren' : 'niedrigeren') + ' Wert eintragen');
+      if (q.lucky) tip.push('Glück: Bei einer 1 noch einmal würfeln, der neue Wert zählt'); if (q.n > 1) tip.push('Alle Würfel zusammenzählen'); if (q.crit) tip.push('Kritisch: schon verdoppelt');
+      ins[i] = h('input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '4', autocomplete: 'off', class: 'handin', 'aria-label': q.label + ', gewürfelte Augen ' + w, oninput: function () { err.textContent = ''; show(i); }, onkeydown: function (e) { if (e.key !== 'Enter') return; e.preventDefault(); if (ins[i + 1]) ins[i + 1].focus(); else go(); } });
+      outs[i] = h('b', { class: 'handsum', text: '= ?' });
+      return h('div', { class: 'handrow' }, [h('div', { class: 'handlab' }, [h('span', { text: q.label }), tip.length ? h('small', { class: 'muted', text: tip.join('. ') + '.' }) : null]),
+        h('div', { class: 'handcalc' }, [h('b', { class: 'handdie', text: (q.sign < 0 ? '−' : '') + (two ? '2× W20' : w) }), ins[i], q.mod ? h('b', { class: 'handmod', text: (q.mod > 0 ? '+ ' : '− ') + Math.abs(q.mod) }) : null, outs[i]])]);
+    });
+    var done = false, m = modal(title + ': jetzt würfeln', h('div', { class: 'hand' }, [h('div', {}, rows), err, h('p', { class: 'muted small', text: 'Trage nur die Augen ein, der Bonus kommt von selbst dazu. Leeres Feld: Die App würfelt.' }),
+      h('div', { class: 'btnrow' }, [h('button', { class: 'btn brass', id: 'handOk', text: 'Übernehmen', onclick: go }), h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { if (done) return; done = true; m.close(); if (cancel) cancel(); } })])]), true);
+    function go() {
+      if (done) return; for (var i = 0; i < list.length; i++) if (bad(i)) { err.textContent = 'Mit ' + list[i].n + 'W' + list[i].sides + ' geht nur ' + list[i].n + ' bis ' + list[i].n * list[i].sides + '.'; ins[i].focus(); return; }
+      done = true; var v = list.map(function (q, k) { return val(k); }); m.close(); ok(v);
+    }
+    ins[0].focus();
   }
   function showRoll(title, sub, pills, after, meta) {
     if (ui.tab !== 'wuerfel' && watching()) return;
@@ -308,7 +350,7 @@
   function playDice(entry, done) {
     if (anim.finish) anim.finish();
     var dice = [];
-    entry.pills.forEach(function (p) { if (p.dice) dice = dice.concat(p.dice); });
+    entry.pills.forEach(function (p) { if (p.dice && !p.hand) dice = dice.concat(p.dice); });
     var nat20 = entry.pills.some(function (p) { return p.nat20; }), nat1 = !nat20 && entry.pills.some(function (p) { return p.nat1; });
     if (!dice.length || ST.settings.diceAnim === false || reducedMotion() || !document.body.animate || !window.WizDice3d) { done(); return; }
     var more = Math.max(0, dice.length - 8); dice = dice.slice(0, 8);
@@ -407,10 +449,11 @@
 
   function rollInitiative() {
     if (watching()) return;
-    var pill = d20Pill('Initiative', initBonus(), null, { keys: INITKEYS });
-    ST.turn = ST.turn || {}; ST.initiative = pill.value; save();
-    showRoll('Initiative', 'Kampfreihenfolge: ' + pill.value, [pill]);
-    render();
+    dice('Initiative', function () { return d20Pill('Initiative', initBonus(), null, { keys: INITKEYS }); }, function (pill) {
+      ST.turn = ST.turn || {}; ST.initiative = pill.value; save();
+      showRoll('Initiative', 'Kampfreihenfolge: ' + pill.value, [pill]);
+      render();
+    });
   }
   function initiativeModal() {
     var inp = h('input', { type: 'number', inputmode: 'numeric', value: ST.initiative === null || ST.initiative === undefined ? '' : String(ST.initiative), 'aria-label': 'Initiative', style: 'width:100%;font-size:28px;margin:8px 0 14px' });
@@ -423,7 +466,7 @@
       ])
     ]));
   }
-  function rollCheck(title, bonus, sub, forceMode, opt) { showRoll(title, sub || '', [d20Pill('Wurf', bonus, forceMode, opt)]); }
+  function rollCheck(title, bonus, sub, forceMode, opt) { dice(title, function () { return [d20Pill('Wurf', bonus, forceMode, opt)]; }, function (p) { showRoll(title, sub || '', p); }); }
   /* Bonuswürfel (Barde, Segnen, Göttliche Führung …): zählen zum letzten W20-Wurf, jeder höchstens einmal pro Wurf */
   function bonusDice() { return ST.bonusDice || (ST.bonusDice = []); }
   function bonusTarget(b) {
@@ -434,14 +477,16 @@
   function dropBonus(b) { ST.bonusDice = bonusDice().filter(function (x) { return x.id !== b.id; }); }
   function useBonus(b, alone) {
     if (watching()) return;
-    var w = deWuerfel(b.die), t = alone ? null : bonusTarget(b), p = dicePill(w, '1' + b.die), again = t && document.querySelector('.outcome') ? t.entry.after : null;
+    var w = deWuerfel(b.die), t = alone ? null : bonusTarget(b), again = t && document.querySelector('.outcome') ? t.entry.after : null;
+    dice('Bonuswürfel', function () { return dicePill(w, '1' + b.die); }, function (p) {
     if (!b.keep) dropBonus(b);
     if (t) {
-      p = { label: 'Mit Bonuswürfel', value: t.pill.value + p.value, detail: (t.entry.bonusUsed ? t.pill.detail : 'Wurf ' + t.pill.value) + ' + ' + w + ' (' + p.value + ')', tone: '', dice: p.dice };
+      p = { label: 'Mit Bonuswürfel', value: t.pill.value + p.value, detail: (t.entry.bonusUsed ? t.pill.detail : 'Wurf ' + t.pill.value) + ' + ' + w + ' (' + p.value + ')', tone: '', dice: p.dice, hand: p.hand };
       if (t.title === 'Initiative') ST.initiative = p.value;
     }
     save(); showRoll(t ? t.title + ' + Bonuswürfel' : 'Bonuswürfel', b.keep ? 'Würfel bleibt erhalten' : 'Würfel verbraucht', [p], again, t ? { baseTitle: t.title, bonusUsed: (t.entry.bonusUsed || []).concat([b.id]) } : null);
     render();
+    });
   }
   function bonusModal() {
     var box = h('div'), keep = false, m = modal('Bonuswürfel', box);
@@ -473,10 +518,11 @@
     draw();
   }
   function weaponAttackRoll(w, atk) {
-    var pill = d20Pill('Wurf', atk, null, { critFrom: CHAR.traits.crit19 ? 19 : 20, keys: ['atk'] });
+    dice(w.name + ', Angriff', function () { return d20Pill('Wurf', atk, null, { critFrom: CHAR.traits.crit19 ? 19 : 20, keys: ['atk'] }); }, function (pill) {
     if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
     var o = { kind: window.WizFx ? window.WizFx.weaponKind(w.name, w.type) : 'sword', title: w.name, auto: pill.nat1 ? 'miss' : null, noMiss: pill.tone === 'crit' };
     showRoll(w.name + ', Angriff', w.range || '', [pill], window.WizLink.ready ? aimOnMap(o, { weapon: w, n: w.name, r: w.range || '', ty: w.type || '', roll: true, crit: pill.tone === 'crit' }) : fxOn() ? function () { askOutcome(o); } : null);
+    });
   }
 
   /* Würfel eines Zauber-Eintrags */
@@ -516,9 +562,10 @@
     useTurn(ritual ? null : spellAct(sp), sp.name, slot, function () { doCast(sp, castLvl, ritual); });
   }
   function doCast(sp, castLvl, ritual) {
+    if (sp.level > 0 && !ritual && slotsLeft(castLvl) < 1) { toast('Kein Zauberplatz Grad ' + castLvl + ' mehr übrig.'); return; }
+    dice(sp.name, function () { return sp.roll.map(function (r) { return r.later ? null : spellRollPills(sp, r, castLvl); }); }, function (rolled) {
     var notes = [];
     if (sp.level > 0 && !ritual) {
-      if (slotsLeft(castLvl) < 1) { toast('Kein Zauberplatz Grad ' + castLvl + ' mehr übrig.'); return; }
       ST.slotsUsed[castLvl] = (ST.slotsUsed[castLvl] || 0) + 1;
       ui.flashLvl = castLvl;
       delete ui.castLvl[sp.id]; /* nächstes Mal wieder mit dem Grundgrad beginnen */
@@ -530,7 +577,7 @@
     }
     if (sp.effect === 'mageArmor') ST.mageArmor = true;
     var pills = [];
-    var dmg = { v: 0, ty: [] }; sp.roll.forEach(function (r) { if (r.later) return; var add = spellRollPills(sp, r, castLvl), z = add[add.length - 1]; pills = pills.concat(add); if ((r.kind === 'dmg' || r.kind === 'darts') && z) { dmg.v += +z.value || 0; if (r.type && dmg.ty.indexOf(r.type) < 0) dmg.ty.push(r.type); } });
+    var dmg = { v: 0, ty: [] }; sp.roll.forEach(function (r, ri) { if (r.later) return; var add = rolled[ri], z = add[add.length - 1]; pills = pills.concat(add); if ((r.kind === 'dmg' || r.kind === 'darts') && z) { dmg.v += +z.value || 0; if (r.type && dmg.ty.indexOf(r.type) < 0) dmg.ty.push(r.type); } });
     if (!pills.length) pills.push({ label: ritual ? 'Als Ritual gewirkt' : 'Gewirkt', value: '✓', detail: ritual ? 'Dauert 10 Minuten länger' : '', tone: 'info' });
     var sub = (sp.level > 0 ? (ritual ? 'Ritual, kein Platz verbraucht' : 'Zauberplatz Grad ' + castLvl) : 'Zaubertrick');
     if (sp.level > 0 && !ritual && !ST.prepared[sp.id]) notes.push('Nicht als vorbereitet markiert.');
@@ -540,6 +587,7 @@
     showRoll(sp.name, sub, pills, aim ? aimOnMap(spellFx(sp, pills), aim) : fxOn() ? function () { askOutcome(spellFx(sp, pills)); } : null);
     if (notes.length) toast(notes.join(' '));
     save(); render();
+    });
   }
 
   /* ---------- Trefferpunkte ---------- */
@@ -583,16 +631,18 @@
   function useHitDie() {
     if (watching()) return;
     if (ST.hitDice < 1) { toast('Keine Trefferwürfel mehr übrig.'); return; }
+    dice('Trefferwürfel', function () { var q = D.roll('1d' + CHAR.hitDie, mod('CON')); D.tag({ label: 'Heilung' }); return q; }, function (r) {
     ST.hitDice--;
-    var r = D.roll('1d' + CHAR.hitDie, mod('CON'));
     var before = ST.hp, gain = Math.max(0, r.total), real = Math.min(gain, CHAR.hpMax - ST.hp);
     ST.hp += real;
     showRoll('Trefferwürfel', real + ' TP geheilt', [{ label: '1W' + CHAR.hitDie + ' + Kon', value: gain, detail: diceText(r), tone: '' }], function () { healFx(before); });
     save(); render();
+    });
   }
   function deathSave() {
     if (watching()) return;
-    var p = d20Pill('Todesrettungswurf', fxSum(['save:all']), null, { keys: ['save:all'] }), f0 = ST.death.f, ok = p.value >= 10, kind;
+    dice('Todesrettungswurf', function () { return d20Pill('Todesrettungswurf', fxSum(['save:all']), null, { keys: ['save:all'] }); }, function (p) {
+    var f0 = ST.death.f, ok = p.value >= 10, kind;
     if (p.nat20) { ST.hp = 1; ST.death = { s: 0, f: 0 }; kind = 'up'; }
     else if (p.nat1) { ST.death.f = Math.min(3, f0 + 2); kind = 'fail'; ok = false; }
     else if (ok) { ST.death.s = Math.min(3, ST.death.s + 1); kind = ST.death.s >= 3 ? 'stable' : 'ok'; }
@@ -605,6 +655,7 @@
       var a = [kind, f0, f1]; a.sub = sub; thenDeath('candle', a);
     });
     save(); render();
+    });
   }
   function deathSync() {
     var old = document.querySelector('.death'), show = PROF && isDead() && !ST.observe && !ui.deathHold && ui.tab !== 'profil';
@@ -876,9 +927,9 @@
             h('div', { text: 'Du bist auf ' + ui.concPrompt.name + ' konzentriert. Konstitutionsrettungswurf gegen SG ' + ui.concPrompt.dc + '.' }),
             h('div', { class: 'btnrow', style: 'margin-top:8px' }, [
               h('button', { class: 'btn spark sm', text: 'Wurf Kon ' + sg(saveBonus('CON')), onclick: function () {
-                var p = d20Pill('Konzentration', saveBonus('CON'), null, { keys: saveKeys('CON') }); p.detail += ' gegen SG ' + ui.concPrompt.dc + ': ' + (p.value >= ui.concPrompt.dc ? 'gehalten' : 'verloren');
+                dice('Konzentration', function () { return d20Pill('Konzentration', saveBonus('CON'), null, { keys: saveKeys('CON') }); }, function (p) { p.detail += ' gegen SG ' + ui.concPrompt.dc + ': ' + (p.value >= ui.concPrompt.dc ? 'gehalten' : 'verloren');
                 if (p.value < ui.concPrompt.dc) { ST.concentration = null; ui.concPrompt = null; save(); }
-                showRoll('Konzentration', '', [p]); render();
+                showRoll('Konzentration', '', [p]); render(); });
               } }),
               h('button', { class: 'btn sm ghost', text: 'Ignorieren', onclick: function () { ui.concPrompt = null; render(); } })
             ])
@@ -923,7 +974,7 @@
     })))]));
 
     root.appendChild(h('div', { class: 'grid vitals', style: 'margin-top:16px' }, [
-      statBtn('Rüstungsklasse' + (armorText() ? ' (' + armorText() + ')' : ' (tippen: Rüstung)'), armor(), armorModal, mageOn() || ST.shieldSpell),
+      Object.assign(statBtn('Rüstungsklasse' + (armorText() ? ' (' + armorText() + ')' : ' (tippen: Rüstung)'), armor(), armorModal, mageOn() || ST.shieldSpell), { id: 'acTile' }),
       statBtn(ST.initiative !== null && ST.initiative !== undefined ? 'Initiative (tippen: ändern)' : 'Initiative würfeln', ST.initiative !== null && ST.initiative !== undefined ? ST.initiative : sg(initBonus()), function () { if (ST.initiative !== null && ST.initiative !== undefined) initiativeModal(); else rollInitiative(); }, ST.initiative !== null && ST.initiative !== undefined),
       statBtn(speedLabel(), speedText()),
       statBtn('Übungsbonus', sg(pb())),
@@ -1019,16 +1070,17 @@
     withSlot(it, function (lvl) { useTurn(it.act, it.name, false, function () { doFeature(it, lvl); }); });
   }
   function doFeature(it, lvl) {
+    var fd = featureDiceAt(it, lvl);
+    dice(it.name, function () { if (!fd) return null; var q = dicePill(it.heal ? 'Heilung' : it.dtype || 'Wurf', fd, it.addLevel ? CHAR.level : 0, ui.crit && !it.heal && !!it.dtype); ui.crit = false; return q; }, function (p) {
     if (!payFeature(it, lvl)) return;
     if (it.fxSwitch && it.fx && it.fx.length) { ST.fxOn = ST.fxOn || {}; ST.fxOn[it.id] = true; }
     var f = featureDiceAt(it, lvl), paid = lvl ? 'Zauberplatz Grad ' + lvl : '';
     if (f) {
-      var extra = it.addLevel ? CHAR.level : 0;
-      var p = dicePill(it.heal ? 'Heilung' : it.dtype || 'Wurf', f, extra, ui.crit && !it.heal && !!it.dtype); ui.crit = false;
       var hp0 = ST.hp; if (it.heal) { ST.hp = Math.min(CHAR.hpMax, ST.hp + p.value); if (ST.hp > 0) ST.death = { s: 0, f: 0 }; }
       showRoll(it.name, [paid, it.magic ? 'magisch' : ''].filter(Boolean).join(', '), [p], function () { if (it.heal) healFx(hp0); });
     } else toast(it.name + ' genutzt.' + (paid ? ' ' + paid + ' verbraucht.' : ''));
     save(); render();
+    });
   }
   function weaponAttack(w) { return mod(w.abil) + (w.prof ? pb() : 0) + (+w.atkBonus || 0) + fxSum(['atk']); }
   function weaponDamage(w) {
@@ -1037,9 +1089,11 @@
   }
   /* Schaden würfeln. War es der letzte Treffer auf der Battlemap, bekommt der Spielleiter den Wert */
   function weaponDamageRoll(w) {
-    var p = dicePill('Schaden, ' + w.type, D.format(weaponDamage(w)), 0, ui.crit), hit = ui.mapHit; ui.crit = false;
+    dice(w.name + ', Schaden', function () { var q = dicePill('Schaden, ' + w.type, D.format(weaponDamage(w)), 0, ui.crit); ui.crit = false; return q; }, function (p) {
+    var hit = ui.mapHit;
     showRoll(w.name, w.magic ? 'magischer Schaden' : 'Schaden', [p], hit && hit.w === w.id ? function () { window.WizLink.damage(hit.id, p.value, w.type || ''); toast('Schaden an den Spielleiter geschickt.'); } : null);
     if (hit && hit.w === w.id) ui.mapHit = null;
+    });
   }
   function askDamage(w) {
     closeOutcome(); document.body.appendChild(h('div', { class: 'outcome', role: 'group', 'aria-label': 'Schaden würfeln' }, [h('b', { text: w.name }), h('button', { class: 'btn brass', id: 'mapDmg', text: 'Schaden würfeln: ' + deWuerfel(D.format(weaponDamage(w))) + (ui.crit ? ', kritisch' : ''), onclick: function () { closeOutcome(); weaponDamageRoll(w); } }), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Schließen', onclick: closeOutcome })]));
@@ -1155,7 +1209,7 @@
   function compHp(c) { var v = (ST.compHp || {})[c.id]; return v === undefined || v === null ? c.hpMax : Math.max(0, Math.min(c.hpMax, +v || 0)); }
   function setCompHp(c, v) { if (watching()) return; ST.compHp = Object.assign({}, ST.compHp); ST.compHp[c.id] = Math.max(0, Math.min(c.hpMax, v)); save(); render(); }
   /* Würfe des Begleiters: ohne Erschöpfung, Glück und Bonuswürfel des Helden */
-  function compRoll(c, what, bonus) { showRoll(c.name + ', ' + what, '', [d20Pill('Wurf', bonus, null, { comp: true })], null, { comp: true }); }
+  function compRoll(c, what, bonus) { dice(c.name + ', ' + what, function () { return [d20Pill('Wurf', bonus, null, { comp: true })]; }, function (p) { showRoll(c.name + ', ' + what, '', p, null, { comp: true }); }); }
   function companionPanel() {
     return h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Begleiter' })].concat(CHAR.companions.map(function (c) {
       var hp = compHp(c), pct = hp / c.hpMax * 100, amt = h('input', { type: 'number', inputmode: 'numeric', min: '0', class: 'compamt', placeholder: 'Menge', 'aria-label': 'Menge für ' + c.name });
@@ -1176,7 +1230,7 @@
           h('div', {}, c.rolls.map(function (r) {
             return h('div', { class: 'wrow' }, [
               h('button', { class: 'rowbtn', onclick: function () { compRoll(c, r.name, r.bonus); } }, [h('span', { class: 'nm', text: r.name }), h('span', { class: 'bv', text: sg(r.bonus) })]),
-              r.dice ? h('button', { class: 'tag', text: deWuerfel(r.dice) + (r.type ? ' ' + r.type : ''), onclick: function () { var p = dicePill('Schaden' + (r.type ? ', ' + r.type : ''), r.dice, 0, ui.crit); ui.crit = false; showRoll(c.name + ', ' + r.name, 'Schaden', [p], null, { comp: true }); } }) : null
+              r.dice ? h('button', { class: 'tag', text: deWuerfel(r.dice) + (r.type ? ' ' + r.type : ''), onclick: function () { dice(c.name + ', ' + r.name, function () { var q = dicePill('Schaden' + (r.type ? ', ' + r.type : ''), r.dice, 0, ui.crit); ui.crit = false; return q; }, function (p) { showRoll(c.name + ', ' + r.name, 'Schaden', [p], null, { comp: true }); }); } }) : null
             ]);
           })),
           c.marks.length ? h('div', { class: 'compmarks' }, c.marks.map(function (k) {
@@ -1300,7 +1354,7 @@
     var hasDmg = sp.roll.some(function (r) { return r.kind === 'dmg' || r.kind === 'darts'; });
     sp.roll.forEach(function (r) {
       if (r.kind === 'save') { btns.push(h('span', { class: 'save-info', text: 'Ziele: Rettungswurf ' + abilShort(r.abil) + ' gegen SG ' + spellDC() + (r.half ? ', Erfolg halbiert den Schaden' : '') })); return; }
-      btns.push(h('button', { class: 'btn sm', text: rollLabel(sp, r, castLvl), onclick: function () { showRoll(sp.name, r.label || 'Wurf', spellRollPills(sp, r, sp.level === 0 ? 0 : castLvl)); render(); } }));
+      btns.push(h('button', { class: 'btn sm', text: rollLabel(sp, r, castLvl), onclick: function () { dice(sp.name, function () { return spellRollPills(sp, r, sp.level === 0 ? 0 : castLvl); }, function (p) { showRoll(sp.name, r.label || 'Wurf', p); render(); }); } }));
     });
     var rolls = btns.length ? h('div', { class: 'rollbtns' }, btns.concat(hasDmg ? [h('label', { class: 'crit' }, [h('input', { type: 'checkbox', checked: ui.crit, onchange: function (e) { ui.crit = e.target.checked; } }), 'Kritisch (Würfel verdoppelt)'])] : [])) : null;
     card.appendChild(h('div', { class: 'spell-b' }, [sheet, actions, rolls]));
@@ -1357,6 +1411,8 @@
         else showRoll('Eigener Wurf', f, [dicePill(D.format(p), f, 0, false)]);
       } catch (e) { toast(e.message + '. Beispiel: 2d6+3'); }
     }
+    root.appendChild(h('section', { class: 'panel' }, [h('h2', { text: 'Wer würfelt?' }), h('div', { class: 'condchips', id: 'whoRolls' }, [[false, 'Die App'], [true, 'Ich, mit echten Würfeln']].map(function (o) { return h('button', { class: 'chip', 'aria-pressed': String(!!ST.settings.hand === o[0]), text: o[1], onclick: function () { ST.settings.hand = o[0]; save(); render(); } }); })),
+      h('p', { class: 'muted small', style: 'margin:10px 0 0', text: ST.settings.hand ? 'Tippst du auf einen Angriff, Zauber oder Wert, zeigt die App, was du würfeln musst, und du trägst die Augen ein. Die freien Würfel hier unten wirft weiterhin die App.' : 'Mit echten Würfeln zeigt dir die App, was du würfeln musst, und rechnet den Bonus dazu.' })]));
     root.appendChild(h('section', { class: 'panel' }, [
       h('div', { class: 'btnrow', style: 'justify-content:space-between;margin-bottom:12px' }, [h('h2', { style: 'margin:0', text: 'Freie Würfel' }), h('div', { class: 'btnrow' }, [stepper('Anzahl', function () { return freeCount; }, function (v) { freeCount = v; }, 1, 20), stepper('Bonus', function () { return freeMod; }, function (v) { freeMod = v; }, -10, 20)])]),
       h('div', { class: 'grid dice-grid' }, sides.map(function (s) {
@@ -1830,6 +1886,7 @@
     use(PR.active());
     window.addEventListener('pagehide', flush);
     window.addEventListener('scroll', miniSync, { passive: true });
+    window.addEventListener('resize', miniSync);
     ['gesturestart', 'gesturechange'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});

@@ -948,6 +948,7 @@ window.WizConfig = function (api) {
       select('Sprungweiten', C.jumpMode, [['haus', 'Formel eurer Runde (Stärke und Geschicklichkeit)'], ['standard', 'Grundregel (nur Stärke)']], function (v) { C.jumpMode = v; done(); }),
       check('Fester Bonus auf Zauberschaden (Hausregel)', set, 'damageBonusOn', true),
       set.damageBonusOn ? h('div', { class: 'bgrid' }, [num('Bonus pro Schadenswurf', set, 'spellDamageBonus', 0, 30)]) : null,
+      select('Wer würfelt?', set.hand ? 'hand' : 'app', [['app', 'Die App würfelt'], ['hand', 'Ich würfle mit echten Würfeln und trage die Augen ein']], function (v) { set.hand = v === 'hand'; done(); }),
       check('3D-Würfelanimation in der Bildmitte', set, 'diceAnim'), check('Kampf-, Zauber- und Rasteffekte (Abfrage nach dem Wurf)', set, 'fx'), check('Animation bei Schaden, Heilung und Temp. TP', set, 'hpFx'), check('Ton bei Würfeln und Effekten', set, 'sound')
     ]));
     var L = C.load;

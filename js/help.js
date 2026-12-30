@@ -21,6 +21,7 @@ window.WIZ_HELP = {
     ['Edelsteine', 'Jeder steht für einen Zauberplatz oder eine Aufladung. Antippen verbraucht ihn, noch mal antippen holt ihn zurück. Große Vorräte wie Handauflegen zählst du mit −5, −1, +1 und +5.'],
     ['Rüstungsklasse', 'Antippen, um Rüstung, Schild oder Schutzzauber zu wechseln.'],
     ['Initiative', 'Antippen würfelt. Noch mal antippen: Wert ändern, neu würfeln oder „Kampf beendet“. Solange sie läuft, rückt „Im Kampf“ nach oben.'],
+    ['Mit echten Würfeln spielen', 'Auf der Seite „Würfel“ oder beim Bearbeiten unter „Hausregeln und Regelstand“ einstellen. Tippst du dann auf einen Angriff, Zauber oder Wert, steht da zum Beispiel „W20 + 7“. Du würfelst am Tisch, trägst nur die Augen ein, und die App rechnet den Bonus dazu. Lässt du ein Feld leer, würfelt die App.'],
     ['Bonuswürfel', 'Für Würfel, die du von anderen bekommst, zum Beispiel vom Barden oder durch Segnen. Kachel antippen und Würfel wählen. Nach einem W20-Wurf erscheint er unten in der Leiste: Antippen zählt ihn dazu. Mit dem Haken „bleibt nach dem Wurf erhalten“ kannst du ihn bei jedem Wurf nutzen, bis du ihn entfernst oder rastest.'],
     ['Zustände', 'Antippen schaltet sie ein und aus. Darunter siehst du, was sie bewirken. Vorteil oder Nachteil stellst du selbst ein.'],
     ['Im Kampf', 'Auf den Namen der Waffe tippen würfelt den Angriff. „Getroffen“, „Daneben“ oder „Getötet“ spielt danach nur die Animation ab. Den Schaden würfelst du mit dem Feld daneben. Tippst du auf einen Zauber, öffnet sich seine Karte.'],

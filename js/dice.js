@@ -42,23 +42,35 @@
     return out || '0';
   }
 
+  /* Echte Würfel: record(fn) sammelt, welche Würfe fn braucht, ohne zu würfeln. feed(Werte, fn) führt fn mit den eingetragenen
+     Augensummen aus (null = dieser Wurf kommt doch von der App). tag() gibt den zuletzt gebrauchten Würfen ihre Beschriftung. */
+  var need = null, given = null, tagged = 0;
+  function record(fn) { need = []; tagged = 0; try { fn(); return need; } finally { need = null; } }
+  function feed(vals, fn) { given = vals.slice(); try { return fn(); } finally { given = null; } }
+  function tag(t) { if (!need) return; for (; tagged < need.length; tagged++) for (var k in t) need[tagged][k] = t[k]; }
+  function next() { return given && given.length ? given.shift() : null; }
+
   /* Würfelt eine Formel. extraMod wird zusätzlich addiert. */
   function roll(formula, extraMod, rng) {
     var p = typeof formula === 'string' ? parse(formula) : formula;
     var groups = [], sum = 0;
-    p.dice.forEach(function (d) {
-      var vals = [];
-      for (var i = 0; i < d.n; i++) vals.push(randInt(d.sides, rng));
+    var hand = false;
+    p.dice.forEach(function (d, gi) {
+      if (need) need.push({ n: d.n, sides: d.sides, sign: d.sign, mod: gi ? 0 : p.mod + (extraMod || 0) });
+      var vals = [], v = need ? d.n : next();
+      if (v !== null) { vals.push(v); hand = true; } else for (var i = 0; i < d.n; i++) vals.push(randInt(d.sides, rng));
       var sub = vals.reduce(function (a, b) { return a + b; }, 0);
       sum += d.sign * sub;
       groups.push({ n: d.n, sides: d.sides, sign: d.sign, values: vals, sum: sub });
     });
     var mod = p.mod + (extraMod || 0);
-    return { groups: groups, mod: mod, total: sum + mod, formula: format({ dice: p.dice, mod: mod }) };
+    return { groups: groups, mod: mod, total: sum + mod, formula: format({ dice: p.dice, mod: mod }), hand: hand };
   }
 
   /* d20-Wurf mit Modifikator. mode: 'adv' | 'dis' | undefined */
   function d20(mod, mode, rng) {
+    if (need) need.push({ n: 1, sides: 20, sign: 1, mod: mod, d20: true, mode: mode || null });
+    var own = need ? 10 : next(); if (own !== null) return { rolls: [own], kept: own, mod: mod, total: own + mod, mode: mode || null, crit: own === 20, fumble: own === 1, hand: true };
     var a = randInt(20, rng), b = (mode === 'adv' || mode === 'dis') ? randInt(20, rng) : null;
     var kept = a;
     if (b !== null) kept = mode === 'adv' ? Math.max(a, b) : Math.min(a, b);
@@ -89,6 +101,6 @@
   function profBonus(level) { return Math.floor((level - 1) / 4) + 2; }
   function signed(n) { return (n >= 0 ? '+' : '−') + Math.abs(n); }
 
-  var api = { randInt: randInt, parse: parse, format: format, roll: roll, d20: d20, addDice: addDice, cantripTier: cantripTier, scaleCantrip: scaleCantrip, abilityMod: abilityMod, profBonus: profBonus, signed: signed };
+  var api = { record: record, feed: feed, tag: tag, randInt: randInt, parse: parse, format: format, roll: roll, d20: d20, addDice: addDice, cantripTier: cantripTier, scaleCantrip: scaleCantrip, abilityMod: abilityMod, profBonus: profBonus, signed: signed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WizDice = api;
 })(typeof window !== 'undefined' ? window : globalThis);
