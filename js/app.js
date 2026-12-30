@@ -360,7 +360,8 @@
         closeOutcome(); if (res === 'kein' || res === 'ab') { if (res === 'ab') toast('Zielwahl auf der Karte abgebrochen.'); askOutcome(o); return; }
         var word = res === 'kill' ? 'Getötet!' : res === 'miss' ? (o.save ? 'Ausgewichen!' : 'Daneben!') : (o.save ? 'Erwischt!' : 'Treffer!');
         if (a.sh) toast(n ? n + (n === 1 ? ' Ziel' : ' Ziele') + ' in der Fläche' + (kd ? ', ' + kd + ' besiegt' : '') : 'Niemand in der Fläche');
-        var play = function () { if (anim.finish) { setTimeout(play, 300); return; } if (fxOn()) playFx(o.kind, res, word); else if (!a.sh) toast(word); }; play();
+        ui.mapKind = o.kind; var w = a.weapon && res === 'hit' && a.weapon.dice ? a.weapon : null; ui.mapHit = w ? { w: w.id, id: a.id } : null;
+        var play = function () { if (anim.finish) { setTimeout(play, 300); return; } if (fxOn()) playFx(o.kind, res, word); else if (!a.sh) toast(word); if (w) askDamage(w); }; play();
       });
       if (!sent) { askOutcome(o); return; }
       closeOutcome();
@@ -475,7 +476,7 @@
     var pill = d20Pill('Wurf', atk, null, { critFrom: CHAR.traits.crit19 ? 19 : 20, keys: ['atk'] });
     if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
     var o = { kind: window.WizFx ? window.WizFx.weaponKind(w.name, w.type) : 'sword', title: w.name, auto: pill.nat1 ? 'miss' : null, noMiss: pill.tone === 'crit' };
-    showRoll(w.name + ', Angriff', w.range || '', [pill], window.WizLink.ready ? aimOnMap(o, { n: w.name, r: w.range || '', ty: w.type || '', roll: true, crit: pill.tone === 'crit' }) : fxOn() ? function () { askOutcome(o); } : null);
+    showRoll(w.name + ', Angriff', w.range || '', [pill], window.WizLink.ready ? aimOnMap(o, { weapon: w, n: w.name, r: w.range || '', ty: w.type || '', roll: true, crit: pill.tone === 'crit' }) : fxOn() ? function () { askOutcome(o); } : null);
   }
 
   /* Würfel eines Zauber-Eintrags */
@@ -529,12 +530,13 @@
     }
     if (sp.effect === 'mageArmor') ST.mageArmor = true;
     var pills = [];
-    sp.roll.forEach(function (r) { if (!r.later) pills = pills.concat(spellRollPills(sp, r, castLvl)); });
+    var dmg = { v: 0, ty: [] }; sp.roll.forEach(function (r) { if (r.later) return; var add = spellRollPills(sp, r, castLvl), z = add[add.length - 1]; pills = pills.concat(add); if ((r.kind === 'dmg' || r.kind === 'darts') && z) { dmg.v += +z.value || 0; if (r.type && dmg.ty.indexOf(r.type) < 0) dmg.ty.push(r.type); } });
     if (!pills.length) pills.push({ label: ritual ? 'Als Ritual gewirkt' : 'Gewirkt', value: '✓', detail: ritual ? 'Dauert 10 Minuten länger' : '', tone: 'info' });
     var sub = (sp.level > 0 ? (ritual ? 'Ritual, kein Platz verbraucht' : 'Zauberplatz Grad ' + castLvl) : 'Zaubertrick');
     if (sp.level > 0 && !ritual && !ST.prepared[sp.id]) notes.push('Nicht als vorbereitet markiert.');
     if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
     var aim = window.WizLink.ready && window.WizFx ? spellAim(sp, pills) : null;
+    if (aim) { aim.dmg = dmg.v ? { v: dmg.v, ty: dmg.ty.join(', ') } : null; aim.half = sp.roll.some(function (r) { return r.kind === 'save' && r.half; }); }
     showRoll(sp.name, sub, pills, aim ? aimOnMap(spellFx(sp, pills), aim) : fxOn() ? function () { askOutcome(spellFx(sp, pills)); } : null);
     if (notes.length) toast(notes.join(' '));
     save(); render();
@@ -645,6 +647,26 @@
     /* Tippt gerade jemand, bleibt die Seite stehen, sonst wäre die Eingabe weg; der Kopf zeigt den Wert trotzdem */
     if (ui.tab !== 'profil') { if (typing()) renderHead(); else render(); }
     toast(v === null ? 'Initiative vom Spielleiter gelöscht.' : 'Initiative vom Spielleiter: ' + v);
+  }
+  /* Zustände, die der Spielleiter auf der Karte setzt oder entfernt */
+  function linkConds(add, weg) {
+    if (!ST || ST.observe) return; var known = window.WIZ_SRDDATA.conditions.map(function (c) { return c.name; }), on = activeConds(), neu = [], alt = [];
+    add.forEach(function (n) { if (n === 'Erschöpft' ? !+ST.exhaustion : known.indexOf(n) >= 0 && !on[n]) neu.push(n); });
+    weg.forEach(function (n) { if (n === 'Erschöpft' ? +ST.exhaustion > 0 : (ST.conditions || []).indexOf(n) >= 0) alt.push(n); });
+    if (!neu.length && !alt.length) return;
+    function put(o) {
+      var l = (o.conditions || []).filter(function (n) { return alt.indexOf(n) < 0; });
+      neu.forEach(function (n) { if (n === 'Erschöpft') o.exhaustion = Math.max(1, +o.exhaustion || 0); else if (l.indexOf(n) < 0) l.push(n); });
+      if (alt.indexOf('Erschöpft') >= 0) o.exhaustion = 0;
+      if (alt.indexOf('Bewusstlos') >= 0 && (o.conditions || []).indexOf('Bewusstlos') >= 0 && l.indexOf('Liegend') < 0) l.push('Liegend'); /* wer zu sich kommt, liegt noch */
+      o.conditions = l;
+    }
+    /* wie bei der Initiative: Vorgaben des Spielleiters macht „Rückgängig“ nicht ungeschehen */
+    var before = snap(); put(ST); var conc = ''; if (ST.concentration && activeConds()['Kampfunfähig']) { conc = ' Konzentration auf ' + ST.concentration + ' beendet.'; ST.concentration = null; }
+    var now = snap(); ui.undo = ui.undo.map(function (t) { var o = JSON.parse(t); put(o); if (conc) o.concentration = null; return JSON.stringify(o); }).filter(function (t, i, all) { return t !== (i + 1 < all.length ? all[i + 1] : now); });
+    if (before !== now) ui.snap = now; save();
+    if (ui.tab !== 'profil') { if (typing()) renderHead(); else render(); }
+    toast('Spielleiter: ' + (neu.length ? 'Du bist jetzt ' + neu.join(', ') + '.' : '') + (alt.length ? (neu.length ? ' ' : '') + 'Nicht mehr ' + alt.join(', ') + '.' : '') + conc);
   }
   function hasInit() { return ST.initiative !== null && ST.initiative !== undefined; }
   function features() { return PROF.content.features.reduce(function (a, g) { return a.concat(g.items); }, []); }
@@ -1013,12 +1035,23 @@
     var p = w.dice ? D.parse(w.dice) : { dice: [], mod: 0 };
     return { dice: p.dice, mod: p.mod + (w.addMod === false ? 0 : mod(w.abil)) };
   }
+  /* Schaden würfeln. War es der letzte Treffer auf der Battlemap, bekommt der Spielleiter den Wert */
+  function weaponDamageRoll(w) {
+    var p = dicePill('Schaden, ' + w.type, D.format(weaponDamage(w)), 0, ui.crit), hit = ui.mapHit; ui.crit = false;
+    showRoll(w.name, w.magic ? 'magischer Schaden' : 'Schaden', [p], hit && hit.w === w.id ? function () { window.WizLink.damage(hit.id, p.value, w.type || ''); toast('Schaden an den Spielleiter geschickt.'); } : null);
+    if (hit && hit.w === w.id) ui.mapHit = null;
+  }
+  function askDamage(w) {
+    closeOutcome(); document.body.appendChild(h('div', { class: 'outcome', role: 'group', 'aria-label': 'Schaden würfeln' }, [h('b', { text: w.name }), h('button', { class: 'btn brass', id: 'mapDmg', text: 'Schaden würfeln: ' + deWuerfel(D.format(weaponDamage(w))) + (ui.crit ? ', kritisch' : ''), onclick: function () { closeOutcome(); weaponDamageRoll(w); } }), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Schließen', onclick: closeOutcome })]));
+  }
+  /* Der Spielleiter hat den Schaden abgezogen und das Ziel ist besiegt */
+  function linkKill(name) { var play = function () { if (anim.finish || document.querySelector('.fx-stage')) { setTimeout(play, 400); return; } toast(name + ' ist besiegt!'); if (fxOn()) playFx(ui.mapKind || 'sword', 'kill', 'Getötet!'); }; play(); }
   function weaponRow(w) {
     var atk = weaponAttack(w), dmg = weaponDamage(w), left = +w.uses > 0 ? +w.uses - Math.min(+w.uses, ST.resUsed[w.id] || 0) : null;
     var info = [w.range, w.magic ? 'magisch' : '', w.note].filter(Boolean).join(', ');
     return h('div', { class: 'wrow' }, [
       h('button', { class: 'rowbtn', onclick: function () { useTurn(w.act || 'aktion', 'Angriff', false, function () { weaponAttackRoll(w, atk); }); } }, [h('span', { class: 'nm' }, [w.name, h('span', { class: 'muted small', text: '  ' + info })]), h('span', { class: 'bv', text: sg(atk) })]),
-      w.dice ? h('button', { class: 'tag', text: deWuerfel(D.format(dmg)) + ' ' + w.type, onclick: function () { var p = dicePill('Schaden, ' + w.type, D.format(dmg), 0, ui.crit); ui.crit = false; showRoll(w.name, w.magic ? 'magischer Schaden' : 'Schaden', [p]); } }) : null,
+      w.dice ? h('button', { class: 'tag', text: deWuerfel(D.format(dmg)) + ' ' + w.type, onclick: function () { weaponDamageRoll(w); } }) : null,
       left !== null ? h('button', { class: 'tag', disabled: left < 1, text: 'Aufladung ' + left + '/' + w.uses, onclick: function () { if (spend(w)) { save(); render(); toast('Aufladung von ' + w.name + ' verbraucht.'); } } }) : null
     ]);
   }
@@ -1793,7 +1826,7 @@
       open: function (id) { flush(); use(PR.open(id)); refresh(); },
       remove: function (id) { flush(); PR.remove(id); if (PROF && PROF.id === id) use(PR.active()); if (!PROF) ui.tab = 'held'; refresh(); }
     });
-    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, initiative: linkInit, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
+    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, initiative: linkInit, conditions: linkConds, killed: linkKill, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
     use(PR.active());
     window.addEventListener('pagehide', flush);
     window.addEventListener('scroll', miniSync, { passive: true });

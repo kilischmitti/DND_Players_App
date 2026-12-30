@@ -20,8 +20,9 @@
   /* a: Beschreibung des Angriffs, done(res, n, kd) mit res hit, miss, kill, ab (dort abgebrochen) oder kein (kein Spielergerät) */
   function attack(a, done) {
     if (!ready()) return false; var r = new Uint32Array(2); crypto.getRandomValues(r); a.id = r[0].toString(36) + r[1].toString(36) + 'a'; a.t = 'ang';
-    wait = { id: a.id, done: done }; post(a); return true;
+    wait = { id: a.id, done: done }; var out = Object.assign({}, a); delete out.weapon; post(out); return true;
   }
+  function damage(id, v, ty) { post({ t: 'scha', id: id, v: v, ty: ty }); }
   function cancel() { if (wait) { post({ t: 'angWeg', id: wait.id }); wait = null; } }
   var NUM = { ein: 1, eins: 1, einem: 1, zwei: 2, drei: 3, vier: 4, 'fünf': 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, 'zwölf': 12 }, N = '(\\d+(?:[.,]\\d+)?|' + Object.keys(NUM).join('|') + ')';
   function val(s) { return NUM[s.toLowerCase()] || +s.replace(',', '.'); }
@@ -57,6 +58,8 @@
           if (c !== conn || !m) return; heard = Date.now(); if (!L.at || heard - L.at > 60000) { L.at = heard; write(); }
           if (m.t === 'liste' && Array.isArray(m.figs)) { figs = m.figs.slice(0, 40); you = m.you || null; tisch = +m.tisch || 0; var fg = L.figs[pid()]; if (!you && fg && figs.some(function (f) { return f.id === fg.id && f.by; })) { delete L.figs[pid()]; write(); push(true); } if (you) { L.figs[pid()] = { id: String(you.id), name: String(you.name) }; write(); lastSent = lastSent && JSON.stringify({ t: 'held', dev: L.dev, fig: L.figs[pid()], d: A.data() }); } A.head(); if (dlg) dlg(); }
           else if (m.t === 'ini' && (m.v === null || (isFinite(m.v) && Math.abs(m.v) < 100))) { A.initiative(m.v === null ? null : Math.round(m.v)); push(true); /* Empfang bestätigen */ }
+          else if (m.t === 'zust') { var nm = function (l) { return Array.isArray(l) ? l.slice(0, 20).map(function (x) { return String(x).slice(0, 24); }) : []; }; A.conditions(nm(m.add), nm(m.weg)); push(true); /* Empfang bestätigen */ }
+          else if (m.t === 'tot') A.killed(String(m.n || 'Gegner').slice(0, 40));
           else if (m.t === 'erg') { if (wait && m.id === wait.id) result(m); }
           else if (m.t === 'frei') { delete L.figs[pid()]; you = null; write(); push(true); A.head(); if (dlg) dlg(); }
         });
@@ -106,5 +109,5 @@
     /* Am selben Spielabend verbindet sich die App nach einem Neustart von allein */
     if (L.on && L.code && Date.now() - (L.at || 0) < 12 * 3600e3) { wanted = true; open(); } else if (L.on) { L.on = false; write(); }
   }
-  root.WizLink = { attack: attack, cancel: cancel, shape: shape, get ready() { return ready(); }, get waiting() { return !!wait; }, init: init, button: button, show: show, changed: function () { if (wanted && !sendT) sendT = setTimeout(push, 120); }, get state() { return state; }, get you() { return you; } };
+  root.WizLink = { attack: attack, damage: damage, cancel: cancel, shape: shape, get ready() { return ready(); }, get waiting() { return !!wait; }, init: init, button: button, show: show, changed: function () { if (wanted && !sendT) sendT = setTimeout(push, 120); }, get state() { return state; }, get you() { return you; } };
 })(window);
