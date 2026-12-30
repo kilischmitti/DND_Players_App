@@ -38,7 +38,7 @@
   function $(id) { return document.getElementById(id); }
 
   /* ---------- Rückgängig: merkt sich die Spielwerte vor jeder Änderung ---------- */
-  var UNDO_KEYS = ['hp', 'temp', 'death', 'slotsUsed', 'resUsed', 'hitDice', 'concentration', 'mageArmor', 'shieldSpell', 'recoveryUsed', 'miUsed', 'turn', 'exhaustion', 'conditions', 'inspiration', 'bonusDice', 'fxOn', 'initiative', 'observe', 'spellItemOn'];
+  var UNDO_KEYS = ['hp', 'temp', 'death', 'slotsUsed', 'resUsed', 'hitDice', 'concentration', 'mageArmor', 'shieldSpell', 'recoveryUsed', 'miUsed', 'turn', 'exhaustion', 'conditions', 'inspiration', 'bonusDice', 'fxOn', 'compHp', 'initiative', 'observe', 'spellItemOn'];
   function snap() { var o = {}; UNDO_KEYS.forEach(function (k) { o[k] = ST[k] === undefined ? null : ST[k]; }); return JSON.stringify(o); }
   function track() {
     if (!ST) return;
@@ -48,6 +48,7 @@
   }
   function undoText(a, b) {
     if (a.hp !== b.hp) return 'TP wieder ' + b.hp;
+    if (JSON.stringify(a.compHp) !== JSON.stringify(b.compHp)) return 'TP des Begleiters wie vorher';
     if (a.temp !== b.temp) return 'Temporäre TP wieder ' + b.temp;
     if (JSON.stringify(a.slotsUsed) !== JSON.stringify(b.slotsUsed)) return 'Zauberplätze zurückgesetzt';
     if (JSON.stringify(a.resUsed) !== JSON.stringify(b.resUsed)) return 'Aufladungen zurückgesetzt';
@@ -258,11 +259,11 @@
       var adv = mode === 'adv' || more.some(function (x) { return x.e.how === 'adv'; }), dis = mode === 'dis' || more.some(function (x) { return x.e.how === 'dis'; });
       if (more.length) { fromFx = more.map(function (x) { return (x.e.how === 'adv' ? 'Vorteil' : 'Nachteil') + ': ' + x.name; }).join(', ') + (adv && dis ? ', hebt sich auf' : ''); mode = adv === dis ? null : adv ? 'adv' : 'dis'; }
     }
-    var worn = 2 * (+ST.exhaustion || 0);
+    var worn = opt.comp ? 0 : 2 * (+ST.exhaustion || 0);
     var r = D.d20(bonus - worn, mode);
     if (!forceMode) ui.mode = null;
     var note = fromFx ? ' · ' + fromFx : '';
-    if (CHAR.traits.lucky && r.kept === 1) { var n = D.randInt(20); r.rolls[r.rolls.indexOf(1)] = n; r.kept = r.rolls.length < 2 ? n : mode === 'dis' ? Math.min.apply(null, r.rolls) : Math.max.apply(null, r.rolls); note += ' · Glück: 1 neu gewürfelt'; }
+    if (CHAR.traits.lucky && !opt.comp && r.kept === 1) { var n = D.randInt(20); r.rolls[r.rolls.indexOf(1)] = n; r.kept = r.rolls.length < 2 ? n : mode === 'dis' ? Math.min.apply(null, r.rolls) : Math.max.apply(null, r.rolls); note += ' · Glück: 1 neu gewürfelt'; }
     if (opt.min10 && r.kept < 10) { note += ' · Verlässliches Talent: ' + r.kept + ' zählt als 10'; }
     var used = opt.min10 ? Math.max(10, r.kept) : r.kept;
     if (worn) note += ' · Erschöpfung −' + worn;
@@ -398,7 +399,7 @@
   /* Bonuswürfel (Barde, Segnen, Göttliche Führung …): zählen zum letzten W20-Wurf, jeder höchstens einmal pro Wurf */
   function bonusDice() { return ST.bonusDice || (ST.bonusDice = []); }
   function bonusTarget(b) {
-    var e = ui.last; if (!e || (b && e.bonusUsed && e.bonusUsed.indexOf(b.id) >= 0)) return null;
+    var e = ui.last; if (!e || e.comp || (b && e.bonusUsed && e.bonusUsed.indexOf(b.id) >= 0)) return null;
     var p = e.bonusUsed ? e.pills[0] : e.pills.filter(function (x) { return x.dice && x.dice.some(function (d) { return d.sides === 20; }); })[0];
     return p ? { title: e.baseTitle || e.title, entry: e, pill: p } : null;
   }
@@ -604,7 +605,7 @@
   }
   function typing() {
     var a = document.activeElement;
-    return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox') || !!(($('hpamt') || {}).value);
+    return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox') || !!(($('hpamt') || {}).value) || [].some.call(document.querySelectorAll('.compamt'), function (x) { return !!x.value; });
   }
   /* Initiative vom Spielleiter übernehmen (gewürfelt oder geändert auf der Battlemap) */
   function linkInit(v) {
@@ -637,6 +638,7 @@
   function emptySlots() { LV.forEach(function (l) { ST.slotsUsed[l] = 0; }); }
   function longRest() {
     if (watching()) return;
+    (CHAR.companions || []).forEach(function (c) { if (compHp(c) > 0) delete ST.compHp[c.id]; });
     ST.hp = CHAR.hpMax; ST.temp = 0; emptySlots(); ST.bonusDice = []; ST.fxOn = {}; resetResources('lang');
     var back = CHAR.traits.allHitDice ? CHAR.hitDiceMax : Math.max(1, Math.floor(CHAR.hitDiceMax / 2));
     ST.hitDice = Math.min(CHAR.hitDiceMax, ST.hitDice + back);
@@ -918,6 +920,7 @@
     }));
     root.appendChild(conditionPanel());
     if (!fight) root.appendChild(combatPanel());
+    if ((CHAR.companions || []).length) root.appendChild(companionPanel());
     root.appendChild(ab);
   }
 
@@ -1087,6 +1090,43 @@
       ex ? info('Erschöpfung: Regeltext', R.exhaustion) : null
     ].concat(R.conditions.filter(function (c) { return on[c.name]; }).map(function (c) { return info(c.name + ': Was bedeutet das?', c.text); }),
       [names.length ? h('p', { class: 'muted small', text: 'Vorteil oder Nachteil beim Würfeln stellst du selbst oben ein.' }) : null]));
+  }
+  /* ---------- Begleiter ---------- */
+  function compHp(c) { var v = (ST.compHp || {})[c.id]; return v === undefined || v === null ? c.hpMax : Math.max(0, Math.min(c.hpMax, +v || 0)); }
+  function setCompHp(c, v) { if (watching()) return; ST.compHp = Object.assign({}, ST.compHp); ST.compHp[c.id] = Math.max(0, Math.min(c.hpMax, v)); save(); render(); }
+  /* Würfe des Begleiters: ohne Erschöpfung, Glück und Bonuswürfel des Helden */
+  function compRoll(c, what, bonus) { showRoll(c.name + ', ' + what, '', [d20Pill('Wurf', bonus, null, { comp: true })], null, { comp: true }); }
+  function companionPanel() {
+    return h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Begleiter' })].concat(CHAR.companions.map(function (c) {
+      var hp = compHp(c), pct = hp / c.hpMax * 100, amt = h('input', { type: 'number', inputmode: 'numeric', min: '0', class: 'compamt', placeholder: 'Menge', 'aria-label': 'Menge für ' + c.name });
+      function by(n) { return function () { setCompHp(c, hp + n); }; }
+      function val(sign) { return function () { var n = Math.max(0, Math.floor(+amt.value || 0)); amt.value = ''; if (n) setCompHp(c, hp + sign * n); }; }
+      function fact(l, v) { return v ? h('div', { class: 'compfact' }, [h('b', { text: String(v) }), h('span', { text: l })]) : null; }
+      return h('details', { class: 'comp', open: !(ST.compShut || {})[c.id], ontoggle: function (e) { var shut = !e.target.open; if (!!(ST.compShut || {})[c.id] === shut) return; ST.compShut = ST.compShut || {}; ST.compShut[c.id] = shut; save(); } }, [
+        h('summary', {}, [c.img ? h('img', { src: c.img, alt: '' }) : null, h('span', { class: 'compname' }, [h('b', { text: c.name || 'Begleiter' }), c.kind ? h('span', { class: 'muted small', text: c.kind }) : null]), h('span', { class: 'comphp' + (hp === 0 ? ' zero' : '') }, ['TP ', h('b', { text: String(hp) }), ' / ' + c.hpMax])]),
+        h('div', { class: 'compbody' }, [
+          h('div', { class: 'bar' + (pct < 30 ? ' low' : '') }, [h('i', { style: 'width:' + pct + '%' })]),
+          hp === 0 ? h('div', { class: 'alert warn', text: c.name + ' hat 0 TP. Eine lange Rast füllt ihn dann nicht auf, Heilung schon.' }) : null,
+          h('div', { class: 'hp-ctl' }, [
+            h('button', { class: 'btn', text: '−5', onclick: by(-5) }), h('button', { class: 'btn', text: '−1', onclick: by(-1) }), h('button', { class: 'btn', text: '+1', onclick: by(1) }), h('button', { class: 'btn', text: '+5', onclick: by(5) }),
+            h('div', { class: 'hp-amount', role: 'group', 'aria-label': 'Eigene Menge für ' + c.name }, [amt, h('button', { class: 'btn danger', text: 'Schaden', onclick: val(-1) }), h('button', { class: 'btn brass', text: 'Heilung', onclick: val(1) })])
+          ]),
+          h('div', { class: 'compfacts' }, [fact('Rüstungsklasse', c.ac), fact('Bewegung', c.speed), fact('Passive Wahrnehmung', c.pp), fact('Empfindlich gegen', c.vuln), fact('Resistent gegen', c.resist), fact('Sprachen', c.langs)]),
+          h('div', { class: 'compabil' }, window.WIZ_ABILITIES.map(function (a) { return h('button', { class: 'btn', 'aria-label': c.name + ', ' + a.name + ' würfeln', onclick: function () { compRoll(c, a.name, c.mods[a.id]); } }, [h('span', { text: a.name }), h('b', { text: sg(c.mods[a.id]) })]); })),
+          h('div', {}, c.rolls.map(function (r) {
+            return h('div', { class: 'wrow' }, [
+              h('button', { class: 'rowbtn', onclick: function () { compRoll(c, r.name, r.bonus); } }, [h('span', { class: 'nm', text: r.name }), h('span', { class: 'bv', text: sg(r.bonus) })]),
+              r.dice ? h('button', { class: 'tag', text: deWuerfel(r.dice) + (r.type ? ' ' + r.type : ''), onclick: function () { var p = dicePill('Schaden' + (r.type ? ', ' + r.type : ''), r.dice, 0, ui.crit); ui.crit = false; showRoll(c.name + ', ' + r.name, 'Schaden', [p], null, { comp: true }); } }) : null
+            ]);
+          })),
+          c.marks.length ? h('div', { class: 'compmarks' }, c.marks.map(function (k) {
+            function step(n) { return function () { k.n = Math.max(0, k.n + n); save(); render(); }; }
+            return h('div', { class: 'compmark' }, [h('span', { text: k.name }), h('button', { class: 'btn sm', text: '−', disabled: k.n < 1, 'aria-label': k.name + ' verringern', onclick: step(-1) }), h('b', { text: String(k.n) }), h('button', { class: 'btn sm', text: '+', 'aria-label': k.name + ' erhöhen', onclick: step(1) })]);
+          })) : null,
+          c.note ? h('p', { class: 'compnote', text: c.note }) : null
+        ])
+      ]);
+    })));
   }
   function combatPanel() {
     var cols = ACTS.map(function (a) {

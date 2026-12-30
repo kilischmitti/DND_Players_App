@@ -168,6 +168,13 @@
     };
   }
   /* Olfine: Werte aus ihrem Charakterbogen (PDF, 29.12.2026). Zirkel der Sterne, Talente und Hintergrund in eigenen Worten, sonst SRD. */
+  /* Olfines Begleiter, Werte von ihrem Bogen */
+  window.WIZ_FRED_NOTE = 'RK 9, TP 10, Bewegung 6 m. Empfindlich gegen Feuer, resistent gegen Stich. Passive Wahrnehmung 10, spricht Gemeinsprache. Sieht ohne Bewegung aus wie ein Busch. Stä −4, Ges −1, Kon 0, Int 0, Wei 0, Cha −2';
+  window.WIZ_FRED = {
+    id: 'fred', name: 'Fred', kind: 'Magischer Busch', ac: 9, hpMax: 10, speed: '6 m', pp: 10, vuln: 'Feuer', resist: 'Stich', langs: 'Gemeinsprache',
+    mods: { STR: -4, DEX: -1, CON: 0, INT: 0, WIS: 0, CHA: -2 }, rolls: [], marks: [{ name: 'Fleißpunkte Intelligenz', n: 1 }, { name: 'Fleißpunkte Konstitution', n: 1 }],
+    note: 'Falsches Erscheinungsbild: Solange er sich nicht bewegt, sieht er aus wie ein gewöhnlicher Busch.'
+  };
   function olfine() {
     var spells = [
       ['goettliche-fuehrung', 14, { house: 'Durch die Sternenkarte' }], ['shillelagh', 14, { verbal: 'Macht der Natur!' }], ['flammen-erzeugen', 14, { verbal: 'Flambus existonius!' }],
@@ -213,10 +220,9 @@
         saveProf: { INT: true, WIS: true }, skillProf: { athletics: true, medicine: true, stealth: true, animal: true, insight: true, survival: true, perception: true },
         hpMax: 33, speed: '9 m', baseAC: 15, armorType: 'studded', armorMagic: 1, initBonus: 5, hitDie: 8, hitDiceMax: 5, darkvision: '18 m',
         armorProf: { light: true, medium: true, shield: true },
-        spellAbility: 'WIS', spellItemBonus: 2, spellItemName: 'Mondsichel', slotsMax: { 1: 4, 2: 3, 3: 2 }, prepMax: 10, load: { mode: 'haus' },
+        spellAbility: 'WIS', spellItemBonus: 2, spellItemName: 'Mondsichel', slotsMax: { 1: 4, 2: 3, 3: 2 }, prepMax: 10, load: { mode: 'haus' }, companions: [copy(window.WIZ_FRED)],
         bio: {
           alter: '22', geschlecht: 'w', gesinnung: 'rechtschaffen gut', groessenkat: 'mittel', groesse: '1,60 m', gewicht: '60 kg', augen: 'blau', haar: 'blau', flaw: 'Aalergie', portrait: 'img/olfine.jpg', talents: 'Wachsam\nEingeweihte der Magie (Kleriker)',
-          allies: [{ name: 'Fred (Busch)', note: 'RK 9, TP 10, Bewegung 6 m. Empfindlich gegen Feuer, resistent gegen Stich. Passive Wahrnehmung 10, spricht Gemeinsprache. Sieht ohne Bewegung aus wie ein Busch. Stä −4, Ges −1, Kon 0, Int 0, Wei 0, Cha −2' }],
           languages: ['Gemeinsprache', 'Elfisch', 'Celestisch', 'Druidisch'], tools: ['Kräuterkundeausrüstung', 'Panflöte', 'Kartografenwerkzeug'],
           weapons: ['Knüppel', 'Dolche', 'Wurfpfeile', 'Wurfspeere', 'Streitkolben', 'Kampfstäbe', 'Krummsäbel', 'Sicheln', 'Schleudern', 'Speere']
         }

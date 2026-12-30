@@ -28,6 +28,7 @@ window.WIZ_HELP = {
     ['Merkmale zum Einschalten', 'Die Kachel zeigt „An“ oder „Aus“. Eingeschaltet zählt die Wirkung bei jedem passenden Wurf. Benutzt du das Merkmal unter „Im Kampf“, schaltet es sich selbst ein, eine Rast schaltet es aus.'],
     ['Kritischer Schaden', 'Haken bei „Nächster Schaden kritisch“ setzen, dann den Schaden würfeln.'],
     ['Zugleiste', 'Hakt ab, was du in deinem Zug schon benutzt hast, und warnt bei doppelter Nutzung. „Neuer Zug“ macht alles wieder frei.'],
+    ['Begleiter', 'Eigene Karte mit TP und Würfen. Antippen der Kopfzeile klappt sie zu. Schaden gegen Empfindlichkeit oder Resistenz rechnest du selbst um. Eine lange Rast füllt die TP auf. Anlegen kannst du Begleiter unter „Charakter bearbeiten“.'],
     ['Attribute und Fertigkeiten', 'Ganz unten. Antippen würfelt Probe, Rettungswurf oder Fertigkeit. Ein gefüllter Punkt heißt „geübt“.'],
     ['Nur zuschauen', 'Sperrt Würfe, Zauber und TP, damit nichts aus Versehen passiert. Oben mit „Beenden“ wieder aufheben.']
   ]],
@@ -116,6 +117,11 @@ window.WIZ_HELP = {
     ['Verbraucht einen Zauberplatz', 'Haken setzen, wenn das Merkmal Zauberplätze kostet. Alte Aufladungen entfernt die App dabei.'],
     ['Wirkung auf Würfe und Werte', 'Bonus, Vorteil, Nachteil oder doppelter Übungsbonus auf Rettungswürfe, Attribute, Fertigkeiten, Initiative, Angriffe oder Rüstungsklasse. Unter „Worauf“ kannst du mehrere auswählen. Die App rechnet es selbst mit ein. Gilt es nur in einem Fall, bekommt es auf „Held“ einen eigenen Knopf. Mit Schalter wirkt es nur, solange du es einschaltest.'],
     ['Auswahlmöglichkeiten', 'Mit Komma getrennt eintragen. Jede wird unter „Im Kampf“ ein eigener Knopf.']
+  ]],
+  'c-begleiter': ['Begleiter anlegen', [
+    ['Werte', 'Trage Rüstungsklasse, TP und Modifikatoren ein. Der Begleiter erscheint dann mit eigener Karte auf der Seite „Held“.'],
+    ['Angriffe und weitere Würfe', 'Jeder Eintrag wird ein eigener Knopf. Mit Schadenswürfeln kommt ein zweiter Knopf für den Schaden dazu.'],
+    ['Zähler', 'Für alles, was du beim Begleiter mitzählen willst.']
   ]],
   'c-regeln': ['Regeln', [
     ['Besondere Fähigkeiten', 'Haken setzen, dann rechnet die App sie bei jedem passenden Wurf mit ein.'],

@@ -2,8 +2,8 @@
 window.WizConfig = function (api) {
   'use strict';
   var h = api.h, modal = api.modal, toast = api.toast, PR = window.WizProfiles, D = window.WizDice;
-  var SUBS = [['profile', 'Meine Charaktere'], ['basis', 'Grundwerte'], ['uebung', 'Übungen'], ['magie', 'Magie und Ressourcen'], ['zauber', 'Zauber'], ['waffen', 'Waffen'], ['merkmale', 'Merkmale'], ['regeln', 'Regeln']];
-  var STEPS = ['basis', 'uebung', 'magie', 'zauber', 'waffen', 'merkmale', 'regeln'];
+  var SUBS = [['profile', 'Meine Charaktere'], ['basis', 'Grundwerte'], ['uebung', 'Übungen'], ['magie', 'Magie und Ressourcen'], ['zauber', 'Zauber'], ['waffen', 'Waffen'], ['merkmale', 'Merkmale'], ['begleiter', 'Begleiter'], ['regeln', 'Regeln']];
+  var STEPS = ['basis', 'uebung', 'magie', 'zauber', 'waffen', 'merkmale', 'begleiter', 'regeln'];
   var sub = 'profile', spellQ = '', lib = { q: '', level: '', klass: '', ed: '', school: '', sort: 'level' };
   var ACT = [['aktion', 'Aktion'], ['bonus', 'Bonusaktion'], ['reaktion', 'Reaktion'], ['', 'keine']];
   var RESET = [['lang', 'langer Rast'], ['kurz', 'kurzer Rast'], ['kurz1', 'kurzer Rast 1, langer alle'], ['nie', 'nur von Hand']];
@@ -140,8 +140,8 @@ window.WizConfig = function (api) {
   }
 
   /* ---------- Grundwerte ---------- */
-  function imagePicker(label, key) {
-    var B = P().char.bio;
+  function imagePicker(label, key, obj) {
+    var B = obj || P().char.bio;
     var input = h('input', { type: 'file', accept: 'image/*', class: 'sr', onchange: function (e) {
       var f = e.target.files[0]; if (!f) return;
       var url = URL.createObjectURL(f), img = new Image();
@@ -551,6 +551,29 @@ window.WizConfig = function (api) {
     box.appendChild(h('button', { class: 'btn', text: 'Eigene Waffe oder Angriff', onclick: function () { list.push({ id: PR.newId(), name: 'Neue Waffe', abil: 'STR', prof: true, addMod: true, act: 'aktion', dice: '1d6', atkBonus: 0, type: 'Wucht', magic: false, uses: 0, reset: 'lang', range: '1,5 m', note: '' }); done(); } }));
     root.appendChild(panel('Waffen und Angriffe', [hint('Auch magische Gegenstände mit Aufladungen passen hierher.'), box]));
   }
+  function begleiter(root) {
+    var C = P().char, list = C.companions;
+    list.forEach(function (c, i) {
+      root.appendChild(panel(c.name || 'Begleiter', [
+        h('div', { class: 'bgrid' }, [text('Name', c, 'name'), text('Art', c, 'kind', { placeholder: 'z. B. Reittier, Vertrauter' }), num('Rüstungsklasse', c, 'ac', 1, 40), num('Maximale TP', c, 'hpMax', 1, 999), text('Bewegungsrate', c, 'speed'), num('Passive Wahrnehmung', c, 'pp', 1, 40), text('Empfindlich gegen', c, 'vuln'), text('Resistent gegen', c, 'resist'), text('Sprachen', c, 'langs')]),
+        h('h3', { style: 'margin:16px 0 6px', text: 'Modifikatoren' }),
+        h('div', { class: 'bgrid' }, window.WIZ_ABILITIES.map(function (a) { return num(a.name, c.mods, a.id, -5, 15); })),
+        h('h3', { style: 'margin:16px 0 6px', text: 'Angriffe und weitere Würfe' }),
+        hint('Ein Wurf ohne Schadenswürfel ist zum Beispiel eine Fertigkeit oder ein geübter Rettungswurf.'),
+        h('div', { class: 'listed' }, c.rolls.map(function (r, n) {
+          return h('div', { class: 'editcard' }, [h('div', { class: 'bgrid' }, [text('Name', r, 'name'), num('Bonus auf den Wurf', r, 'bonus', -10, 30), typeSelect('Schadensart', r, 'type', api.save)]), diceBuilder('Schadenswürfel', r, 'dice', api.save), h('button', { class: 'btn sm danger', text: 'Entfernen', onclick: function () { c.rolls.splice(n, 1); done(); } })]);
+        })),
+        h('button', { class: 'btn sm', text: 'Wurf hinzufügen', onclick: function () { c.rolls.push({ name: 'Angriff', bonus: 0, dice: '', type: '' }); done(); } }),
+        h('h3', { style: 'margin:16px 0 6px', text: 'Zähler' }),
+        h('div', { class: 'listed' }, c.marks.map(function (k, n) { return h('div', { class: 'markedit' }, [text('Bezeichnung', k, 'name'), num('Stand', k, 'n', 0, 999), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Zähler entfernen', onclick: function () { c.marks.splice(n, 1); done(); } })]); })),
+        h('button', { class: 'btn sm', text: 'Zähler hinzufügen', onclick: function () { c.marks.push({ name: 'Punkte', n: 0 }); done(); } }),
+        h('div', { style: 'margin-top:16px' }, [area('Notiz', c, 'note', 3)]),
+        h('div', { style: 'margin-top:12px' }, [imagePicker('Bild', 'img', c)]),
+        h('div', { class: 'btnrow', style: 'margin-top:16px' }, [h('button', { class: 'btn sm danger', text: 'Begleiter entfernen', onclick: function () { confirmDo('Begleiter entfernen', (c.name || 'Der Begleiter') + ' wird mit allen Werten gelöscht.', 'Entfernen', function () { list.splice(i, 1); delete P().state.compHp[c.id]; done(); }); } })])
+      ]));
+    });
+    root.appendChild(panel(list.length ? 'Weiterer Begleiter' : 'Begleiter', [hint('Reittier, Vertrauter oder ein magischer Busch: Jeder Begleiter bekommt auf der Seite „Held“ eine eigene Karte mit TP und Würfen.'), h('button', { class: 'btn brass', text: 'Begleiter hinzufügen', onclick: function () { list.push({ id: PR.newId(), name: 'Neuer Begleiter', kind: '', ac: 10, hpMax: 10, speed: '9 m', pp: 10, vuln: '', resist: '', langs: '', note: '', img: '', mods: { STR: 0, DEX: 0, CON: 0, INT: 0, WIS: 0, CHA: 0 }, rolls: [], marks: [] }); done(); } })]));
+  }
   var openFeat = null;
   /* Klassenmerkmal übernehmen, mit Voreinstellungen (Würfel, Aufladungen, Auswahl) aus den handgepflegten Vorlagen */
   function addTemplate(t) {
@@ -916,7 +939,7 @@ window.WizConfig = function (api) {
     current: function () { return sub; },
     show: function (x) { sub = x; },
     render: function (root) {
-      ({ profile: profiles, basis: basis, uebung: uebung, magie: magie, zauber: zauber, waffen: waffen, merkmale: merkmale, regeln: regeln })[sub](root);
+      ({ profile: profiles, basis: basis, uebung: uebung, magie: magie, zauber: zauber, waffen: waffen, merkmale: merkmale, begleiter: begleiter, regeln: regeln })[sub](root);
       var i = STEPS.indexOf(sub);
       if (i >= 0) root.appendChild(h('div', { class: 'btnrow', style: 'justify-content:flex-end;margin-top:14px' }, [
         h('button', { class: 'btn brass', text: i < STEPS.length - 1 ? 'Weiter' : 'Konfiguration abschließen', onclick: function () {

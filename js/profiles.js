@@ -23,7 +23,7 @@
       name: 'Neuer Charakter', player: '', race: '', klass: '', background: '', level: 1, xp: 0, jumpMode: 'haus',
       abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
       saveProf: {}, skillProf: {},
-      hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1, armorType: 'manual', armorMagic: 0, shield: false, shieldMagic: 0, armorProf: {}, saveAdv: {}, saveVs: null, noSleep: false, doubleSkill: '', doubleLabel: '', darkvision: '',
+      hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1, armorType: 'manual', armorMagic: 0, shield: false, shieldMagic: 0, armorProf: {}, saveAdv: {}, companions: null, saveVs: null, noSleep: false, doubleSkill: '', doubleLabel: '', darkvision: '',
       spellAbility: '', spellItemBonus: 0, spellItemName: '', slotsMax: zeroSlots(), prepMax: null, heavyLoad: null,
       load: { mode: 'manuell', belastet: null, traglast: null, max: null },
       traits: { arcaneRecovery: false, mageArmor: false, magicInitiate: false, pactSlots: false, allHitDice: false, reliable: false, jack: false, lucky: false, crit19: false },
@@ -38,7 +38,7 @@
   function blankState() {
     return {
       hp: 8, temp: 0, hitDice: 1, slotsUsed: zeroSlots(), resUsed: {}, death: { s: 0, f: 0 }, lastBackup: null,
-      spellItemOn: true, inspiration: false, bonusDice: [], fxOn: {}, mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
+      spellItemOn: true, inspiration: false, bonusDice: [], fxOn: {}, compHp: {}, compShut: {}, mageArmor: false, shieldSpell: false, recoveryUsed: false, concentration: null, initiative: null,
       miUsed: false, conditions: [], exhaustion: 0, mi: { klass: '', cantrips: ['', ''], spell: '' }, prepared: {}, notes: [],
       inv: { coins: { PM: 0, GM: 0, EM: 0, SM: 0, KM: 0 }, items: [] },
       settings: { spellDamageBonus: 0, damageBonusOn: false, diceAnim: true, fx: true, hpFx: true, sound: true }
@@ -74,6 +74,19 @@
     ['allies', 'languages', 'tools', 'weapons'].forEach(function (f) { if (!Array.isArray(c.bio[f])) c.bio[f] = []; });
     c.bio.allies = objects(c.bio.allies);
     ['portrait', 'groupImage'].forEach(function (f) { if (!/^(data:image\/(jpeg|png|webp);base64,|img\/)/.test(c.bio[f] || '')) c.bio[f] = ''; });
+    /* Begleiter; Freds alte Notiz aus Olfines Vorlage (bis v58) wird einmalig zu einem Begleiter */
+    if (!Array.isArray(c.companions)) {
+      var fred = window.WIZ_FRED, old = c.bio.allies.filter(function (a) { return a.name === 'Fred (Busch)' && /^RK 9, TP 10, Bewegung 6 m\./.test(str(a.note)); })[0];
+      c.companions = old ? [JSON.parse(JSON.stringify(fred))] : [];
+      if (old && old.note === window.WIZ_FRED_NOTE) c.bio.allies.splice(c.bio.allies.indexOf(old), 1);
+    }
+    c.companions = objects(c.companions).map(function (x) {
+      var m = isObj(x.mods) ? x.mods : {}, o = { id: str(x.id) || newId(), name: str(x.name), kind: str(x.kind), ac: Math.floor(+x.ac) || 10, hpMax: Math.max(1, Math.floor(+x.hpMax) || 1), speed: str(x.speed), pp: Math.floor(+x.pp) || 10, vuln: str(x.vuln), resist: str(x.resist), langs: str(x.langs), note: str(x.note), img: /^(data:image\/(jpeg|png|webp);base64,|img\/)/.test(x.img || '') ? x.img : '', mods: {} };
+      ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(function (a) { o.mods[a] = Math.floor(+m[a]) || 0; });
+      o.rolls = objects(x.rolls).map(function (r) { return { name: str(r.name), bonus: Math.floor(+r.bonus) || 0, dice: str(r.dice), type: str(r.type) }; });
+      o.marks = objects(x.marks).map(function (r) { return { name: str(r.name), n: Math.max(0, Math.floor(+r.n) || 0) }; });
+      return o;
+    });
     c.level = Math.max(1, Math.min(20, Math.floor(+c.level || 1)));
     c.resources = objects(c.resources);
     /* ältere Schalter in die allgemeinen Einstellungen überführen */
