@@ -90,6 +90,7 @@ window.WIZ_HELP = {
   ]],
   'c-basis': ['Grundwerte', [
     ['Schnellstart', 'Klasse, Spezies und Hintergrund oben auswählen, dann füllt die App die passenden Felder aus. Alles lässt sich danach ändern.'],
+    ['Unterklasse', 'Neben der Klasse auf „Auswählen“ tippen, dort stehen auch Schulen, Schwüre und Zirkel. Einen eigenen Namen schreibst du direkt ins Feld. Fehlt sie noch, fragt der Stufenaufstieg danach.'],
     ['Reihenfolge', 'Trage Attribute und Stufe ein, bevor du die Klasse wählst, dann stimmt das berechnete TP-Maximum.'],
     ['Rüstung', 'Bei einer Rüstung aus der Liste rechnet die App die Rüstungsklasse selbst aus.'],
     ['Bilder', 'Porträt und Gruppenbild wählst du ganz unten aus deinen Fotos.']

@@ -20,7 +20,7 @@
 
   function blankChar() {
     return {
-      name: 'Neuer Charakter', player: '', race: '', klass: '', background: '', level: 1, xp: 0, jumpMode: 'haus',
+      name: 'Neuer Charakter', player: '', race: '', klass: '', subclass: null, background: '', level: 1, xp: 0, jumpMode: 'haus',
       abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
       saveProf: {}, skillProf: {},
       hpMax: 8, speed: '9 m', baseAC: 10, mageArmorAC: 13, initBonus: 0, hitDie: 8, hitDiceMax: 1, armorType: 'manual', armorMagic: 0, shield: false, shieldMagic: 0, armorProf: {}, saveAdv: {}, companions: null, saveVs: null, noSleep: false, doubleSkill: '', doubleLabel: '', darkvision: '',
@@ -88,6 +88,7 @@
       c.companions = old ? [JSON.parse(JSON.stringify(fred))] : [];
       if (old && old.note === window.WIZ_FRED_NOTE) c.bio.allies.splice(c.bio.allies.indexOf(old), 1);
     }
+    if (typeof c.subclass !== 'string') window.WIZ_takeSubclass(c, objects(k.features));
     c.companions = objects(c.companions).map(function (x) {
       var m = isObj(x.mods) ? x.mods : {}, o = { id: str(x.id) || newId(), name: str(x.name), kind: str(x.kind), ac: Math.floor(+x.ac) || 10, hpMax: Math.max(1, Math.floor(+x.hpMax) || 1), speed: str(x.speed), pp: Math.floor(+x.pp) || 10, vuln: str(x.vuln), resist: str(x.resist), langs: str(x.langs), note: str(x.note), img: /^(data:image\/(jpeg|png|webp);base64,|img\/)/.test(x.img || '') ? x.img : '', mods: {} };
       ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(function (a) { o.mods[a] = Math.floor(+m[a]) || 0; });

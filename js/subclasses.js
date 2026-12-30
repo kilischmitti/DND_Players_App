@@ -1,903 +1,172 @@
 /* Unterklassen: Namen und eigene Kurzbeschreibungen, keine Regeltexte aus den Büchern. */
 window.WIZ_SUBCLASSES = [
- {
-  "klass": "Barbar",
-  "name": "Berserker",
-  "en": "Berserker",
-  "ed": "beide",
-  "text": "Kämpft in blinder Raserei und schlägt im Kampfrausch besonders hart und oft zu.",
-  "srd": true
- },
- {
-  "klass": "Barbar",
-  "name": "Totemkrieger",
-  "en": "Totem Warrior",
-  "ed": "2014",
-  "text": "Verbindet sich mit Tiergeistern, die je nach Wahl Schutz, Beweglichkeit oder Hilfe für die Gruppe geben.",
-  "srd": false
- },
- {
-  "klass": "Barbar",
-  "name": "Wildes Herz",
-  "en": "Wild Heart",
-  "ed": "2024",
-  "text": "Nutzt die Kräfte von Tieren und passt sie an die Lage an.",
-  "srd": false
- },
- {
-  "klass": "Barbar",
-  "name": "Weltenbaum",
-  "en": "World Tree",
-  "ed": "2024",
-  "text": "Zieht Kraft aus dem Weltenbaum, schützt Verbündete und bringt Gegner auf Abstand oder heran.",
-  "srd": false
- },
- {
-  "klass": "Barbar",
-  "name": "Eiferer",
-  "en": "Zealot",
-  "ed": "beide",
-  "text": "Göttlich befeuerter Krieger mit zusätzlichem Schaden, der schwer totzukriegen ist.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Barbar",
-  "name": "Ahnenwächter",
-  "en": "Ancestral Guardian",
-  "ed": "2014",
-  "text": "Ahnengeister behindern den Gegner und schützen Verbündete.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Barbar",
-  "name": "Sturmherold",
-  "en": "Storm Herald",
-  "ed": "2014",
-  "text": "Eine Aura aus Wüste, Meer oder Tundra wirkt während des Kampfrauschs.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Barbar",
-  "name": "Pfad der Bestie",
-  "en": "Path of the Beast",
-  "ed": "2014",
-  "text": "Im Kampfrausch wachsen natürliche Waffen.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Barbar",
-  "name": "Pfad der Wilden Magie",
-  "en": "Path of Wild Magic",
-  "ed": "2014",
-  "text": "Der Kampfrausch löst zufällige magische Effekte aus.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Barde",
-  "name": "Schule des Tanzes",
-  "en": "College of Dance",
-  "ed": "2024",
-  "text": "Beweglicher Barde, der ohne Rüstung tanzend kämpft und Verbündete mitreißt.",
-  "srd": false
- },
- {
-  "klass": "Barde",
-  "name": "Schule des Zaubers",
-  "en": "College of Glamour",
-  "ed": "beide",
-  "text": "Feenhafte Ausstrahlung, mit der er Zuhörer bezaubert und Verbündete stärkt.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Barde",
-  "name": "Schule des Wissens",
-  "en": "College of Lore",
-  "ed": "beide",
-  "text": "Vielwisser mit vielen Fertigkeiten, der Gegner mit Worten aus dem Konzept bringt.",
-  "srd": true
- },
- {
-  "klass": "Barde",
-  "name": "Schule des Wagemuts",
-  "en": "College of Valor",
-  "ed": "beide",
-  "text": "Kriegsbarde, der mit Waffen kämpft und Verbündete im Gefecht anfeuert.",
-  "srd": false
- },
- {
-  "klass": "Barde",
-  "name": "Schule der Schwerter",
-  "en": "College of Swords",
-  "ed": "2014",
-  "text": "Klingenkünstler mit schwungvollen Kampfmanövern.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Barde",
-  "name": "Schule des Flüsterns",
-  "en": "College of Whispers",
-  "ed": "2014",
-  "text": "Spielt mit Geheimnissen und Angst.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Barde",
-  "name": "Schule der Schöpfung",
-  "en": "College of Creation",
-  "ed": "2014",
-  "text": "Erschafft und belebt Gegenstände.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Barde",
-  "name": "Schule der Redegewandtheit",
-  "en": "College of Eloquence",
-  "ed": "2014",
-  "text": "Überzeugt fast immer und schwächt Gegner mit Worten.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne des Wissens",
-  "en": "Knowledge",
-  "ed": "2014",
-  "text": "Gelehrter Priester mit Stärken bei Fertigkeiten und beim Erkunden von Gedanken.",
-  "srd": false
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne des Lebens",
-  "en": "Life",
-  "ed": "beide",
-  "text": "Der klassische Heiler: Heilzauber wirken stärker.",
-  "srd": true
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne des Lichts",
-  "en": "Light",
-  "ed": "beide",
-  "text": "Feuer und strahlendes Licht, mit starken Flächenzaubern.",
-  "srd": false
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne der Natur",
-  "en": "Nature",
-  "ed": "2014",
-  "text": "Priester der Wildnis mit Macht über Tiere und Pflanzen.",
-  "srd": false
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne des Sturms",
-  "en": "Tempest",
-  "ed": "2014",
-  "text": "Blitz und Donner, robust im Nahkampf.",
-  "srd": false
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne der List",
-  "en": "Trickery",
-  "ed": "beide",
-  "text": "Täuschung und Ablenkung, etwa durch ein Trugbild von sich selbst.",
-  "srd": false
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne des Krieges",
-  "en": "War",
-  "ed": "beide",
-  "text": "Kampfpriester, der zusätzliche Angriffe führen und Treffer sicherer machen kann.",
-  "srd": false
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne der Schmiede",
-  "en": "Forge",
-  "ed": "2014",
-  "text": "Stark gerüsteter Priester des Feuers und Handwerks.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne des Grabes",
-  "en": "Grave",
-  "ed": "2014",
-  "text": "Wacht über die Grenze zwischen Leben und Tod.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne der Ordnung",
-  "en": "Order",
-  "ed": "2014",
-  "text": "Gesetz und Befehl, lässt Verbündete zusätzlich angreifen.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne des Friedens",
-  "en": "Peace",
-  "ed": "2014",
-  "text": "Verbindet Gefährten, die sich gegenseitig stützen.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Kleriker",
-  "name": "Domäne des Zwielichts",
-  "en": "Twilight",
-  "ed": "2014",
-  "text": "Schutz in der Dunkelheit.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Druide",
-  "name": "Zirkel des Landes",
-  "en": "Circle of the Land",
-  "ed": "beide",
-  "text": "Zauberstarker Druide, dessen zusätzliche Zauber vom gewählten Gelände abhängen.",
-  "srd": true
- },
- {
-  "klass": "Druide",
-  "name": "Zirkel des Mondes",
-  "en": "Circle of the Moon",
-  "ed": "beide",
-  "text": "Kämpft in stärkeren Tiergestalten.",
-  "srd": false
- },
- {
-  "klass": "Druide",
-  "name": "Zirkel des Meeres",
-  "en": "Circle of the Sea",
-  "ed": "2024",
-  "text": "Ruft die Gewalt von Wellen und Sturm um sich herum.",
-  "srd": false
- },
- {
-  "klass": "Druide",
-  "name": "Zirkel der Sterne",
-  "en": "Circle of the Stars",
-  "ed": "beide",
-  "text": "Nimmt Sternengestalten an, die Angriff, Heilung oder Konzentration stärken.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Druide",
-  "name": "Zirkel der Träume",
-  "en": "Circle of Dreams",
-  "ed": "2014",
-  "text": "Feenmagie zum Heilen und für sichere Rast.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Druide",
-  "name": "Zirkel des Hirten",
-  "en": "Circle of the Shepherd",
-  "ed": "2014",
-  "text": "Ruft Tiergeister und stärkt herbeigerufene Wesen.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Druide",
-  "name": "Zirkel der Sporen",
-  "en": "Circle of Spores",
-  "ed": "2014",
-  "text": "Pilzsporen, Verfall und belebte Leichen.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Druide",
-  "name": "Zirkel des Lauffeuers",
-  "en": "Circle of Wildfire",
-  "ed": "2014",
-  "text": "Kämpft mit einem Feuergeist.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Kämpfer",
-  "name": "Kampfmeister",
-  "en": "Battle Master",
-  "ed": "beide",
-  "text": "Taktiker mit besonderen Manövern, die eigene Würfel verbrauchen.",
-  "srd": false
- },
- {
-  "klass": "Kämpfer",
-  "name": "Champion",
-  "en": "Champion",
-  "ed": "beide",
-  "text": "Einfach und stark: landet häufiger kritische Treffer.",
-  "srd": true
- },
- {
-  "klass": "Kämpfer",
-  "name": "Mystischer Ritter",
-  "en": "Eldritch Knight",
-  "ed": "beide",
-  "text": "Krieger, der nebenbei Magierzauber wirkt.",
-  "srd": false
- },
- {
-  "klass": "Kämpfer",
-  "name": "Psi-Krieger",
-  "en": "Psi Warrior",
-  "ed": "beide",
-  "text": "Setzt Geisteskraft für Schutz, Schaden und Telekinese ein.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Kämpfer",
-  "name": "Arkaner Bogenschütze",
-  "en": "Arcane Archer",
-  "ed": "2014",
-  "text": "Verschießt Pfeile mit magischen Effekten.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Kämpfer",
-  "name": "Kavalier",
-  "en": "Cavalier",
-  "ed": "2014",
-  "text": "Reiter und Beschützer, der Gegner an sich bindet.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Kämpfer",
-  "name": "Samurai",
-  "en": "Samurai",
-  "ed": "2014",
-  "text": "Entschlossener Kämpfer, der sich selbst Vorteil verschaffen kann.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Kämpfer",
-  "name": "Runenritter",
-  "en": "Rune Knight",
-  "ed": "2014",
-  "text": "Nutzt Riesenrunen und kann größer werden.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Mönch",
-  "name": "Krieger der Barmherzigkeit",
-  "en": "Warrior of Mercy",
-  "ed": "beide",
-  "text": "Heilt mit den Händen oder fügt damit Leid zu.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Mönch",
-  "name": "Schattenkrieger / Weg des Schattens",
-  "en": "Shadow",
-  "ed": "beide",
-  "text": "Heimlicher Kämpfer, der mit Dunkelheit arbeitet und durch Schatten springt.",
-  "srd": false
- },
- {
-  "klass": "Mönch",
-  "name": "Krieger der Elemente",
-  "en": "Warrior of the Elements",
-  "ed": "2024",
-  "text": "Lädt seine Schläge mit Elementarkraft auf und trifft auf größere Entfernung.",
-  "srd": false
- },
- {
-  "klass": "Mönch",
-  "name": "Weg der Vier Elemente",
-  "en": "Way of the Four Elements",
-  "ed": "2014",
-  "text": "Wirkt mit seiner inneren Kraft elementare Zauber.",
-  "srd": false
- },
- {
-  "klass": "Mönch",
-  "name": "Offene Hand",
-  "en": "Open Hand",
-  "ed": "beide",
-  "text": "Meister des waffenlosen Kampfs, der Gegner umwirft oder wegstößt.",
-  "srd": true
- },
- {
-  "klass": "Mönch",
-  "name": "Betrunkener Meister",
-  "en": "Drunken Master",
-  "ed": "2014",
-  "text": "Torkelnder, schwer zu fassender Kampfstil.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Mönch",
-  "name": "Kensei",
-  "en": "Kensei",
-  "ed": "2014",
-  "text": "Verbindet Kampfkunst mit ausgewählten Waffen.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Mönch",
-  "name": "Sonnenseele",
-  "en": "Sun Soul",
-  "ed": "2014",
-  "text": "Schleudert strahlendes Licht.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Mönch",
-  "name": "Weg des Astralen Selbst",
-  "en": "Way of the Astral Self",
-  "ed": "2014",
-  "text": "Ruft geisterhafte Arme und eine Astralgestalt.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Paladin",
-  "name": "Schwur der Hingabe",
-  "en": "Oath of Devotion",
-  "ed": "beide",
-  "text": "Der klassische heilige Ritter: Schutz und Ehrlichkeit.",
-  "srd": true
- },
- {
-  "klass": "Paladin",
-  "name": "Schwur des Ruhms",
-  "en": "Oath of Glory",
-  "ed": "beide",
-  "text": "Strebt nach Heldentaten und macht sich und die Gruppe sportlich stärker.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Paladin",
-  "name": "Schwur der Alten",
-  "en": "Oath of the Ancients",
-  "ed": "beide",
-  "text": "Hüter von Natur und Licht, schützt gut gegen Magie.",
-  "srd": false
- },
- {
-  "klass": "Paladin",
-  "name": "Schwur der Rache",
-  "en": "Oath of Vengeance",
-  "ed": "beide",
-  "text": "Jagt einzelne Feinde unerbittlich.",
-  "srd": false
- },
- {
-  "klass": "Paladin",
-  "name": "Schwur der Eroberung",
-  "en": "Oath of Conquest",
-  "ed": "2014",
-  "text": "Herrscht durch Furcht.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Paladin",
-  "name": "Schwur der Erlösung",
-  "en": "Oath of Redemption",
-  "ed": "2014",
-  "text": "Sucht friedliche Lösungen und schützt andere.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Paladin",
-  "name": "Schwur der Wächter",
-  "en": "Oath of the Watchers",
-  "ed": "2014",
-  "text": "Wacht gegen Eindringlinge aus anderen Ebenen.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Paladin",
-  "name": "Schwur der Krone",
-  "en": "Oath of the Crown",
-  "ed": "2014",
-  "text": "Dient Gesetz, Reich und Herrscher, bindet Feinde an sich und schützt Verbündete.",
-  "srd": false,
-  "book": "Schwertküste"
- },
- {
-  "klass": "Paladin",
-  "name": "Eidbrecher",
-  "en": "Oathbreaker",
-  "ed": "2014",
-  "text": "Hat seinen Schwur gebrochen und bezieht seine Kraft aus dunklen Mächten. Nur in Absprache mit dem Spielleiter.",
-  "srd": false,
-  "book": "Spielleiterhandbuch"
- },
- {
-  "klass": "Paladin",
-  "name": "Schwur der edlen Dschinne",
-  "en": "Oath of the Noble Genies",
-  "ed": "2024",
-  "text": "Schöpft Kraft aus den Elementarebenen und ihren Dschinnen.",
-  "srd": false,
-  "book": "Vergessene Reiche"
- },
- {
-  "klass": "Waldläufer",
-  "name": "Herr der Tiere",
-  "en": "Beast Master",
-  "ed": "beide",
-  "text": "Kämpft zusammen mit einem Tiergefährten.",
-  "srd": false
- },
- {
-  "klass": "Waldläufer",
-  "name": "Feenwanderer",
-  "en": "Fey Wanderer",
-  "ed": "beide",
-  "text": "Feenmagie, zusätzlicher psychischer Schaden und Geschick im Umgang mit Leuten.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Waldläufer",
-  "name": "Düsterwandler",
-  "en": "Gloom Stalker",
-  "ed": "beide",
-  "text": "Lauert im Dunkeln und schlägt zu Kampfbeginn hart zu.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Waldläufer",
-  "name": "Jäger",
-  "en": "Hunter",
-  "ed": "beide",
-  "text": "Spezialist gegen starke oder zahlreiche Gegner.",
-  "srd": true
- },
- {
-  "klass": "Waldläufer",
-  "name": "Horizontwanderer",
-  "en": "Horizon Walker",
-  "ed": "2014",
-  "text": "Wächter gegen Bedrohungen aus anderen Ebenen.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Waldläufer",
-  "name": "Monsterjäger",
-  "en": "Monster Slayer",
-  "ed": "2014",
-  "text": "Spezialist gegen übernatürliche Wesen.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Waldläufer",
-  "name": "Schwarmhüter",
-  "en": "Swarmkeeper",
-  "ed": "2014",
-  "text": "Ein Schwarm kleiner Geister hilft im Kampf.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Schurke",
-  "name": "Arkaner Betrüger",
-  "en": "Arcane Trickster",
-  "ed": "beide",
-  "text": "Dieb mit etwas Magie, vor allem Illusion und Bezauberung.",
-  "srd": false
- },
- {
-  "klass": "Schurke",
-  "name": "Assassine",
-  "en": "Assassin",
-  "ed": "beide",
-  "text": "Meuchler, der überraschte Gegner besonders hart trifft.",
-  "srd": false
- },
- {
-  "klass": "Schurke",
-  "name": "Seelenmesser",
-  "en": "Soulknife",
-  "ed": "beide",
-  "text": "Kämpft mit Klingen aus Geisteskraft.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Schurke",
-  "name": "Dieb",
-  "en": "Thief",
-  "ed": "beide",
-  "text": "Flink, klettert gut und nutzt Gegenstände schneller.",
-  "srd": true
- },
- {
-  "klass": "Schurke",
-  "name": "Ermittler",
-  "en": "Inquisitive",
-  "ed": "2014",
-  "text": "Durchschaut Lügen und findet Schwachstellen.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Schurke",
-  "name": "Drahtzieher",
-  "en": "Mastermind",
-  "ed": "2014",
-  "text": "Meister der Intrige, hilft Verbündeten aus der Distanz.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Schurke",
-  "name": "Kundschafter",
-  "en": "Scout",
-  "ed": "2014",
-  "text": "Beweglicher Späher in der Wildnis.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Schurke",
-  "name": "Draufgänger",
-  "en": "Swashbuckler",
-  "ed": "2014",
-  "text": "Eleganter Duellant, der sich leicht aus dem Nahkampf löst.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Schurke",
-  "name": "Phantom",
-  "en": "Phantom",
-  "ed": "2014",
-  "text": "Steht dem Tod nahe und nutzt Seelenkraft.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Zauberer",
-  "name": "Aberrante Zauberei",
-  "en": "Aberrant Sorcery",
-  "ed": "beide",
-  "text": "Fremdartige Geisteskräfte wie Gedankensprache.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Zauberer",
-  "name": "Uhrwerk-Zauberei",
-  "en": "Clockwork Sorcery",
-  "ed": "beide",
-  "text": "Magie der Ordnung, die Zufall und Schwankungen ausgleicht.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Zauberer",
-  "name": "Drakonische Zauberei",
-  "en": "Draconic Sorcery",
-  "ed": "beide",
-  "text": "Drachenblut: zäher und stärker mit einem Elementarschaden.",
-  "srd": true
- },
- {
-  "klass": "Zauberer",
-  "name": "Wilde Magie",
-  "en": "Wild Magic",
-  "ed": "beide",
-  "text": "Unberechenbare Magie mit zufälligen Nebenwirkungen.",
-  "srd": false
- },
- {
-  "klass": "Zauberer",
-  "name": "Göttliche Seele",
-  "en": "Divine Soul",
-  "ed": "2014",
-  "text": "Zugang auch zu Klerikerzaubern.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Zauberer",
-  "name": "Schattenmagie",
-  "en": "Shadow Magic",
-  "ed": "2014",
-  "text": "Macht aus der Dunkelheit, zäh an der Schwelle zum Tod.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Zauberer",
-  "name": "Sturmzauberei",
-  "en": "Storm Sorcery",
-  "ed": "2014",
-  "text": "Wind und Blitz, mit kurzen Flugbewegungen.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Hexenmeister",
-  "name": "Erzfee",
-  "en": "Archfey",
-  "ed": "beide",
-  "text": "Pakt mit einem Feenwesen: Bezaubern, Täuschen, Verschwinden.",
-  "srd": false
- },
- {
-  "klass": "Hexenmeister",
-  "name": "Himmlischer",
-  "en": "Celestial",
-  "ed": "beide",
-  "text": "Pakt mit einem Wesen des Lichts, kann auch heilen.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Hexenmeister",
-  "name": "Der Unhold",
-  "en": "Fiend",
-  "ed": "beide",
-  "text": "Pakt mit einem Teufel oder Dämon: Schaden und Zähigkeit.",
-  "srd": true
- },
- {
-  "klass": "Hexenmeister",
-  "name": "Großer Alter",
-  "en": "Great Old One",
-  "ed": "beide",
-  "text": "Pakt mit einem unbegreiflichen Wesen: Gedanken lesen und beeinflussen.",
-  "srd": false
- },
- {
-  "klass": "Hexenmeister",
-  "name": "Hexenklinge",
-  "en": "Hexblade",
-  "ed": "2014",
-  "text": "Pakt für den Nahkampf mit magischer Waffe.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Hexenmeister",
-  "name": "Der Unergründliche",
-  "en": "The Fathomless",
-  "ed": "2014",
-  "text": "Pakt mit einer Macht der Tiefsee.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Hexenmeister",
-  "name": "Der Dschinn",
-  "en": "The Genie",
-  "ed": "2014",
-  "text": "Pakt mit einem Elementargeist samt Gefäß.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Magier",
-  "name": "Bannmagie",
-  "en": "Abjurer",
-  "ed": "beide",
-  "text": "Schutzmagie mit einem magischen Schild.",
-  "srd": false
- },
- {
-  "klass": "Magier",
-  "name": "Beschwörung",
-  "en": "Conjurer",
-  "ed": "2014",
-  "text": "Ruft Dinge und Kreaturen herbei.",
-  "srd": false
- },
- {
-  "klass": "Magier",
-  "name": "Erkenntnismagie",
-  "en": "Diviner",
-  "ed": "beide",
-  "text": "Blickt voraus und kann Würfelergebnisse ersetzen.",
-  "srd": false
- },
- {
-  "klass": "Magier",
-  "name": "Verzauberung",
-  "en": "Enchanter",
-  "ed": "2014",
-  "text": "Beeinflusst den Geist anderer.",
-  "srd": false
- },
- {
-  "klass": "Magier",
-  "name": "Hervorrufung",
-  "en": "Evoker",
-  "ed": "beide",
-  "text": "Schadenszauber, bei denen Verbündete verschont bleiben können.",
-  "srd": true
- },
- {
-  "klass": "Magier",
-  "name": "Illusionsmagie",
-  "en": "Illusionist",
-  "ed": "beide",
-  "text": "Macht Trugbilder überzeugender und wandelbarer.",
-  "srd": false
- },
- {
-  "klass": "Magier",
-  "name": "Nekromantie",
-  "en": "Necromancer",
-  "ed": "2014",
-  "text": "Arbeitet mit Tod und Untoten.",
-  "srd": false
- },
- {
-  "klass": "Magier",
-  "name": "Verwandlung",
-  "en": "Transmuter",
-  "ed": "2014",
-  "text": "Verändert Stoffe und Eigenschaften.",
-  "srd": false
- },
- {
-  "klass": "Magier",
-  "name": "Kriegsmagie",
-  "en": "War Magic",
-  "ed": "2014",
-  "text": "Mischt Abwehr und Schadenszauber.",
-  "srd": false,
-  "book": "Xanathar"
- },
- {
-  "klass": "Magier",
-  "name": "Klingengesang",
-  "en": "Bladesinging",
-  "ed": "2014",
-  "text": "Magier, der tanzend im Nahkampf kämpft.",
-  "srd": false,
-  "book": "Tasha"
- },
- {
-  "klass": "Magier",
-  "name": "Orden der Schreiber",
-  "en": "Order of Scribes",
-  "ed": "2014",
-  "text": "Lebt für sein magisches Zauberbuch.",
-  "srd": false,
-  "book": "Tasha"
- }
+ {"klass": "Barbar", "name": "Berserker", "en": "Berserker", "ed": "beide", "text": "Kämpft in blinder Raserei und schlägt im Kampfrausch besonders hart und oft zu.", "srd": true},
+ {"klass": "Barbar", "name": "Totemkrieger", "en": "Totem Warrior", "ed": "2014", "text": "Verbindet sich mit Tiergeistern, die je nach Wahl Schutz, Beweglichkeit oder Hilfe für die Gruppe geben.", "srd": false},
+ {"klass": "Barbar", "name": "Wildes Herz", "en": "Wild Heart", "ed": "2024", "text": "Nutzt die Kräfte von Tieren und passt sie an die Lage an.", "srd": false},
+ {"klass": "Barbar", "name": "Weltenbaum", "en": "World Tree", "ed": "2024", "text": "Zieht Kraft aus dem Weltenbaum, schützt Verbündete und bringt Gegner auf Abstand oder heran.", "srd": false},
+ {"klass": "Barbar", "name": "Eiferer", "en": "Zealot", "ed": "beide", "text": "Göttlich befeuerter Krieger mit zusätzlichem Schaden, der schwer totzukriegen ist.", "srd": false, "book": "Xanathar"},
+ {"klass": "Barbar", "name": "Ahnenwächter", "en": "Ancestral Guardian", "ed": "2014", "text": "Ahnengeister behindern den Gegner und schützen Verbündete.", "srd": false, "book": "Xanathar"},
+ {"klass": "Barbar", "name": "Sturmherold", "en": "Storm Herald", "ed": "2014", "text": "Eine Aura aus Wüste, Meer oder Tundra wirkt während des Kampfrauschs.", "srd": false, "book": "Xanathar"},
+ {"klass": "Barbar", "name": "Pfad der Bestie", "en": "Path of the Beast", "ed": "2014", "text": "Im Kampfrausch wachsen natürliche Waffen.", "srd": false, "book": "Tasha"},
+ {"klass": "Barbar", "name": "Pfad der Wilden Magie", "en": "Path of Wild Magic", "ed": "2014", "text": "Der Kampfrausch löst zufällige magische Effekte aus.", "srd": false, "book": "Tasha"},
+ {"klass": "Barbar", "name": "Kampfwüter", "en": "Battlerager", "ed": "2014", "text": "Zwergischer Raufbold, der seine Stachelrüstung selbst als Waffe einsetzt.", "srd": false, "book": "Schwertküste"},
+ {"klass": "Barbar", "name": "Pfad des Riesen", "en": "Path of the Giant", "ed": "2014", "text": "Wächst im Kampfrausch, lädt Waffen mit Elementarkraft auf und wirft Dinge und Gegner umher.", "srd": false, "book": "Bigby"},
+ {"klass": "Barbar", "name": "Pfad der Elemente", "en": "Path of the Elements", "ed": "2024", "text": "Schamanischer Krieger, der die Elemente in seinen Kampfrausch einbindet.", "srd": false, "book": "World of Warcraft"},
+ {"klass": "Barbar", "name": "Pfad des Geisterwächters", "en": "Path of the Spiritual Guardian", "ed": "2024", "text": "Ruft im Kampf Geister herbei, die ihm und seinen Gefährten beistehen.", "srd": false, "book": "World of Warcraft"},
+ {"klass": "Barde", "name": "Schule des Tanzes", "en": "College of Dance", "ed": "2024", "text": "Beweglicher Barde, der ohne Rüstung tanzend kämpft und Verbündete mitreißt.", "srd": false},
+ {"klass": "Barde", "name": "Schule des Zaubers", "en": "College of Glamour", "ed": "beide", "text": "Feenhafte Ausstrahlung, mit der er Zuhörer bezaubert und Verbündete stärkt.", "srd": false, "book": "Xanathar"},
+ {"klass": "Barde", "name": "Schule des Wissens", "en": "College of Lore", "ed": "beide", "text": "Vielwisser mit vielen Fertigkeiten, der Gegner mit Worten aus dem Konzept bringt.", "srd": true},
+ {"klass": "Barde", "name": "Schule des Wagemuts", "en": "College of Valor", "ed": "beide", "text": "Kriegsbarde, der mit Waffen kämpft und Verbündete im Gefecht anfeuert.", "srd": false},
+ {"klass": "Barde", "name": "Schule der Schwerter", "en": "College of Swords", "ed": "2014", "text": "Klingenkünstler mit schwungvollen Kampfmanövern.", "srd": false, "book": "Xanathar"},
+ {"klass": "Barde", "name": "Schule des Flüsterns", "en": "College of Whispers", "ed": "2014", "text": "Spielt mit Geheimnissen und Angst.", "srd": false, "book": "Xanathar"},
+ {"klass": "Barde", "name": "Schule der Schöpfung", "en": "College of Creation", "ed": "2014", "text": "Erschafft und belebt Gegenstände.", "srd": false, "book": "Tasha"},
+ {"klass": "Barde", "name": "Schule der Redegewandtheit", "en": "College of Eloquence", "ed": "2014", "text": "Überzeugt fast immer und schwächt Gegner mit Worten.", "srd": false, "book": "Tasha"},
+ {"klass": "Barde", "name": "Schule der Geister", "en": "College of Spirits", "ed": "beide", "text": "Erzählt Geschichten aus dem Jenseits und lässt die Geister darin wirken.", "srd": false, "book": "Van Richten, Ravenloft 2026"},
+ {"klass": "Barde", "name": "Schule des Mondes", "en": "College of the Moon", "ed": "2024", "text": "Schöpft aus Mondlicht und alten Sagen der Mondschein-Inseln und verbindet Bardenkunst mit Naturmagie.", "srd": false, "book": "Vergessene Reiche"},
+ {"klass": "Druide", "name": "Zirkel des Landes", "en": "Circle of the Land", "ed": "beide", "text": "Zauberstarker Druide, dessen zusätzliche Zauber vom gewählten Gelände abhängen.", "srd": true},
+ {"klass": "Druide", "name": "Zirkel des Mondes", "en": "Circle of the Moon", "ed": "beide", "text": "Kämpft in stärkeren Tiergestalten.", "srd": false},
+ {"klass": "Druide", "name": "Zirkel des Meeres", "en": "Circle of the Sea", "ed": "2024", "text": "Ruft die Gewalt von Wellen und Sturm um sich herum.", "srd": false},
+ {"klass": "Druide", "name": "Zirkel der Sterne", "en": "Circle of the Stars", "ed": "beide", "text": "Nimmt Sternengestalten an, die Angriff, Heilung oder Konzentration stärken.", "srd": false, "book": "Tasha"},
+ {"klass": "Druide", "name": "Zirkel der Träume", "en": "Circle of Dreams", "ed": "2014", "text": "Feenmagie zum Heilen und für sichere Rast.", "srd": false, "book": "Xanathar"},
+ {"klass": "Druide", "name": "Zirkel des Hirten", "en": "Circle of the Shepherd", "ed": "2014", "text": "Ruft Tiergeister und stärkt herbeigerufene Wesen.", "srd": false, "book": "Xanathar"},
+ {"klass": "Druide", "name": "Zirkel der Sporen", "en": "Circle of Spores", "ed": "2014", "text": "Pilzsporen, Verfall und belebte Leichen.", "srd": false, "book": "Tasha"},
+ {"klass": "Druide", "name": "Zirkel des Lauffeuers", "en": "Circle of Wildfire", "ed": "2014", "text": "Kämpft mit einem Feuergeist.", "srd": false, "book": "Tasha"},
+ {"klass": "Hexenmeister", "name": "Erzfee", "en": "Archfey", "ed": "beide", "text": "Pakt mit einem Feenwesen: Bezaubern, Täuschen, Verschwinden.", "srd": false},
+ {"klass": "Hexenmeister", "name": "Himmlischer", "en": "Celestial", "ed": "beide", "text": "Pakt mit einem Wesen des Lichts, kann auch heilen.", "srd": false, "book": "Xanathar"},
+ {"klass": "Hexenmeister", "name": "Der Unhold", "en": "Fiend", "ed": "beide", "text": "Pakt mit einem Teufel oder Dämon: Schaden und Zähigkeit.", "srd": true},
+ {"klass": "Hexenmeister", "name": "Großer Alter", "en": "Great Old One", "ed": "beide", "text": "Pakt mit einem unbegreiflichen Wesen: Gedanken lesen und beeinflussen.", "srd": false},
+ {"klass": "Hexenmeister", "name": "Hexenklinge", "en": "Hexblade", "ed": "2014", "text": "Pakt für den Nahkampf mit magischer Waffe.", "srd": false, "book": "Xanathar"},
+ {"klass": "Hexenmeister", "name": "Der Unergründliche", "en": "The Fathomless", "ed": "2014", "text": "Pakt mit einer Macht der Tiefsee.", "srd": false, "book": "Tasha"},
+ {"klass": "Hexenmeister", "name": "Der Dschinn", "en": "The Genie", "ed": "2014", "text": "Pakt mit einem Elementargeist samt Gefäß.", "srd": false, "book": "Tasha"},
+ {"klass": "Hexenmeister", "name": "Der Unvergängliche", "en": "The Undying", "ed": "2014", "text": "Pakt mit einem Wesen, das dem Tod entgangen ist.", "srd": false, "book": "Schwertküste"},
+ {"klass": "Hexenmeister", "name": "Der Untote", "en": "The Undead", "ed": "beide", "text": "Pakt mit einem mächtigen Untoten, nimmt eine furchterregende Gestalt an.", "srd": false, "book": "Van Richten, Ravenloft 2026"},
+ {"klass": "Hexenmeister", "name": "Das Überbleibsel", "en": "Vestige Patron", "ed": "2024", "text": "Pakt mit dem Rest einer sterbenden oder toten Gottheit, samt herbeigerufenem Begleiter.", "srd": false, "book": "Arcana Unleashed"},
+ {"klass": "Kämpfer", "name": "Kampfmeister", "en": "Battle Master", "ed": "beide", "text": "Taktiker mit besonderen Manövern, die eigene Würfel verbrauchen.", "srd": false},
+ {"klass": "Kämpfer", "name": "Champion", "en": "Champion", "ed": "beide", "text": "Einfach und stark: landet häufiger kritische Treffer.", "srd": true},
+ {"klass": "Kämpfer", "name": "Mystischer Ritter", "en": "Eldritch Knight", "ed": "beide", "text": "Krieger, der nebenbei Magierzauber wirkt.", "srd": false},
+ {"klass": "Kämpfer", "name": "Psi-Krieger", "en": "Psi Warrior", "ed": "beide", "text": "Setzt Geisteskraft für Schutz, Schaden und Telekinese ein.", "srd": false, "book": "Tasha"},
+ {"klass": "Kämpfer", "name": "Arkaner Bogenschütze", "en": "Arcane Archer", "ed": "beide", "text": "Verschießt Pfeile mit magischen Effekten.", "srd": false, "book": "Xanathar, Arcana Unleashed"},
+ {"klass": "Kämpfer", "name": "Kavalier", "en": "Cavalier", "ed": "2014", "text": "Reiter und Beschützer, der Gegner an sich bindet.", "srd": false, "book": "Xanathar"},
+ {"klass": "Kämpfer", "name": "Samurai", "en": "Samurai", "ed": "2014", "text": "Entschlossener Kämpfer, der sich selbst Vorteil verschaffen kann.", "srd": false, "book": "Xanathar"},
+ {"klass": "Kämpfer", "name": "Runenritter", "en": "Rune Knight", "ed": "2014", "text": "Nutzt Riesenrunen und kann größer werden.", "srd": false, "book": "Tasha"},
+ {"klass": "Kämpfer", "name": "Bannerträger", "en": "Banneret / Purple Dragon Knight", "ed": "beide", "text": "Anführer, dessen eigene Stärke auch auf die Verbündeten überspringt.", "srd": false, "book": "Schwertküste, Vergessene Reiche"},
+ {"klass": "Kämpfer", "name": "Echoritter", "en": "Echo Knight", "ed": "2014", "text": "Ruft ein Abbild von sich selbst herbei, durch das er angreifen und den Platz tauschen kann.", "srd": false, "book": "Wildemount"},
+ {"klass": "Kämpfer", "name": "Ritter des Kummers", "en": "Sorrow Knight", "ed": "2024", "text": "Zieht aus Trauer und Verlust Kraft und verstärkt damit seine Treffer.", "srd": false, "book": "D&D Beyond Drops, nur digital"},
+ {"klass": "Kleriker", "name": "Domäne des Wissens", "en": "Knowledge", "ed": "beide", "text": "Gelehrter Priester mit Stärken bei Fertigkeiten und beim Erkunden von Gedanken.", "srd": false, "book": "Handbuch 2014, Vergessene Reiche"},
+ {"klass": "Kleriker", "name": "Domäne des Lebens", "en": "Life", "ed": "beide", "text": "Der klassische Heiler: Heilzauber wirken stärker.", "srd": true},
+ {"klass": "Kleriker", "name": "Domäne des Lichts", "en": "Light", "ed": "beide", "text": "Feuer und strahlendes Licht, mit starken Flächenzaubern.", "srd": false},
+ {"klass": "Kleriker", "name": "Domäne der Natur", "en": "Nature", "ed": "2014", "text": "Priester der Wildnis mit Macht über Tiere und Pflanzen.", "srd": false},
+ {"klass": "Kleriker", "name": "Domäne des Sturms", "en": "Tempest", "ed": "2014", "text": "Blitz und Donner, robust im Nahkampf.", "srd": false},
+ {"klass": "Kleriker", "name": "Domäne der List", "en": "Trickery", "ed": "beide", "text": "Täuschung und Ablenkung, etwa durch ein Trugbild von sich selbst.", "srd": false},
+ {"klass": "Kleriker", "name": "Domäne des Krieges", "en": "War", "ed": "beide", "text": "Kampfpriester, der zusätzliche Angriffe führen und Treffer sicherer machen kann.", "srd": false},
+ {"klass": "Kleriker", "name": "Domäne der Schmiede", "en": "Forge", "ed": "2014", "text": "Stark gerüsteter Priester des Feuers und Handwerks.", "srd": false, "book": "Xanathar"},
+ {"klass": "Kleriker", "name": "Domäne des Grabes", "en": "Grave", "ed": "beide", "text": "Wacht über die Grenze zwischen Leben und Tod.", "srd": false, "book": "Xanathar, Ravenloft 2026"},
+ {"klass": "Kleriker", "name": "Domäne der Ordnung", "en": "Order", "ed": "2014", "text": "Gesetz und Befehl, lässt Verbündete zusätzlich angreifen.", "srd": false, "book": "Tasha"},
+ {"klass": "Kleriker", "name": "Domäne des Friedens", "en": "Peace", "ed": "2014", "text": "Verbindet Gefährten, die sich gegenseitig stützen.", "srd": false, "book": "Tasha"},
+ {"klass": "Kleriker", "name": "Domäne des Zwielichts", "en": "Twilight", "ed": "2014", "text": "Schutz in der Dunkelheit.", "srd": false, "book": "Tasha"},
+ {"klass": "Kleriker", "name": "Domäne des Arkanen", "en": "Arcana", "ed": "beide", "text": "Priester der Magie selbst, der auch Zauber der Magier nutzt.", "srd": false, "book": "Schwertküste, Arcana Unleashed"},
+ {"klass": "Kleriker", "name": "Domäne des Todes", "en": "Death", "ed": "2014", "text": "Dient den Mächten des Todes und verstärkt nekrotischen Schaden. Nur in Absprache mit dem Spielleiter.", "srd": false, "book": "Spielleiterhandbuch"},
+ {"klass": "Kleriker", "name": "Domäne der Disziplin", "en": "Discipline", "ed": "2024", "text": "Priester der Selbstbeherrschung, der vor allem schützt und Schaden abfängt.", "srd": false, "book": "World of Warcraft"},
+ {"klass": "Kleriker", "name": "Domäne des Schattens", "en": "Shadow", "ed": "2024", "text": "Priester der Schatten, der den Geist seiner Gegner angreift.", "srd": false, "book": "World of Warcraft"},
+ {"klass": "Magier", "name": "Bannmagie", "en": "Abjurer", "ed": "beide", "text": "Schutzmagie mit einem magischen Schild.", "srd": false},
+ {"klass": "Magier", "name": "Beschwörung", "en": "Conjurer", "ed": "beide", "text": "Ruft Dinge und Kreaturen herbei.", "srd": false, "book": "Handbuch 2014, Arcana Unleashed"},
+ {"klass": "Magier", "name": "Erkenntnismagie", "en": "Diviner", "ed": "beide", "text": "Blickt voraus und kann Würfelergebnisse ersetzen.", "srd": false},
+ {"klass": "Magier", "name": "Verzauberung", "en": "Enchanter", "ed": "beide", "text": "Beeinflusst den Geist anderer.", "srd": false, "book": "Handbuch 2014, Arcana Unleashed"},
+ {"klass": "Magier", "name": "Hervorrufung", "en": "Evoker", "ed": "beide", "text": "Schadenszauber, bei denen Verbündete verschont bleiben können.", "srd": true},
+ {"klass": "Magier", "name": "Illusionsmagie", "en": "Illusionist", "ed": "beide", "text": "Macht Trugbilder überzeugender und wandelbarer.", "srd": false},
+ {"klass": "Magier", "name": "Nekromantie", "en": "Necromancer", "ed": "beide", "text": "Arbeitet mit Tod und Untoten.", "srd": false, "book": "Handbuch 2014, Arcana Unleashed"},
+ {"klass": "Magier", "name": "Verwandlung", "en": "Transmuter", "ed": "beide", "text": "Verändert Stoffe und Eigenschaften.", "srd": false, "book": "Handbuch 2014, Arcana Unleashed"},
+ {"klass": "Magier", "name": "Kriegsmagie", "en": "War Magic", "ed": "2014", "text": "Mischt Abwehr und Schadenszauber.", "srd": false, "book": "Xanathar"},
+ {"klass": "Magier", "name": "Klingengesang", "en": "Bladesinging", "ed": "beide", "text": "Magier, der tanzend im Nahkampf kämpft.", "srd": false, "book": "Tasha, Vergessene Reiche"},
+ {"klass": "Magier", "name": "Orden der Schreiber", "en": "Order of Scribes", "ed": "2014", "text": "Lebt für sein magisches Zauberbuch.", "srd": false, "book": "Tasha"},
+ {"klass": "Magier", "name": "Chronurgie", "en": "Chronurgy Magic", "ed": "2014", "text": "Zeitmagie: lässt Würfe wiederholen und hält Augenblicke an.", "srd": false, "book": "Wildemount"},
+ {"klass": "Magier", "name": "Graviturgie", "en": "Graviturgy Magic", "ed": "2014", "text": "Schwerkraftmagie: macht leichter oder schwerer und verschiebt Gegner.", "srd": false, "book": "Wildemount"},
+ {"klass": "Magieschmied", "name": "Alchemist", "en": "Alchemist", "ed": "beide", "text": "Braut Elixiere, heilt und schadet mit Säure, Feuer und Gift.", "srd": false, "book": "Eberron, Tasha"},
+ {"klass": "Magieschmied", "name": "Rüstungsschmied", "en": "Armorer", "ed": "beide", "text": "Baut seine Rüstung zu einem magischen Kampfanzug aus.", "srd": false, "book": "Tasha, Eberron"},
+ {"klass": "Magieschmied", "name": "Artillerist", "en": "Artillerist", "ed": "beide", "text": "Stellt magische Geschütze auf, die angreifen oder schützen.", "srd": false, "book": "Eberron, Tasha"},
+ {"klass": "Magieschmied", "name": "Kampfschmied", "en": "Battle Smith", "ed": "beide", "text": "Kämpft mit magischen Waffen und einem stählernen Begleiter.", "srd": false, "book": "Eberron, Tasha"},
+ {"klass": "Magieschmied", "name": "Kartograf", "en": "Cartographer", "ed": "2024", "text": "Zeichnet magische Karten, mit denen die Gruppe sich findet und kurze Strecken springt.", "srd": false, "book": "Eberron 2025"},
+ {"klass": "Magieschmied", "name": "Wiederbeleber", "en": "Reanimator", "ed": "2024", "text": "Mischt Technik mit Nekromantie und erweckt einen eigenen Diener zum Leben.", "srd": false, "book": "Ravenloft 2026"},
+ {"klass": "Mönch", "name": "Krieger der Barmherzigkeit", "en": "Warrior of Mercy", "ed": "beide", "text": "Heilt mit den Händen oder fügt damit Leid zu.", "srd": false, "book": "Tasha"},
+ {"klass": "Mönch", "name": "Schattenkrieger / Weg des Schattens", "en": "Shadow", "ed": "beide", "text": "Heimlicher Kämpfer, der mit Dunkelheit arbeitet und durch Schatten springt.", "srd": false},
+ {"klass": "Mönch", "name": "Krieger der Elemente", "en": "Warrior of the Elements", "ed": "2024", "text": "Lädt seine Schläge mit Elementarkraft auf und trifft auf größere Entfernung.", "srd": false},
+ {"klass": "Mönch", "name": "Weg der Vier Elemente", "en": "Way of the Four Elements", "ed": "2014", "text": "Wirkt mit seiner inneren Kraft elementare Zauber.", "srd": false},
+ {"klass": "Mönch", "name": "Offene Hand", "en": "Open Hand", "ed": "beide", "text": "Meister des waffenlosen Kampfs, der Gegner umwirft oder wegstößt.", "srd": true},
+ {"klass": "Mönch", "name": "Betrunkener Meister", "en": "Drunken Master", "ed": "2014", "text": "Torkelnder, schwer zu fassender Kampfstil.", "srd": false, "book": "Xanathar"},
+ {"klass": "Mönch", "name": "Kensei", "en": "Kensei", "ed": "2014", "text": "Verbindet Kampfkunst mit ausgewählten Waffen.", "srd": false, "book": "Xanathar"},
+ {"klass": "Mönch", "name": "Sonnenseele", "en": "Sun Soul", "ed": "2014", "text": "Schleudert strahlendes Licht.", "srd": false, "book": "Xanathar"},
+ {"klass": "Mönch", "name": "Weg des Astralen Selbst", "en": "Way of the Astral Self", "ed": "2014", "text": "Ruft geisterhafte Arme und eine Astralgestalt.", "srd": false, "book": "Tasha"},
+ {"klass": "Mönch", "name": "Weg des Langen Todes", "en": "Way of the Long Death", "ed": "2014", "text": "Erforscht das Sterben, verbreitet Angst und ist selbst schwer zu töten.", "srd": false, "book": "Schwertküste"},
+ {"klass": "Mönch", "name": "Weg des Aufsteigenden Drachen", "en": "Way of the Ascendant Dragon", "ed": "2014", "text": "Ahmt Drachen nach, mit Odem, Elementarschaden und kurzen Flügen.", "srd": false, "book": "Fizban"},
+ {"klass": "Mönch", "name": "Krieger der Mystischen Künste", "en": "Warrior of the Mystic Arts", "ed": "2024", "text": "Verbindet Kampfkunst mit echten Zaubern und tauscht Fokuspunkte und Zauberplätze gegeneinander.", "srd": false, "book": "Arcana Unleashed"},
+ {"klass": "Mönch", "name": "Krieger der Mystischen Gebräue", "en": "Warrior of the Mystic Brews", "ed": "2024", "text": "Braut Getränke mit magischer Wirkung, eine Neufassung des Betrunkenen Meisters.", "srd": false, "book": "World of Warcraft"},
+ {"klass": "Paladin", "name": "Schwur der Hingabe", "en": "Oath of Devotion", "ed": "beide", "text": "Der klassische heilige Ritter: Schutz und Ehrlichkeit.", "srd": true},
+ {"klass": "Paladin", "name": "Schwur des Ruhms", "en": "Oath of Glory", "ed": "beide", "text": "Strebt nach Heldentaten und macht sich und die Gruppe sportlich stärker.", "srd": false, "book": "Tasha"},
+ {"klass": "Paladin", "name": "Schwur der Alten", "en": "Oath of the Ancients", "ed": "beide", "text": "Hüter von Natur und Licht, schützt gut gegen Magie.", "srd": false},
+ {"klass": "Paladin", "name": "Schwur der Rache", "en": "Oath of Vengeance", "ed": "beide", "text": "Jagt einzelne Feinde unerbittlich.", "srd": false},
+ {"klass": "Paladin", "name": "Schwur der Eroberung", "en": "Oath of Conquest", "ed": "2014", "text": "Herrscht durch Furcht.", "srd": false, "book": "Xanathar"},
+ {"klass": "Paladin", "name": "Schwur der Erlösung", "en": "Oath of Redemption", "ed": "2014", "text": "Sucht friedliche Lösungen und schützt andere.", "srd": false, "book": "Xanathar"},
+ {"klass": "Paladin", "name": "Schwur der Wächter", "en": "Oath of the Watchers", "ed": "2014", "text": "Wacht gegen Eindringlinge aus anderen Ebenen.", "srd": false, "book": "Tasha"},
+ {"klass": "Paladin", "name": "Schwur der Krone", "en": "Oath of the Crown", "ed": "2014", "text": "Dient Gesetz, Reich und Herrscher, bindet Feinde an sich und schützt Verbündete.", "srd": false, "book": "Schwertküste"},
+ {"klass": "Paladin", "name": "Eidbrecher", "en": "Oathbreaker", "ed": "2014", "text": "Hat seinen Schwur gebrochen und bezieht seine Kraft aus dunklen Mächten. Nur in Absprache mit dem Spielleiter.", "srd": false, "book": "Spielleiterhandbuch"},
+ {"klass": "Paladin", "name": "Schwur der edlen Dschinne", "en": "Oath of the Noble Genies", "ed": "2024", "text": "Schöpft Kraft aus den Elementarebenen und ihren Dschinnen.", "srd": false, "book": "Vergessene Reiche"},
+ {"klass": "Paladin", "name": "Schwur der Schwarzen Klinge", "en": "Oath of the Ebon Blade", "ed": "2024", "text": "Todesritter, der mit Blut, Frost oder Untoten kämpft.", "srd": false, "book": "World of Warcraft"},
+ {"klass": "Paladin", "name": "Schwur des Heiligen", "en": "Oath of the Holy", "ed": "2024", "text": "Streiter des Heiligen Lichts.", "srd": false, "book": "World of Warcraft"},
+ {"klass": "Schurke", "name": "Arkaner Betrüger", "en": "Arcane Trickster", "ed": "beide", "text": "Dieb mit etwas Magie, vor allem Illusion und Bezauberung.", "srd": false},
+ {"klass": "Schurke", "name": "Assassine", "en": "Assassin", "ed": "beide", "text": "Meuchler, der überraschte Gegner besonders hart trifft.", "srd": false},
+ {"klass": "Schurke", "name": "Seelenmesser", "en": "Soulknife", "ed": "beide", "text": "Kämpft mit Klingen aus Geisteskraft.", "srd": false, "book": "Tasha"},
+ {"klass": "Schurke", "name": "Dieb", "en": "Thief", "ed": "beide", "text": "Flink, klettert gut und nutzt Gegenstände schneller.", "srd": true},
+ {"klass": "Schurke", "name": "Ermittler", "en": "Inquisitive", "ed": "2014", "text": "Durchschaut Lügen und findet Schwachstellen.", "srd": false, "book": "Xanathar"},
+ {"klass": "Schurke", "name": "Drahtzieher", "en": "Mastermind", "ed": "2014", "text": "Meister der Intrige, hilft Verbündeten aus der Distanz.", "srd": false, "book": "Xanathar"},
+ {"klass": "Schurke", "name": "Kundschafter", "en": "Scout", "ed": "2014", "text": "Beweglicher Späher in der Wildnis.", "srd": false, "book": "Xanathar"},
+ {"klass": "Schurke", "name": "Draufgänger", "en": "Swashbuckler", "ed": "beide", "text": "Eleganter Duellant, der sich leicht aus dem Nahkampf löst.", "srd": false, "book": "Xanathar, World of Warcraft"},
+ {"klass": "Schurke", "name": "Phantom", "en": "Phantom", "ed": "beide", "text": "Steht dem Tod nahe und nutzt Seelenkraft.", "srd": false, "book": "Tasha, Ravenloft 2026"},
+ {"klass": "Schurke", "name": "Spross der Drei", "en": "Scion of the Three", "ed": "2024", "text": "Steht im Bann der drei finsteren Götter Bane, Bhaal und Myrkul.", "srd": false, "book": "Vergessene Reiche"},
+ {"klass": "Waldläufer", "name": "Herr der Tiere", "en": "Beast Master", "ed": "beide", "text": "Kämpft zusammen mit einem Tiergefährten.", "srd": false},
+ {"klass": "Waldläufer", "name": "Feenwanderer", "en": "Fey Wanderer", "ed": "beide", "text": "Feenmagie, zusätzlicher psychischer Schaden und Geschick im Umgang mit Leuten.", "srd": false, "book": "Tasha"},
+ {"klass": "Waldläufer", "name": "Düsterwandler", "en": "Gloom Stalker", "ed": "beide", "text": "Lauert im Dunkeln und schlägt zu Kampfbeginn hart zu.", "srd": false, "book": "Xanathar"},
+ {"klass": "Waldläufer", "name": "Jäger", "en": "Hunter", "ed": "beide", "text": "Spezialist gegen starke oder zahlreiche Gegner.", "srd": true},
+ {"klass": "Waldläufer", "name": "Horizontwanderer", "en": "Horizon Walker", "ed": "2014", "text": "Wächter gegen Bedrohungen aus anderen Ebenen.", "srd": false, "book": "Xanathar"},
+ {"klass": "Waldläufer", "name": "Monsterjäger", "en": "Monster Slayer", "ed": "2014", "text": "Spezialist gegen übernatürliche Wesen.", "srd": false, "book": "Xanathar"},
+ {"klass": "Waldläufer", "name": "Schwarmhüter", "en": "Swarmkeeper", "ed": "2014", "text": "Ein Schwarm kleiner Geister hilft im Kampf.", "srd": false, "book": "Tasha"},
+ {"klass": "Waldläufer", "name": "Drachenhüter", "en": "Drakewarden", "ed": "2014", "text": "Kämpft mit einem kleinen Drachen, der mit ihm wächst.", "srd": false, "book": "Fizban"},
+ {"klass": "Waldläufer", "name": "Winterwanderer", "en": "Winter Walker", "ed": "2024", "text": "Jäger aus dem eisigen Norden mit Kälteschaden und Furcht.", "srd": false, "book": "Vergessene Reiche"},
+ {"klass": "Waldläufer", "name": "Hüter der Leere", "en": "Hollow Warden", "ed": "2024", "text": "Schöpft Kraft aus alten Schrecken der Wildnis und nimmt selbst eine schaurige Gestalt an.", "srd": false, "book": "Ravenloft 2026"},
+ {"klass": "Waldläufer", "name": "Dämonenjäger", "en": "Demon Hunter", "ed": "2024", "text": "Angriffslustiger Jäger, der dämonische Kräfte gegen Dämonen richtet.", "srd": false, "book": "World of Warcraft"},
+ {"klass": "Zauberer", "name": "Aberrante Zauberei", "en": "Aberrant Sorcery", "ed": "beide", "text": "Fremdartige Geisteskräfte wie Gedankensprache.", "srd": false, "book": "Tasha"},
+ {"klass": "Zauberer", "name": "Uhrwerk-Zauberei", "en": "Clockwork Sorcery", "ed": "beide", "text": "Magie der Ordnung, die Zufall und Schwankungen ausgleicht.", "srd": false, "book": "Tasha"},
+ {"klass": "Zauberer", "name": "Drakonische Zauberei", "en": "Draconic Sorcery", "ed": "beide", "text": "Drachenblut: zäher und stärker mit einem Elementarschaden.", "srd": true},
+ {"klass": "Zauberer", "name": "Wilde Magie", "en": "Wild Magic", "ed": "beide", "text": "Unberechenbare Magie mit zufälligen Nebenwirkungen.", "srd": false},
+ {"klass": "Zauberer", "name": "Göttliche Seele", "en": "Divine Soul", "ed": "2014", "text": "Zugang auch zu Klerikerzaubern.", "srd": false, "book": "Xanathar"},
+ {"klass": "Zauberer", "name": "Schattenmagie", "en": "Shadow Magic", "ed": "beide", "text": "Macht aus der Dunkelheit, zäh an der Schwelle zum Tod.", "srd": false, "book": "Xanathar, Ravenloft 2026"},
+ {"klass": "Zauberer", "name": "Sturmzauberei", "en": "Storm Sorcery", "ed": "2014", "text": "Wind und Blitz, mit kurzen Flugbewegungen.", "srd": false, "book": "Xanathar"},
+ {"klass": "Zauberer", "name": "Mondzauberei", "en": "Lunar Sorcery", "ed": "2014", "text": "Wechselt zwischen Mondphasen, die jeweils andere Zauber geben.", "srd": false, "book": "Drachenlanze"},
+ {"klass": "Zauberer", "name": "Zauberfeuer", "en": "Spellfire Sorcery", "ed": "2024", "text": "Trägt rohe Magie in sich, die als Feuer verbrennt oder Verbündete stärkt.", "srd": false, "book": "Vergessene Reiche"}
 ];
+
+/* Anzeige „Waldläufer (Monsterjäger)“; steht die Unterklasse schon im Klassentext, wird sie nicht doppelt genannt */
+window.WIZ_klassText = function (c) {
+  var k = String(c.klass || '').trim(), s = String(c.subclass || '').trim();
+  return !s || k.indexOf(s) >= 0 ? k : k ? k + ' (' + s + ')' : s;
+};
+/* Klassen, die im Klassentext vorkommen (mehrere bei Mehrfachklassen) */
+window.WIZ_klassenIn = function (text) {
+  var out = [];
+  window.WIZ_SUBCLASSES.forEach(function (t) { if (out.indexOf(t.klass) < 0 && String(text || '').indexOf(t.klass) >= 0) out.push(t.klass); });
+  return out;
+};
+/* Stufe, ab der eine Klasse ihre Unterklasse wählt */
+window.WIZ_subLevel = function (klass, ed) {
+  if (ed !== '2014') return 3;
+  return { Kleriker: 1, Zauberer: 1, Hexenmeister: 1, Druide: 2, Magier: 2 }[klass] || 3;
+};
+/* Ältere Charaktere: Unterklasse einmalig aus „Klasse (X)“ oder dem Merkmal „Unterklasse: X“ holen. Mehrfachklassen bleiben unberührt. */
+window.WIZ_takeSubclass = function (c, groups) {
+  c.subclass = '';
+  if (window.WIZ_klassenIn(c.klass).length !== 1) return;
+  var m = /^([^()]+?)\s*\(([^()\d]+)\)\s*$/.exec(String(c.klass));
+  if (m && window.WIZ_klassenIn(m[1]).length === 1) { c.klass = m[1]; c.subclass = m[2].trim(); return; }
+  var f = [];
+  groups.forEach(function (g) { (Array.isArray(g.items) ? g.items : []).forEach(function (x) { var r = /^Unterklasse: (.+)$/.exec(String(x && x.name || '')); if (r) f.push(r[1].trim()); }); });
+  if (f.length === 1) c.subclass = f[0];
+};

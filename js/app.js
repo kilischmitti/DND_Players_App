@@ -226,7 +226,7 @@
   function linkData() {
     function pas(id) { return passive(window.WIZ_SKILLS.filter(function (s) { return s.id === id; })[0]); }
     var sv = {}; ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(function (a) { sv[a] = saveBonus(a); });
-    return { n: CHAR.name || '', kl: [CHAR.race, CHAR.klass, 'Stufe ' + CHAR.level].filter(Boolean).join(', '), hp: ST.hp, max: CHAR.hpMax, tmp: ST.temp || 0, ds: [ST.death.s, ST.death.f], ac: armor(), pw: pas('perception'),
+    return { n: CHAR.name || '', kl: [CHAR.race, window.WIZ_klassText(CHAR), 'Stufe ' + CHAR.level].filter(Boolean).join(', '), hp: ST.hp, max: CHAR.hpMax, tmp: ST.temp || 0, ds: [ST.death.s, ST.death.f], ac: armor(), pw: pas('perception'),
       init: initBonus(), ini: hasInit() ? ST.initiative : null, spd: speedText(), dark: CHAR.darkvision || '', dc: isCaster() ? spellDC() : null, conc: ST.concentration || '', ex: +ST.exhaustion || 0, insp: !!ST.inspiration, obs: !!ST.observe, sv: sv, co: Object.keys(activeConds()),
       sl: LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }).map(function (l) { return [+l, slotsLeft(l), CHAR.slotsMax[l]]; }) };
   }
@@ -734,7 +734,7 @@
     var row = h('div', { class: 'top-row' }, [
       h('div', { class: 'ident' }, [
         h('h1', { text: CHAR.name }),
-        h('p', { text: [CHAR.race, CHAR.klass, 'Stufe ' + CHAR.level].filter(Boolean).join(', ') })
+        h('p', { text: [CHAR.race, window.WIZ_klassText(CHAR), 'Stufe ' + CHAR.level].filter(Boolean).join(', ') })
       ]),
       ST.initiative !== null && ST.initiative !== undefined ? h('button', { class: 'init-badge', title: 'Initiative ändern', onclick: initiativeModal }, [h('span', { class: 'v', text: String(ST.initiative) }), h('span', { class: 'l', text: 'Initiative' })]) : null,
       miniVitals(),
@@ -1387,7 +1387,7 @@
       P.appendChild(h('h2', { text: 'Persönliches' }));
       P.appendChild(h('div', { class: 'bgrid' }, [
         h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Volk' }), h('b', { text: CHAR.race })]),
-        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Klasse und Stufe' }), h('b', { text: CHAR.klass + ', Stufe ' + CHAR.level })]),
+        h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Klasse und Stufe' }), h('b', { text: window.WIZ_klassText(CHAR) + ', Stufe ' + CHAR.level })]),
         h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Hintergrund' }), h('b', { text: CHAR.background })]),
         h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Erfahrungspunkte' }), h('b', { text: String(CHAR.xp) })]),
         bioInput('Alter', 'alter'), bioInput('Geschlecht', 'geschlecht'), bioInput('Gesinnung', 'gesinnung'), bioInput('Glaube / Gottheit', 'glaube'),

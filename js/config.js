@@ -13,7 +13,7 @@ window.WizConfig = function (api) {
   function done() { if (hook) { hook(); return; } api.save(); api.render(); }
   function field(label, input) { input.setAttribute('aria-label', label); return h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), input]); }
   function text(label, obj, key, extra) {
-    return field(label, h('input', Object.assign({ type: 'text', value: obj[key] === null || obj[key] === undefined ? '' : String(obj[key]), oninput: function (e) { obj[key] = e.target.value; api.save(); if (key === 'name' || key === 'race' || key === 'klass') api.head(); } }, extra || {})));
+    return field(label, h('input', Object.assign({ type: 'text', value: obj[key] === null || obj[key] === undefined ? '' : String(obj[key]), oninput: function (e) { obj[key] = e.target.value; api.save(); if (key === 'name' || key === 'race' || key === 'klass' || key === 'subclass') api.head(); } }, extra || {})));
   }
   function num(label, obj, key, min, max, empty, after) {
     return field(label, h('input', { type: 'number', inputmode: 'numeric', value: obj[key] === null || obj[key] === undefined ? '' : String(obj[key]), placeholder: empty || '', onchange: function (e) {
@@ -194,11 +194,30 @@ window.WizConfig = function (api) {
       h('div', { class: 'libfoot' }, [h('p', { class: 'muted small', text: note || 'Regelstand 2024, SRD 5.2.1 von Wizards of the Coast LLC, CC BY 4.0. Weitere Einträge trägst du selbst ein.' }), h('button', { class: 'btn', text: 'Abbrechen', onclick: function () { m.close(); } })])]), true);
   }
   function para(label, t) { return h('p', {}, [h('b', { text: label + ': ' }), t]); }
+  function subParts(C) { return String(C.subclass || '').split(' + ').map(function (x) { return x.trim(); }).filter(Boolean); }
+  /* Automatisch angelegte Kurzbeschreibungen nicht mehr gewählter Unterklassen entfernen; eigene oder geänderte Merkmale bleiben */
+  function syncNotes(C, klass) {
+    var parts = subParts(C), groups = P().content.features;
+    groups.forEach(function (g) { g.items = g.items.filter(function (x) {
+      return !window.WIZ_SUBCLASSES.some(function (t) { return x.name === 'Unterklasse: ' + t.name && x.text === t.text && parts.indexOf(t.name) < 0 && (!klass || t.klass === klass); });
+    }); });
+    P().content.features = groups.filter(function (g) { return g.group !== 'Unterklasse' || g.items.length; });
+  }
+  /* Bei Mehrfachklassen je Klasse eine Unterklasse, sonst ersetzt die neue die alte */
+  function setSubclass(C, t) {
+    var multi = window.WIZ_klassenIn(C.klass).length > 1;
+    var keep = multi ? subParts(C).filter(function (n) { return n !== t.name && !window.WIZ_SUBCLASSES.some(function (x) { return x.name === n && x.klass === t.klass; }); }) : [];
+    C.subclass = keep.concat(t.name).join(' + ');
+    syncNotes(C, multi ? t.klass : '');
+    var name = 'Unterklasse: ' + t.name;
+    if (!P().content.features.some(function (g) { return g.items.some(function (x) { return x.name === name; }); })) addFeature('Unterklasse', name, t.text);
+  }
   function classModal() {
     picker('Klasse wählen', window.WIZ_SRDDATA.classes, function (k) {
-      return [para('Trefferwürfel', 'W' + k.die), para('Rettungswürfe', k.saves), para('Fertigkeiten', k.skills), para('Waffen', k.weapons), para('Rüstung', k.armor), k.spell ? para('Zauberattribut', abilName(k.spell)) : null];
+      return [para('Trefferwürfel', 'W' + k.die), para('Rettungswürfe', k.saves), para('Fertigkeiten', k.skills), para('Waffen', k.weapons), para('Rüstung', k.armor), k.spell ? para('Zauberattribut', abilName(k.spell)) : null, k.book ? para('Quelle', k.book + ', nur die Eckwerte. Die Merkmale trägst du aus deinem Buch ein.') : null];
     }, function (k) {
       var C = P().char, S = P().state, con = Math.floor((C.abilities.CON - 10) / 2);
+      if (String(C.klass).indexOf(k.name) < 0) { C.subclass = ''; syncNotes(C); }
       C.klass = k.name; C.hitDie = k.die; C.hitDiceMax = C.level; S.hitDice = C.level;
       C.saveProf = {}; window.WIZ_ABILITIES.forEach(function (a) { if (k.saves.indexOf(a.name) >= 0) C.saveProf[a.id] = true; });
       C.armorProf = { light: /Leichte/.test(k.armor), medium: /mittelschwere/.test(k.armor), heavy: /und schwere/.test(k.armor), shield: /Schild/.test(k.armor) };
@@ -247,6 +266,10 @@ window.WizConfig = function (api) {
       return h('button', { type: 'button', class: 'chip', 'aria-pressed': String(on), text: v, onclick: function () { if (on) arr.splice(arr.indexOf(v), 1); else arr.push(v); done(); } });
     })), h('div', { class: 'btnrow', style: 'margin-top:8px' }, [own, h('button', { type: 'button', class: 'btn sm', text: 'Dazu', onclick: function () { var v = own.value.trim(); if (v) { addOnce(arr, v); done(); } } })])]);
   }
+  function subField(C) {
+    var inp = h('input', { type: 'text', value: C.subclass || '', 'aria-label': 'Unterklasse', placeholder: 'noch keine gewählt', oninput: function (e) { C.subclass = e.target.value; api.save(); api.head(); }, onchange: function () { if (window.WIZ_klassenIn(C.klass).length < 2) { syncNotes(C); api.save(); } } });
+    return h('div', { class: 'bf subf' }, [h('span', { class: 'muted small', text: 'Unterklasse' }), h('div', { class: 'subrow' }, [inp, h('button', { type: 'button', class: 'btn sm brass', text: 'Auswählen', 'aria-label': 'Unterklasse auswählen', onclick: subclasses })])]);
+  }
   function basis(root) {
     var C = P().char, S = P().state;
     root.appendChild(panel('Vorauswahl aus den Grundregeln', [
@@ -255,7 +278,7 @@ window.WizConfig = function (api) {
     ]));
     root.appendChild(panel('Grundwerte', [h('div', { class: 'bgrid' }, [
       text('Name', C, 'name'), text('Spieler', C, 'player'), text('Volk / Spezies', C, 'race'),
-      text('Klasse (mit Unterklasse)', C, 'klass'), text('Hintergrund', C, 'background'), num('Stufe', C, 'level', 1, 20),
+      text('Klasse', C, 'klass'), subField(C), text('Hintergrund', C, 'background'), num('Stufe', C, 'level', 1, 20),
       num('Erfahrungspunkte', C, 'xp', 0, 1000000), num('TP-Maximum', C, 'hpMax', 1, 999, null, (function (old) { return function (v) { S.hp = S.hp >= old ? v : Math.min(S.hp, v); }; })(C.hpMax)),
       text('Bewegungsrate', C, 'speed'), num('Zusätzlicher Initiativebonus', C, 'initBonus', -10, 20), text('Dunkelsicht', C, 'darkvision', { placeholder: 'z. B. 18 m' }),
       select('Trefferwürfel', C.hitDie, [[6, 'W6'], [8, 'W8'], [10, 'W10'], [12, 'W12']], function (v) { C.hitDie = +v; done(); }),
@@ -596,11 +619,18 @@ window.WizConfig = function (api) {
     var a = K ? slotsFor(K.caster, from) : null, b = K ? slotsFor(K.caster, to) : null, slots = {};
     PR.LV.forEach(function (l, i) { slots[l] = Math.max(0, (+C.slotsMax[l] || 0) + (K ? b[i] - a[i] : 0)); });
     var subname = (/\(([^)]+)\)/.exec(C.klass) || [])[1] || '';
+    d.sub = C.subclass || '';
     P().content.features.forEach(function (g) { g.items.forEach(function (x) { if (/^Unterklasse: /.test(x.name)) subname += ' ' + x.name.slice(13); }); });
-    var stems = subname.toLowerCase().split(/[^a-zäöüß]+/).filter(function (w) { return w.length > 4 && !/^(schule|zirkel|pfad|domäne|kreis|kolleg|unterklasse|tradition)$/.test(w); }).map(function (w) { return w.slice(0, 7); });
+    var noted = subname;
+    function stems() { return (d.sub || noted).toLowerCase().split(/[^a-zäöüß]+/).filter(function (w) { return w.length > 4 && !/^(schule|zirkel|pfad|domäne|kreis|kolleg|unterklasse|tradition|krieger|schwur|zauberei|magie)$/.test(w); }).map(function (w) { return w.slice(0, 7); }); }
     function have(n) { return P().content.features.some(function (g) { return g.items.some(function (x) { return x.name === n; }); }); }
     function known2(t) { var n = t.name.toLowerCase(); return P().content.features.some(function (g) { return g.items.some(function (x) { return (x.name + ' ' + x.text).toLowerCase().indexOf(n) >= 0; }); }); }
-    function mine(t) { return !known2(t) && (!t.sub || stems.some(function (w) { return t.sub.toLowerCase().indexOf(w) >= 0; })); }
+    /* In den Grundregeln steht je Klasse genau eine Unterklasse (srd) */
+    function mySub(t) {
+      var e = window.WIZ_SUBCLASSES.filter(function (x) { return x.klass === K.name && x.name === d.sub; })[0];
+      return e ? !!e.srd : stems().some(function (w) { return t.sub.toLowerCase().indexOf(w) >= 0; });
+    }
+    function mine(t) { return !known2(t) && (!t.sub || mySub(t)); }
     function found() { return K ? window.WIZ_CLASSFEATURES.filter(function (t) { return t.klass === K.name && t.ed === d.ed && t.level === to && t.name !== 'Attributswerterhöhung' && !have(t.name); }) : []; }
     function modOf(id, add) { return D.abilityMod(C.abilities[id] + (add ? up[id] || 0 : 0)); }
     function gain() { return Math.max(1, d.base + modOf('CON', true)) + (modOf('CON', true) - modOf('CON')) * from; }
@@ -628,9 +658,13 @@ window.WizConfig = function (api) {
           d.prep !== null && d.prep !== undefined ? h('label', { class: 'sw' }, ['Vorbereitbare Zauber ', h('input', { type: 'number', inputmode: 'numeric', class: 'tiny', min: '0', value: String(d.prep), 'aria-label': 'Vorbereitbare Zauber', onchange: function (e) { d.prep = Math.max(0, Math.round(+e.target.value) || 0); } }), h('span', { class: 'muted small', text: ' (dein eigener Wert, bitte prüfen)' })]) : null,
           K.name === 'Magier' ? hint('Als Magier trägst du zwei neue Zauber ins Zauberbuch ein, unter „Zauber“.') : null
         ]));
+        if (to >= window.WIZ_subLevel(K.name, d.ed) && !C.subclass) body.appendChild(row('Unterklasse', [
+          select('Unterklasse wählen', d.sub, [['', 'später wählen']].concat(window.WIZ_SUBCLASSES.filter(function (x) { return x.klass === K.name && (x.ed === 'beide' || x.ed === d.ed); }).map(function (x) { return [x.name, x.name]; })), function (v) { d.sub = v; d.pick = {}; draw(); }),
+          d.sub ? h('p', { class: 'small', text: window.WIZ_SUBCLASSES.filter(function (x) { return x.klass === K.name && x.name === d.sub; })[0].text }) : hint('Ab Stufe ' + window.WIZ_subLevel(K.name, d.ed) + ' gehört eine Unterklasse dazu, bei dir ist noch keine eingetragen. Eine eigene trägst du unter „Grundwerte“ ein.')
+        ]));
         var F = found();
         body.appendChild(row('Neue Merkmale auf Stufe ' + to, [
-          h('div', { class: 'btnrow' }, ['2024', '2014'].map(function (e) { return h('button', { class: 'btn sm' + (d.ed === e ? ' brass' : ''), text: 'Regeln ' + e, onclick: function () { d.ed = e; draw(); } }); })),
+          h('div', { class: 'btnrow' }, ['2024', '2014'].map(function (e) { return h('button', { class: 'btn sm' + (d.ed === e ? ' brass' : ''), text: 'Regeln ' + e, onclick: function () { d.ed = e; if (!C.subclass && !window.WIZ_SUBCLASSES.some(function (x) { return x.name === d.sub && x.klass === K.name && (x.ed === 'beide' || x.ed === e); })) d.sub = ''; draw(); } }); })),
           F.length ? h('ul', { class: 'rows' }, F.map(function (t) { var key = t.ed + t.name; if (d.pick[key] === undefined) d.pick[key] = mine(t); return h('li', {}, [h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: d.pick[key], onchange: function (e) { d.pick[key] = e.target.checked; } }), h('b', { text: t.name }), t.sub ? h('span', { class: 'muted small', text: ' ' + t.sub }) : null, known2(t) ? h('span', { class: 'muted small', text: ' (steht schon in deinen Merkmalen)' }) : null]), h('details', { class: 'cond' }, [h('summary', { text: 'Beschreibung' }), h('p', { text: t.text })])]); })) : hint('In den Grundregeln steht für diese Stufe nichts Neues. Merkmale deiner Unterklasse stehen in deinem Buch.')
         ]));
       }
@@ -643,6 +677,7 @@ window.WizConfig = function (api) {
       C.level = to; C.hpMax += g; if (S.hp > 0) S.hp += g; C.hitDiceMax = Math.min(20, C.hitDiceMax + 1); S.hitDice = Math.min(C.hitDiceMax, S.hitDice + 1);
       if (K && K.caster) PR.LV.forEach(function (l) { C.slotsMax[l] = slots[l]; S.slotsUsed[l] = Math.min(S.slotsUsed[l] || 0, slots[l]); });
       C.prepMax = d.prep; list.forEach(addTemplate);
+      if (K && !C.subclass && d.sub) setSubclass(C, window.WIZ_SUBCLASSES.filter(function (x) { return x.klass === K.name && x.name === d.sub; })[0]);
       m.close(); api.save(); api.levelFx(from, to, '+' + g + ' TP' + (list.length ? ', ' + list.length + (list.length === 1 ? ' neues Merkmal' : ' neue Merkmale') : ''));
     }
     m = modal('Aufstieg auf Stufe ' + to, body, true); draw();
@@ -692,7 +727,7 @@ window.WizConfig = function (api) {
     draw();
   }
   function subclasses() {
-    var groups = P().content.features, m, list = h('ul', { class: 'rows cflist' }), own = String(P().char.klass || '');
+    var C = P().char, m, list = h('ul', { class: 'rows cflist' }), own = String(C.klass || '');
     var classes = [];
     window.WIZ_SUBCLASSES.forEach(function (t) { if (classes.indexOf(t.klass) < 0) classes.push(t.klass); });
     var f = { ed: '', klass: classes.filter(function (k) { return own.indexOf(k) >= 0; })[0] || '' };
@@ -700,16 +735,10 @@ window.WizConfig = function (api) {
       list.innerHTML = '';
       window.WIZ_SUBCLASSES.forEach(function (t) {
         if ((f.klass && t.klass !== f.klass) || (f.ed && t.ed !== 'beide' && t.ed !== f.ed)) return;
-        var name = 'Unterklasse: ' + t.name;
-        var done = groups.some(function (g) { return g.items.some(function (x) { return x.name === name; }); });
+        var done = subParts(C).indexOf(t.name) >= 0;
         list.appendChild(h('li', {}, [h('div', { class: 'prow' }, [
           h('div', { class: 'libname' }, [h('b', { text: t.name }), h('span', { class: 'muted small', text: t.klass + ', engl. ' + t.en + (t.book ? ', ' + t.book : t.ed === '2024' ? ', Handbuch 2024' : t.ed === '2014' ? ', Handbuch 2014' : '') + (t.srd ? ', Merkmale als Vorlage vorhanden' : '') }), h('span', { class: 'small', text: t.text })]),
-          h('button', { class: 'btn sm brass', disabled: done, text: done ? 'gewählt' : 'Wählen', onclick: function (e) {
-            var g = groups.filter(function (y) { return y.group === 'Unterklasse'; })[0];
-            if (!g) groups.push(g = { group: 'Unterklasse', items: [] });
-            g.items.push({ id: PR.newId(), name: name, text: t.text, act: '', options: [] });
-            api.save(); e.target.disabled = true; e.target.textContent = 'gewählt';
-          } })
+          h('button', { class: 'btn sm brass', disabled: done, text: done ? 'gewählt' : 'Wählen', onclick: function () { setSubclass(C, t); api.save(); m.close(); api.render(); toast(t.name + ' gewählt.'); } })
         ])]));
       });
     }
@@ -718,7 +747,7 @@ window.WizConfig = function (api) {
         select('Klasse', f.klass, [['', 'alle']].concat(classes.map(function (k) { return [k, k]; })), function (v) { f.klass = v; draw(); }),
         select('Regelstand', f.ed, [['', 'alle'], ['2024', '2024'], ['2014', '2014']], function (v) { f.ed = v; draw(); })
       ]),
-      hint('Kurzbeschreibungen in eigenen Worten. Deutsche Namen können vom Buch abweichen. Die Merkmale aus deinem Buch trägst du in der Gruppe „Unterklasse“ über „Merkmal hinzufügen“ ein.'),
+      hint('Nichts Passendes dabei? Schreib den Namen unter „Grundwerte“ einfach selbst ins Feld. Kurzbeschreibungen in eigenen Worten. Deutsche Namen können vom Buch abweichen. Die Merkmale aus deinem Buch trägst du in der Gruppe „Unterklasse“ über „Merkmal hinzufügen“ ein.'),
       list,
       h('div', { class: 'libfoot' }, [h('span'), h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); api.render(); } })])
     ]), true);
@@ -875,7 +904,7 @@ window.WizConfig = function (api) {
     });
     box.appendChild(h('div', { class: 'btnrow' }, [
       h('button', { class: 'btn brass', text: 'Klassenmerkmal aus Vorlage', onclick: templates }),
-      h('button', { class: 'btn brass', text: 'Unterklasse wählen', onclick: subclasses }),
+      h('button', { class: 'btn brass', text: 'Unterklasse wählen', title: 'Dieselbe Auswahl wie unter Grundwerte', onclick: subclasses }),
       h('button', { class: 'btn brass', text: 'Merkmale aus Text einfügen', onclick: pasteFeatures }),
       h('button', { class: 'btn brass', text: 'Hintergrund-Merkmal', onclick: backgrounds }),
       h('button', { class: 'btn brass', text: 'Talent aus Liste', onclick: featModal }),
