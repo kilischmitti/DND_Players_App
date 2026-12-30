@@ -2,7 +2,7 @@
    Gesendet wird direkt von Gerät zu Gerät (PeerJS/WebRTC); der Vermittlungsdienst stellt nur den Kontakt her. */
 (function (root) {
   'use strict';
-  var A = null, KEY = 'wiz-link', L = null, peer = null, conn = null, state = 'aus', figs = null, you = null, timer = 0, sendT = 0, lastSent = '', heard = 0, tries = 0, dlg = null, wanted = false, loading = null;
+  var A = null, KEY = 'wiz-link', L = null, peer = null, conn = null, state = 'aus', figs = null, you = null, tisch = 0, wait = null, timer = 0, sendT = 0, lastSent = '', heard = 0, tries = 0, dlg = null, wanted = false, loading = null;
   function read() { try { L = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { L = {}; } if (!L.dev) { var a = new Uint32Array(4); crypto.getRandomValues(a); L.dev = Array.prototype.map.call(a, function (n) { return n.toString(36); }).join(''); } L.figs = L.figs || {}; }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { /* dann eben nur bis zum Schließen */ } }
   function set(s) { if (s === state) return; state = s; A.head(); if (dlg) dlg(); }
@@ -14,7 +14,37 @@
     clearTimeout(sendT); sendT = 0; if (!conn || !conn.open || !A.profile()) return;
     var m = { t: 'held', dev: L.dev, fig: L.figs[pid()] || null, d: A.data() }, s = JSON.stringify(m); if (s === lastSent && !force) return; lastSent = s; if (pick) m.pick = true; post(m);
   }
-  function close() { var c = conn, p = peer; conn = null; peer = null; lastSent = ''; figs = null; you = null; if (c) c.close(); if (p) p.destroy(); }
+  /* ---------- Angriffe und Zauber: Das Ziel wird auf dem Spielergerät mit der Battlemap gewählt ---------- */
+  function ready() { return !!(wanted && conn && conn.open && you && tisch > 0); }
+  function result(m) { var w = wait; wait = null; w.done(m.res, +m.n || 0, +m.kd || 0); }
+  /* a: Beschreibung des Angriffs, done(res, n, kd) mit res hit, miss, kill, ab (dort abgebrochen) oder kein (kein Spielergerät) */
+  function attack(a, done) {
+    if (!ready()) return false; var r = new Uint32Array(2); crypto.getRandomValues(r); a.id = r[0].toString(36) + r[1].toString(36) + 'a'; a.t = 'ang';
+    wait = { id: a.id, done: done }; post(a); return true;
+  }
+  function cancel() { if (wait) { post({ t: 'angWeg', id: wait.id }); wait = null; } }
+  var NUM = { ein: 1, eins: 1, einem: 1, zwei: 2, drei: 3, vier: 4, 'fünf': 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, 'zwölf': 12 }, N = '(\\d+(?:[.,]\\d+)?|' + Object.keys(NUM).join('|') + ')';
+  function val(s) { return NUM[s.toLowerCase()] || +s.replace(',', '.'); }
+  /* Form und Größe eines Flächenzaubers aus Reichweite und Beschreibung lesen (SRD 5.1 und 5.2.1); null, wenn nichts Eindeutiges dasteht */
+  function shape(range, text) {
+    var parts = [String(range || '')].concat(String(text || '').split(/[.!?]\s|\n/)), out = null;
+    function hit(f, re, s, w) { var m = new RegExp(re, 'i').exec(s); if (m && val(m[1]) >= 1) { out = { f: f, s: val(m[1]) }; if (w) out.w = val(m[2]); } return !!out; }
+    var U = '(?:bis zu |maximal )?';
+    var tests = [
+      function (s) { return hit('sphere', 'Kreatur(?:en)? im (?:Abstand|Umkreis) von ' + U + N + '(?: m\\b| Metern?) um diese[mn] Punkt', s); },
+      function (s) { return hit('cone', 'Kegel(?:s)? von ' + N, s) || hit('cone', N + '[- ]Meter[- ]Kegel', s); },
+      function (s) { return hit('line', N + ' Meter langen? und ' + N + ' Metern? breiten? Linie', s, true) || hit('line', 'Linie mit ' + N + ' Metern? Länge und ' + N + ' Metern? Breite', s, true); },
+      function (s) { return hit('line', 'Linie von ' + N, s); },
+      function (s) { return hit('cube', '(?:Würfel|Quadrat)(?:s|es)? (?:mit|von) (?:einer (?:Kanten|Seiten)länge von )?' + U + N, s); },
+      function (s) { return hit('emanation', 'Ausströmung von ' + N, s); },
+      function (s) { return hit('cylinder', 'Zylinder.{0,60}?Radius von ' + U + N + ' Metern', s); },
+      function (s) { return hit('sphere', '(?:Kugel|Sphäre).{0,60}?Radius von ' + U + N + ' Metern', s) || hit('sphere', 'im Radius von ' + N + ' Metern um diesen Punkt', s) || hit('sphere', 'In einem Radius von ' + N + ' Metern um einen Punkt', s) || hit('sphere', 'Radius von ' + N + ' Metern, der auf einen Punkt', s); }
+    ];
+    for (var i = 0; i < tests.length && !out; i++) for (var j = 0; j < parts.length && !out; j++) if (!/kann nicht größer/.test(parts[j]) && (i !== tests.length - 1 || !/Licht/.test(parts[j]))) tests[i](parts[j]); /* „helles Licht in einem Radius von …“ ist keine Fläche */
+    if (out && !(out.s >= 1.5 && out.s <= 90)) return null;
+    return out;
+  }
+  function close() { var c = conn, p = peer; conn = null; peer = null; lastSent = ''; figs = null; you = null; tisch = 0; if (wait) setTimeout(function () { if (wait && !(conn && conn.open)) result({ res: 'kein' }); }, 9000); if (c) c.close(); if (p) p.destroy(); }
   function again() { close(); if (!wanted) return; tries++; clearTimeout(timer); timer = setTimeout(open, document.hidden ? 15000 : Math.min(15000, 1500 + tries * 1500)); }
   function open() {
     clearTimeout(timer); if (!wanted) return; close(); if (state !== 'nicht gefunden' && state !== 'getrennt') set('verbindet');
@@ -25,8 +55,9 @@
         c.on('open', function () { if (c !== conn) return; tries = 0; heard = Date.now(); set('verbunden'); push(true); });
         c.on('data', function (m) {
           if (c !== conn || !m) return; heard = Date.now(); if (!L.at || heard - L.at > 60000) { L.at = heard; write(); }
-          if (m.t === 'liste' && Array.isArray(m.figs)) { figs = m.figs.slice(0, 40); you = m.you || null; var fg = L.figs[pid()]; if (!you && fg && figs.some(function (f) { return f.id === fg.id && f.by; })) { delete L.figs[pid()]; write(); push(true); } if (you) { L.figs[pid()] = { id: String(you.id), name: String(you.name) }; write(); lastSent = lastSent && JSON.stringify({ t: 'held', dev: L.dev, fig: L.figs[pid()], d: A.data() }); } A.head(); if (dlg) dlg(); }
+          if (m.t === 'liste' && Array.isArray(m.figs)) { figs = m.figs.slice(0, 40); you = m.you || null; tisch = +m.tisch || 0; var fg = L.figs[pid()]; if (!you && fg && figs.some(function (f) { return f.id === fg.id && f.by; })) { delete L.figs[pid()]; write(); push(true); } if (you) { L.figs[pid()] = { id: String(you.id), name: String(you.name) }; write(); lastSent = lastSent && JSON.stringify({ t: 'held', dev: L.dev, fig: L.figs[pid()], d: A.data() }); } A.head(); if (dlg) dlg(); }
           else if (m.t === 'ini' && (m.v === null || (isFinite(m.v) && Math.abs(m.v) < 100))) { A.initiative(m.v === null ? null : Math.round(m.v)); push(true); /* Empfang bestätigen */ }
+          else if (m.t === 'erg') { if (wait && m.id === wait.id) result(m); }
           else if (m.t === 'frei') { delete L.figs[pid()]; you = null; write(); push(true); A.head(); if (dlg) dlg(); }
         });
         var gone = function () { if (c === conn) { set('getrennt'); again(); } }; c.on('close', gone); c.on('error', gone);
@@ -75,5 +106,5 @@
     /* Am selben Spielabend verbindet sich die App nach einem Neustart von allein */
     if (L.on && L.code && Date.now() - (L.at || 0) < 12 * 3600e3) { wanted = true; open(); } else if (L.on) { L.on = false; write(); }
   }
-  root.WizLink = { init: init, button: button, show: show, changed: function () { if (wanted && !sendT) sendT = setTimeout(push, 120); }, get state() { return state; }, get you() { return you; } };
+  root.WizLink = { attack: attack, cancel: cancel, shape: shape, get ready() { return ready(); }, get waiting() { return !!wait; }, init: init, button: button, show: show, changed: function () { if (wanted && !sendT) sendT = setTimeout(push, 120); }, get state() { return state; }, get you() { return you; } };
 })(window);

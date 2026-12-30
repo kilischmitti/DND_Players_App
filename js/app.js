@@ -351,6 +351,30 @@
   function fxOn() { return ST.settings.fx !== false && !reducedMotion() && !!window.WizFx; }
   function playFx(kind, outcome, word) { window.WizFx.play(kind, outcome, { sound: ST.settings.sound !== false, word: word }); }
   function closeOutcome() { var o = document.querySelector('.outcome'); if (o) o.remove(); }
+  /* Verbunden: Ziel und Ergebnis kommen vom Spielergerät mit der Battlemap, die Animation hier läuft erst danach. Sonst wird hier gefragt. */
+  function aimOnMap(o, a) {
+    return function () {
+      var p = ui.last && ui.last.pills[0]; if (a.roll) a.roll = p && isFinite(p.value) ? +p.value : null; else a.roll = null;
+      a.auto = o.auto === 'miss' ? 'miss' : ''; a.noMiss = !!o.noMiss; a.noKill = !!o.noKill;
+      var sent = window.WizLink.attack(a, function (res, n, kd) {
+        closeOutcome(); if (res === 'kein' || res === 'ab') { if (res === 'ab') toast('Zielwahl auf der Karte abgebrochen.'); askOutcome(o); return; }
+        var word = res === 'kill' ? 'Getötet!' : res === 'miss' ? (o.save ? 'Ausgewichen!' : 'Daneben!') : (o.save ? 'Erwischt!' : 'Treffer!');
+        if (a.sh) toast(n ? n + (n === 1 ? ' Ziel' : ' Ziele') + ' in der Fläche' + (kd ? ', ' + kd + ' besiegt' : '') : 'Niemand in der Fläche');
+        var play = function () { if (anim.finish) { setTimeout(play, 300); return; } if (fxOn()) playFx(o.kind, res, word); else if (!a.sh) toast(word); }; play();
+      });
+      if (!sent) { askOutcome(o); return; }
+      closeOutcome();
+      document.body.appendChild(h('div', { class: 'outcome waiting', role: 'status' }, [h('b', { text: o.title }), h('span', { text: a.sh ? 'Fläche auf der Karte ausrichten' : 'Ziel auf der Karte antippen' }),
+        h('button', { class: 'btn', text: 'Ohne Karte', onclick: function () { window.WizLink.cancel(); closeOutcome(); askOutcome(o); } })]));
+    };
+  }
+  /* Nur Zauber mit Angriff, Rettungswurf, Geschossen oder schädlicher Fläche gehen an die Karte */
+  function spellAim(sp, pills) {
+    var rolls = sp.roll.filter(function (r) { return !r.later; }), has = function (k) { return rolls.filter(function (r) { return r.kind === k; })[0]; };
+    if (has('heal')) return null; var atk = has('attack'), sv = has('save'), sh = atk ? null : window.WizLink.shape(sp.range, sp.text), typed = rolls.filter(function (r) { return r.type; })[0];
+    if (!atk && !sv && !has('darts') && !(sh && has('dmg'))) return null;
+    return { sp: true, n: sp.name, ty: typed ? String(typed.type) : '', roll: !!atk, crit: !!atk && pills.some(function (p) { return p.nat20; }), dc: !atk && sv ? spellDC() : null, ab: sv ? abilShort(sv.abil) : '', sh: sh };
+  }
   /* Frage nach dem Würfeln, ob der Angriff oder Zauber gewirkt hat */
   function askOutcome(o) {
     closeOutcome();
@@ -450,9 +474,8 @@
   function weaponAttackRoll(w, atk) {
     var pill = d20Pill('Wurf', atk, null, { critFrom: CHAR.traits.crit19 ? 19 : 20, keys: ['atk'] });
     if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
-    showRoll(w.name + ', Angriff', w.range || '', [pill], fxOn() ? function () {
-      askOutcome({ kind: window.WizFx.weaponKind(w.name, w.type), title: w.name, auto: pill.nat1 ? 'miss' : null, noMiss: pill.tone === 'crit' });
-    } : null);
+    var o = { kind: window.WizFx ? window.WizFx.weaponKind(w.name, w.type) : 'sword', title: w.name, auto: pill.nat1 ? 'miss' : null, noMiss: pill.tone === 'crit' };
+    showRoll(w.name + ', Angriff', w.range || '', [pill], window.WizLink.ready ? aimOnMap(o, { n: w.name, r: w.range || '', ty: w.type || '', roll: true, crit: pill.tone === 'crit' }) : fxOn() ? function () { askOutcome(o); } : null);
   }
 
   /* Würfel eines Zauber-Eintrags */
@@ -511,7 +534,8 @@
     var sub = (sp.level > 0 ? (ritual ? 'Ritual, kein Platz verbraucht' : 'Zauberplatz Grad ' + castLvl) : 'Zaubertrick');
     if (sp.level > 0 && !ritual && !ST.prepared[sp.id]) notes.push('Nicht als vorbereitet markiert.');
     if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
-    showRoll(sp.name, sub, pills, fxOn() ? function () { askOutcome(spellFx(sp, pills)); } : null);
+    var aim = window.WizLink.ready && window.WizFx ? spellAim(sp, pills) : null;
+    showRoll(sp.name, sub, pills, aim ? aimOnMap(spellFx(sp, pills), aim) : fxOn() ? function () { askOutcome(spellFx(sp, pills)); } : null);
     if (notes.length) toast(notes.join(' '));
     save(); render();
   }
