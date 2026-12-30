@@ -110,6 +110,7 @@
     c.saveVs = objects(c.saveVs).filter(function (v) { return /^(STR|DEX|CON|INT|WIS|CHA)$/.test(v.abil); }).map(function (v) { return { abil: v.abil, vs: str(v.vs) }; });
     if (!isObj(s.inv) || !Array.isArray(s.inv.items)) s.inv = blankState().inv;
     s.inv.items = objects(s.inv.items); s.inv.items.forEach(function (i) { i.name = str(i.name); i.qty = +i.qty || 0; if (!window.WIZ_MARKS.some(function (m) { return m[0] === i.mark; })) i.mark = ''; });
+    if (!s.inv.premarked) { s.inv.items.forEach(function (i) { if (window.WIZ_oldColor(i)) i.mark = 'magic'; else if (!i.mark) i.mark = window.WIZ_autoMark(i, c); }); s.inv.premarked = true; }
     if (!isObj(s.inv.coins)) s.inv.coins = blankState().inv.coins;
     return {
       id: str(p.id) || newId(), char: c, state: s,

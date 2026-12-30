@@ -54,3 +54,17 @@ window.WIZ_itemKind = (function () {
     return 'Sonstiges';
   };
 })();
+
+/* Vorschlag für die Markierung, einmalig je Charakter (state.inv.premarked). Schon gesetzte Markierungen bleiben,
+   nur Wizbolts magische Gegenstände wechseln von Rot oder Gelb auf „Magisch“ (Wunsch Kilian). */
+window.WIZ_oldColor = function (it) { return /^(red|yellow)$/.test(it.mark) && /^(unverwüstliches zauberbuch|rune glamoured|schriftrollenbehälter \(verzaubert|fiole heiltrank|alter hut des zauberers)/i.test(String(it.name).trim()); };
+window.WIZ_autoMark = function (it, c) {
+  var n = String(it.name || '').toLowerCase();
+  if (/^nordsteinschlüssel|^große flöte \(\+1/.test(n)) return 'special';
+  if (/^(goldenes )?heil(trank|elixier)|^fiole heiltrank|^elixier|trank für|^unterwassertrank|^stein der verständigung|verzaubert|^trommel des perkussionisten|^mondsichel|^unverwüstliches|^pilzschild/.test(n)) return 'magic';
+  if (/(rüstung|bogen|schwert|dolch|speer|axt|hammer|stab) \(\+[1-3]\b/.test(n)) return 'magic';
+  /* Rüstung und Schild ohne Bonus im Namen, wenn der Charakter dafür einen magischen Bonus eingetragen hat */
+  if (+c.shieldMagic > 0 && c.shield && n === 'schild') return 'magic';
+  if (+c.armorMagic > 0 && c.armorType === 'studded' && n === 'beschlagene lederrüstung') return 'magic';
+  return '';
+};
