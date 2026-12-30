@@ -64,6 +64,8 @@ window.WIZ_HELP = {
     ['Hinzufügen', '„Aus Liste wählen“ bringt das Gewicht gleich mit. Alles andere legst du über „Eigener Gegenstand“ an.'],
     ['Ändern oder löschen', 'Auf den Namen des Gegenstands tippen.'],
     ['Anzahl', 'Mit − und + ändern. Das Gewicht rechnet sich mit.'],
+    ['Markieren', 'Auf den Namen tippen und eine Markierung wählen, zum Beispiel „Magisch“ oder „Besonders“. Oben kannst du dann nur markierte Gegenstände anzeigen.'],
+    ['Sortieren', 'Wie hinzugefügt, alphabetisch oder nach Art. Passt die automatische Art nicht, stellst du sie beim Gegenstand um.'],
     ['Ort wechseln', 'Die Taste „Sonst.“, „Rucksack“ oder „Körper“ antippen, sie schaltet jeweils einen Ort weiter.'],
     ['Haken links', 'Mit Haken zählt der Gegenstand zur Last. Nimm ihn heraus, wenn du etwas nicht bei dir trägst.'],
     ['Auspacken', 'Macht aus einem Ausrüstungspaket einzelne Gegenstände.'],

@@ -23,3 +23,34 @@ window.WIZ_unpack = function (kit, ed, items) {
   if (weighed) { kit.weight = null; delete kit.per; }
   items.splice.apply(items, [items.indexOf(kit) + 1, 0].concat(parts));
 };
+
+/* Markierungen im Inventar: [Kennung, Name, Zeichen]. Rot, Gelb und Grün stammen aus dem ersten Inventar (Goodnotes). */
+window.WIZ_MARKS = [['magic', 'Magisch', '✦'], ['special', 'Besonders', '★'], ['quest', 'Auftrag', '⚑'], ['red', 'Rot', ''], ['yellow', 'Gelb', ''], ['green', 'Grün', '']];
+/* Arten zum Ordnen des Inventars */
+window.WIZ_KINDS = ['Waffen und Munition', 'Rüstung und Schilde', 'Tränke und Gifte', 'Kleidung', 'Werkzeug', 'Proviant', 'Schriften und Schreibzeug', 'Wertsachen und Schmuck', 'Ausrüstung', 'Sonstiges'];
+/* Art eines Gegenstands: eigene Wahl, sonst nach Namen, sonst nach der Gegenstandsliste */
+window.WIZ_itemKind = (function () {
+  var RULES = [
+    ['Waffen und Munition', /schwert|dolch|\bbeil\b|\baxt\b|axt\b|speer|bogen\b|armbrust|bolzen|pfeil|schleuder|geschoss|keule|knüppel|streitkolben|hellebarde|säbel|sichel|hammer|rapier|dreizack|kampfstab|peitsche|morgenstern|munition|^stab$/],
+    ['Tränke und Gifte', /trank\b|tränke|elixier|gift|phiole|fiole|weihwasser|alchemistenfeuer|^säure|fläschchen/],
+    ['Schriften und Schreibzeug', /buch\b|schriftrolle|pergament|papier|tinte|schreibfeder|karten? mit|landkarte|seekarte|hinweis|blaupause|schreiben|siegelwachs|kreide|\bbrief/],
+    ['Rüstung und Schilde', /(^|[^s])rüstung|harnisch|kettenhemd|plattenpanzer|kettenpanzer|schuppenpanzer|schienenpanzer|ringpanzer|schild(?!kr)|studded leather|\bleder \(/],
+    ['Kleidung', /kleid|robe\b|\bhut\b|mantel|stiefel|schuhe|uniform|umhang|kostüm|gewand/],
+    ['Proviant', /ration|\bbrot|käse|gemüse|honig|schinken|dörrfleisch|banane|beeren|gurken|\baale|wein\b|salz|schlangenei|^heu$/],
+    ['Werkzeug', /werkzeug|kaufmannswaage|kompass|\bsäge|meißel|heilerausrüstung|kräuterkunde|flöte|trommel|laute\b|spielkarten|würfel|drachenschach|abakus|zubehör/],
+    ['Wertsachen und Schmuck', /edelstein|bernstein|obsidian|perle|jaspis|quarz|\bgold|silber|armband|(siegel|finger)ring|münze|amulett/]
+  ];
+  var MAP = { 'Waffen': 'Waffen und Munition', 'Rüstung': 'Rüstung und Schilde', 'Werkzeug': 'Werkzeug', 'Ausrüstung': 'Ausrüstung', 'Fokus und Munition': 'Ausrüstung' }, db = null;
+  return function (it) {
+    if (window.WIZ_KINDS.indexOf(it.kind) >= 0) return it.kind;
+    var n = String(it.name || '').toLowerCase().trim();
+    if (!db) { db = {}; window.WIZ_ITEMDB14.concat(window.WIZ_ITEMDB).forEach(function (i) { db[i.n.toLowerCase()] = i.cat; }); }
+    var c = db[n];
+    if (c === 'Waffen' || c === 'Rüstung' || c === 'Werkzeug') return MAP[c];
+    if (it.kit || /^behälter|köcher|^holzrute|^angel/.test(n)) return 'Ausrüstung';
+    for (var i = 0; i < RULES.length; i++) if (RULES[i][1].test(n)) return RULES[i][0];
+    if (c) return MAP[c] || 'Ausrüstung';
+    if (/seil|fackel|öl\b|flasche|zelt|schlafsack|rucksack|haken|essgeschirr|\btopf|laterne|nägel|beutel|\bsack|bandagen|leiter|kügelchen|krähenfüße|handschellen|rammbock|fernglas|glocke|fokus|komponententasche|schlitten|feuerstein|holzbretter|spiegel|pickel|schlüsselring|gießkanne|kerze|netz|köder|senkblei|schwimmer/.test(n)) return 'Ausrüstung';
+    return 'Sonstiges';
+  };
+})();

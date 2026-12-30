@@ -743,3 +743,18 @@ input, select, textarea { font-size: max(16px, 1em); }
 .compnote { white-space: pre-line; }
 .markedit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-bottom: 8px; }
 @media (max-width: 700px) { .compabil { grid-template-columns: repeat(3, 1fr); gap: 6px; } .compabil .btn { font-size: 13px; } .compfacts { grid-template-columns: 1fr 1fr; } .comp .hp-amount { margin-left: 0; } .compbody { padding: 0 12px 14px; } }
+
+/* Inventar: Markierungen und Sortierung */
+.mk { width: 12px; height: 12px; border-radius: 50%; flex: none; display: inline-block; font-style: normal; }
+.mk.red { background: #ff5f56; } .mk.yellow { background: #f2d04b; } .mk.green { background: #6fcf6f; }
+.inv .mk.magic, .inv .mk.special, .inv .mk.quest, .mk.magic, .mk.special, .mk.quest { width: auto; height: auto; border-radius: 0; font-size: 20px; line-height: 1; }
+.mk.magic { color: #c3a6ff; } .mk.special { color: #f2c75c; } .mk.quest { color: #7cc7f2; }
+.inv li.m-magic .itname { color: #d6c4ff; font-weight: 600; }
+.inv li.m-special .itname { color: #f6d98c; font-weight: 600; }
+.inv li.m-quest .itname { color: #a9dbf7; font-weight: 600; }
+.fxchips .chip { display: inline-flex; align-items: center; gap: 8px; }
+.fxchips .chip[aria-pressed="true"] .mk.magic, .fxchips .chip[aria-pressed="true"] .mk.special, .fxchips .chip[aria-pressed="true"] .mk.quest { color: #231a0b; }
+.invtools { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 8px; }
+.invtools .bf { flex: 0 1 240px; min-width: 150px; }
+.invgroup h4 { margin: 14px 0 2px; color: var(--brass); font-size: 16px; font-weight: 600; }
+@media (max-width: 600px) { .invtools { gap: 10px; } .invtools .bf { flex: 1 1 0; min-width: 0; } .invtools select { width: 100%; } }
