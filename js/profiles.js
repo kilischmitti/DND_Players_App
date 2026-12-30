@@ -69,6 +69,14 @@
     var n = 2 + Math.floor((p.char.level - 1) / 4);
     p.content.features.forEach(function (g) { g.items.forEach(function (it) { if (it.usesPb) it.uses = n; }); });
   }
+  /* Wirkungen von Merkmalen und Gegenständen prüfen */
+  function normFx(fx) {
+    return objects(fx).map(function (e) {
+      /* bis v55 war on ein einzelner Text */
+      var on = [].concat(e.on || []).filter(function (o, n, all) { return all.indexOf(o) === n && window.WIZ_FXTARGETS.some(function (t) { return t[0] === o; }); });
+      return { on: on, how: /^(adv|dis|exp)$/.test(e.how) ? e.how : 'bonus', val: +e.val || 0, from: window.WIZ_FXFROM.some(function (x) { return x[0] === e.from; }) ? e.from : '', vs: str(e.vs) };
+    }).filter(function (e) { return e.on.length; });
+  }
   function normalize(p) {
     var c = merge(blankChar(), p.char), s = merge(blankState(), p.state), k = isObj(p.content) ? p.content : {};
     ['allies', 'languages', 'tools', 'weapons'].forEach(function (f) { if (!Array.isArray(c.bio[f])) c.bio[f] = []; });
@@ -110,6 +118,12 @@
     c.saveVs = objects(c.saveVs).filter(function (v) { return /^(STR|DEX|CON|INT|WIS|CHA)$/.test(v.abil); }).map(function (v) { return { abil: v.abil, vs: str(v.vs) }; });
     if (!isObj(s.inv) || !Array.isArray(s.inv.items)) s.inv = blankState().inv;
     s.inv.items = objects(s.inv.items); s.inv.items.forEach(function (i) { i.name = str(i.name); i.qty = +i.qty || 0; if (!window.WIZ_MARKS.some(function (m) { return m[0] === i.mark; })) i.mark = ''; });
+    /* Störs Uniform bekommt ihre Wirkung einmalig, auch bei schon angelegten Charakteren */
+    s.inv.items.forEach(function (i) {
+      if (i.fx === undefined && i.name === 'Ausgehuniform' && /^Stör/.test(str(c.name))) i.fx = [{ on: ['check:CHA'], how: 'adv' }];
+      if (i.fx !== undefined) i.fx = normFx(i.fx);
+      i.text = str(i.text); i.worn = !!i.worn; i.wear = !!i.wear;
+    });
     if (!s.inv.premarked) { s.inv.items.forEach(function (i) { if (window.WIZ_oldColor(i)) i.mark = 'magic'; else if (!i.mark) i.mark = window.WIZ_autoMark(i, c); }); s.inv.premarked = true; }
     if (!isObj(s.inv.coins)) s.inv.coins = blankState().inv.coins;
     return {
@@ -127,11 +141,7 @@
             if (it.dice && !goodDice(it.dice)) it.dice = '';
             if (it.upDice && !goodDice(it.upDice)) it.upDice = '';
             if (!Array.isArray(it.options)) it.options = [];
-            if (it.fx !== undefined) it.fx = objects(it.fx).map(function (e) {
-              /* bis v55 war on ein einzelner Text */
-              var on = [].concat(e.on || []).filter(function (o, n, all) { return all.indexOf(o) === n && window.WIZ_FXTARGETS.some(function (t) { return t[0] === o; }); });
-              return { on: on, how: /^(adv|dis|exp)$/.test(e.how) ? e.how : 'bonus', val: +e.val || 0, from: window.WIZ_FXFROM.some(function (x) { return x[0] === e.from; }) ? e.from : '', vs: str(e.vs) };
-            }).filter(function (e) { return e.on.length; });
+            if (it.fx !== undefined) it.fx = normFx(it.fx);
             return it;
           }) };
         })

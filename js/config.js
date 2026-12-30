@@ -9,7 +9,8 @@ window.WizConfig = function (api) {
   var RESET = [['lang', 'langer Rast'], ['kurz', 'kurzer Rast'], ['kurz1', 'kurzer Rast 1, langer alle'], ['nie', 'nur von Hand']];
 
   function P() { return api.profile(); }
-  function done() { api.save(); api.render(); }
+  var hook = null; /* gesetzt, solange der Wirkungs-Editor in einem Dialog (Gegenstand) steckt */
+  function done() { if (hook) { hook(); return; } api.save(); api.render(); }
   function field(label, input) { input.setAttribute('aria-label', label); return h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), input]); }
   function text(label, obj, key, extra) {
     return field(label, h('input', Object.assign({ type: 'text', value: obj[key] === null || obj[key] === undefined ? '' : String(obj[key]), oninput: function (e) { obj[key] = e.target.value; api.save(); if (key === 'name' || key === 'race' || key === 'klass') api.head(); } }, extra || {})));
@@ -815,10 +816,10 @@ window.WizConfig = function (api) {
       });
     }
     draw();
-    m = modal('Worauf wirkt das Merkmal?', h('div', {}, [hint('Du kannst mehrere auswählen. Nochmal tippen nimmt die Auswahl zurück.'), box, h('div', { class: 'btnrow', style: 'margin-top:16px' }, [h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); done(); } })])]), true);
+    m = modal('Worauf wirkt es?', h('div', {}, [hint('Du kannst mehrere auswählen. Nochmal tippen nimmt die Auswahl zurück.'), box, h('div', { class: 'btnrow', style: 'margin-top:16px' }, [h('button', { class: 'btn brass', text: 'Fertig', onclick: function () { m.close(); done(); } })])]), true);
   }
   /* Wirkungen eines Merkmals auf Würfe und Werte */
-  function fxEditor(it) {
+  function fxEditor(it, item) {
     var box = h('div', { class: 'fxedit' }, [h('h3', { text: 'Wirkung auf Würfe und Werte' })]), list = it.fx || [];
     list.forEach(function (e, n) {
       var plain = e.on.filter(function (o) { return /^(init|atk|spell|ac)$/.test(o); }), names = e.on.map(function (o) { return window.WIZ_FXTARGETS.filter(function (t) { return t[0] === o; })[0][1]; });
@@ -834,7 +835,8 @@ window.WizConfig = function (api) {
       ].filter(Boolean)), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Wirkung entfernen', onclick: function () { list.splice(n, 1); done(); } })]));
     });
     box.appendChild(h('button', { class: 'btn sm', text: 'Wirkung hinzufügen', onclick: function () { var e = { on: [], how: 'bonus', val: 1, from: '', vs: '' }; it.fx = list.concat([e]); done(); fxTargets(e); } }));
-    if (list.length) box.appendChild(h('div', {}, [h('label', { class: 'slotcheck' }, [h('input', { type: 'checkbox', checked: !!it.fxSwitch, onchange: function (e) { it.fxSwitch = e.target.checked; done(); } }), 'Mit Schalter an und aus auf der Seite „Held“']), hint('Bleibt „Nur in einem Fall“ leer, zählt die Wirkung bei jedem passenden Wurf. Ohne Haken wirkt das Merkmal immer. Mit Haken schaltest du es an und aus, zum Beispiel für Kampfrausch. Eine Rast schaltet es aus.')]));
+    if (item) { if (list.length) box.appendChild(hint('Wirkt nur, solange der Gegenstand angezogen oder in Benutzung ist. Bleibt „Nur in einem Fall“ leer, zählt die Wirkung bei jedem passenden Wurf.')); }
+    else if (list.length) box.appendChild(h('div', {}, [h('label', { class: 'slotcheck' }, [h('input', { type: 'checkbox', checked: !!it.fxSwitch, onchange: function (e) { it.fxSwitch = e.target.checked; done(); } }), 'Mit Schalter an und aus auf der Seite „Held“']), hint('Bleibt „Nur in einem Fall“ leer, zählt die Wirkung bei jedem passenden Wurf. Ohne Haken wirkt das Merkmal immer. Mit Haken schaltest du es an und aus, zum Beispiel für Kampfrausch. Eine Rast schaltet es aus.')]));
     return box;
   }
   function featureForm(it, g, i) {
@@ -929,6 +931,8 @@ window.WizConfig = function (api) {
   }
 
   return {
+    itemFx: function (it, redraw) { hook = redraw; return fxEditor(it, true); },
+    endItemFx: function () { hook = null; },
     startScreen: function (root) {
       var fi = fileInput();
       root.appendChild(h('section', { class: 'startpick' }, [h('h2', { text: 'Wen spielst du?' }), heroCards(window.WIZ_HEROES, true),

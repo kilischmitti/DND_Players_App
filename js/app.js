@@ -131,8 +131,11 @@
   function pb() { return D.profBonus(CHAR.level); }
   function mod(a) { return D.abilityMod(CHAR.abilities[a]); }
   /* Wirkungen aktiver Merkmale. Mit „nur bei“ (vs) zählen sie nicht automatisch, sondern bekommen eine eigene Zeile. */
-  function fxFeatures() { return features().filter(function (f) { return f.fx && f.fx.length; }); }
-  function fxIsOn(f) { return !f.fxSwitch || !!(ST.fxOn || {})[f.id]; }
+  function fxFeatures() {
+    var items = ST.inv.items.filter(function (i) { return i.fx && i.fx.length && i.qty > 0; }).map(function (i) { return { id: i.id, name: i.name, fx: i.fx, fxSwitch: true, item: i }; });
+    return features().filter(function (f) { return f.fx && f.fx.length; }).concat(items);
+  }
+  function fxIsOn(f) { if (f.item) return !!f.item.worn; return !f.fxSwitch || !!(ST.fxOn || {})[f.id]; }
   function fxList(keys, special) {
     var out = [];
     fxFeatures().filter(fxIsOn).forEach(function (f) { f.fx.forEach(function (e) { if (keys.some(function (k) { return e.on.indexOf(k) >= 0; }) && !!e.vs === !!special) out.push({ e: e, name: f.name }); }); });
@@ -157,7 +160,7 @@
   function skillKeys(s) { return ['skill:' + s.id].concat(checkKeys(s.abil)); }
   var INITKEYS = ['init', 'check:DEX', 'check:all'];
   function passive(s) { return 10 + skillBonus(s) + ({ adv: 5, dis: -5 }[fxMode(skillKeys(s))] || 0); }
-  function toggleFx(f) { if (watching()) return; ST.fxOn = ST.fxOn || {}; ST.fxOn[f.id] = !ST.fxOn[f.id]; save(); render(); }
+  function toggleFx(f) { if (watching()) return; if (f.item) { wearItem(f.item); return; } ST.fxOn = ST.fxOn || {}; ST.fxOn[f.id] = !ST.fxOn[f.id]; save(); render(); }
   function saveBonus(a) { return mod(a) + (fxDouble(saveKeys(a)) ? 2 * pb() : saveProfPart(a)) + fxSum(saveKeys(a)); }
   function skillBonus(s) { return mod(s.abil) + fxSum(skillKeys(s)) + (fxDouble(skillKeys(s)) ? 2 * pb() : skillProfPart(s)); }
   function isCaster() { return !!CHAR.spellAbility; }
@@ -885,7 +888,7 @@
       statBtn('Passive Wahrnehmung', passive(window.WIZ_SKILLS.filter(function (s) { return s.id === 'perception'; })[0])),
       statBtn('Inspiration', ST.inspiration ? 'Ja' : 'Nein', function () { ST.inspiration = !ST.inspiration; save(); render(); }, ST.inspiration),
       statBtn('Bonuswürfel (Barde, Segnen …)', bonusDice().map(function (b) { return deWuerfel(b.die); }).join(', ') || '–', bonusModal, bonusDice().length > 0)
-    ].concat(fxFeatures().filter(function (f) { return f.fxSwitch; }).map(function (f) { return statBtn(f.name + (fxIsOn(f) ? ' (wirkt)' : ' (tippen: einschalten)'), fxIsOn(f) ? 'An' : 'Aus', function () { toggleFx(f); }, fxIsOn(f)); }))));
+    ].concat(fxFeatures().filter(function (f) { return f.fxSwitch; }).map(function (f) { return statBtn(f.name + (f.item ? ' (' + wearWord(f.item) + ')' : fxIsOn(f) ? ' (wirkt)' : ' (tippen: einschalten)'), fxIsOn(f) ? 'An' : 'Aus', function () { toggleFx(f); }, fxIsOn(f)); }))));
 
     var ab = h('div', { class: 'groups' }, window.WIZ_ABILITIES.map(function (a) {
       var m = mod(a.id), sv = saveBonus(a.id), cb = m + fxSum(checkKeys(a.id));
@@ -1567,6 +1570,32 @@
     });
     if (c.mark && !shown && c.loc === 'all') root.appendChild(h('div', { class: 'empty', text: 'Kein Gegenstand mit dieser Markierung.' }));
   }
+  /* Anziehen oder benutzen: schaltet die Wirkungen des Gegenstands ein */
+  function isCloth(it) { return /^(Kleidung|Rüstung und Schilde)$/.test(window.WIZ_itemKind(it)); }
+  function canWear(it) { return !it.kit && it.qty > 0 && (it.wear || it.worn || (it.fx || []).length > 0 || window.WIZ_itemKind(it) === 'Kleidung'); }
+  function wearWord(it) { return isCloth(it) ? (it.worn ? 'angezogen' : 'tippen: anziehen') : it.worn ? 'in Benutzung' : 'tippen: benutzen'; }
+  function wearItem(it) { it.worn = !it.worn; if (it.worn) it.where = 'body'; save(); render(); toast(it.name + (it.worn ? (isCloth(it) ? ' angezogen.' : ' in Benutzung.') : (isCloth(it) ? ' ausgezogen.' : ' weggelegt.'))); }
+  /* Gleicher Gegenstand schon da? Zuerst am selben Ort, Paketinhalt zuletzt */
+  function sameItem(name, where) {
+    var n = name.trim().toLowerCase(), all = ST.inv.items.filter(function (x) { return !x.kit && !window.WIZ_PACKS[x.name] && x.name.trim().toLowerCase() === n; });
+    return all.sort(function (a, b) { return (a.where === where ? 0 : 1) + (a.parent ? 2 : 0) - (b.where === where ? 0 : 1) - (b.parent ? 2 : 0); })[0];
+  }
+  function placeName(w) { return LOC.filter(function (l) { return l[0] === w; })[0][1]; }
+  function addTo(have, n, kg) {
+    var per = have.qty > 0 && have.weight ? have.weight / have.qty : have.per || (kg !== null && n > 0 ? kg / n : 0);
+    have.qty += n; if (per) { have.per = per; have.weight = Math.round(per * have.qty * 1000) / 1000; }
+    save(); toast(have.name + ' war schon da, Anzahl jetzt ' + have.qty + (have.unit || '') + '.');
+  }
+  function askSame(have, n, add, own) {
+    var m = modal('Schon im Inventar', h('div', {}, [
+      h('p', {}, [h('b', { text: have.name }), ' hast du schon: ' + have.qty + (have.unit || '') + ', ' + placeName(have.where) + '.']),
+      h('div', { class: 'btnrow' }, [
+        h('button', { class: 'btn brass', text: 'Dazuzählen (dann ' + (have.qty + n) + (have.unit || '') + ')', onclick: function () { m.close(); add(); } }),
+        h('button', { class: 'btn', text: 'Eigener Eintrag', onclick: function () { m.close(); own(); } }),
+        h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { m.close(); } })
+      ])
+    ]), true);
+  }
   function kids(it) { return ST.inv.items.filter(function (x) { return x.parent === it.id; }); }
   function invRow(it, sub) {
     var q = invCtx().q.toLowerCase();
@@ -1578,14 +1607,15 @@
     li.appendChild(h('label', { class: 'cnt', title: 'Zählt zur Last. Abwählen, wenn du den Gegenstand nicht bei dir trägst.' }, [h('input', { type: 'checkbox', checked: it.counts !== false, 'aria-label': it.name + ' zählt zur Last', onchange: function (e) { it.counts = e.target.checked; if (it.kit) kids(it).forEach(function (x) { x.counts = it.counts; }); save(); render(); } })]));
     li.appendChild(h('button', { class: 'nm', onclick: function () { itemModal(it); } }, [
       mk ? h('i', { class: 'mk ' + it.mark, title: mk[1], 'aria-label': mk[1], role: 'img', text: mk[2] }) : null,
-      h('span', { class: 'itname', text: it.name }),
+      h('span', { class: 'itbox' }, [h('span', { class: 'itname', text: it.name }), it.text ? h('span', { class: 'ittext', text: it.text }) : null, (it.fx || []).length ? h('span', { class: 'itfx' + (it.worn ? ' on' : ''), text: it.fx.map(window.WIZ_fxText).join('; ') + (it.worn ? '' : ' (nicht aktiv)') }) : null]),
       from ? h('span', { class: 'muted small', text: 'aus ' + from.name }) : null
     ]));
+    if (canWear(it)) li.appendChild(h('button', { class: 'btn sm wearbtn' + (it.worn ? ' on' : ''), 'aria-pressed': String(!!it.worn), text: isCloth(it) ? (it.worn ? 'Angezogen' : 'Anziehen') : it.worn ? 'In Benutzung' : 'Benutzen', onclick: function () { wearItem(it); } }));
     var order = ['misc', 'pack', 'body'], short = { misc: 'Sonst.', pack: 'Rucksack', body: 'Körper' };
     li.appendChild(h('button', { class: 'btn sm ghost locbtn', title: 'Ort wechseln', text: short[it.where] || 'Sonst.', onclick: function () {
       var next = order[(order.indexOf(it.where) + 1) % order.length];
       if (it.kit) kids(it).forEach(function (x) { if (x.where === it.where) x.where = next; });
-      it.where = next; save(); render();
+      it.where = next; if (next !== 'body') it.worn = false; save(); render();
     } }));
     function setQty(n) {
       n = Math.max(0, n);
@@ -1618,14 +1648,15 @@
       all.filter(function (i) { return (!f.ed || i.ed === f.ed || i.ed === 'beide') && (!f.q || i.n.toLowerCase().indexOf(f.q) >= 0) && (!f.cat || i.cat === f.cat); }).sort(function (a, b) { return a.n.localeCompare(b.n, 'de'); }).forEach(function (i) {
         list.appendChild(h('li', { class: 'prow' }, [h('span', { class: 'libname' }, [h('b', { text: i.n }), h('span', { class: 'muted small', text: i.cat + ', ' + (i.kg === null ? 'ohne Gewichtsangabe' : fmtW(i.kg) + ' kg') + (i.ed === 'beide' ? '' : ', Regeln ' + i.ed) })].concat(window.WIZ_packLines(i.n, i.ed).map(function (t) { return h('span', { class: 'small packline', text: t }); }))),
           h('button', { class: 'btn sm brass', text: 'Hinzufügen', onclick: function (e) {
-            var have = ST.inv.items.filter(function (x) { return x.name === i.n && x.where === where && !x.unit && !x.parent && !window.WIZ_PACKS[i.n]; })[0];
-            if (have) { if (have.qty > 0 && have.weight) have.per = have.weight / have.qty; have.qty++; if (i.kg !== null) have.weight = Math.round((have.per || i.kg) * have.qty * 1000) / 1000; }
-            else {
+            var btn = e.target, have = window.WIZ_PACKS[i.n] ? null : sameItem(i.n, where);
+            function own() {
               var rec = { id: 'i' + Date.now() + Math.floor(Math.random() * 1000), name: i.n, qty: 1, unit: '', weight: i.kg, where: where, counts: true, mark: '', ed: i.ed };
               ST.inv.items.unshift(rec);
               if (window.WIZ_PACKS[i.n]) window.WIZ_unpack(rec, window.WIZ_packEd(i.n, i.ed), ST.inv.items);
+              save(); btn.textContent = 'Noch eins'; toast(i.n + ' hinzugefügt.');
             }
-            save(); e.target.textContent = 'Noch eins'; toast(i.n + ' hinzugefügt.');
+            function add() { addTo(have, 1, i.kg); btn.textContent = 'Noch eins'; }
+            if (!have) own(); else if (have.where === where && !have.parent) add(); else askSame(have, 1, add, own);
           } })]));
       });
     }
@@ -1656,25 +1687,40 @@
     drawMarks();
     var auto = window.WIZ_itemKind({ name: d.name, kit: it && it.kit });
     var kind = h('select', { 'aria-label': 'Art' }, [['', d.name ? 'Automatisch (' + auto + ')' : 'Automatisch']].concat(window.WIZ_KINDS.map(function (k) { return [k, k]; })).map(function (o) { return h('option', { value: o[0], selected: o[0] === ((it && it.kind) || ''), text: o[1] }); }));
+    var draft = { fx: JSON.parse(JSON.stringify((it && it.fx) || [])) }, fxBox = h('div');
+    function drawFx() { fxBox.innerHTML = ''; fxBox.appendChild(CONFIG.itemFx(draft, drawFx)); }
+    drawFx();
+    var desc = h('textarea', { rows: '3', 'aria-label': 'Beschreibung', placeholder: 'Was ist es, was kann es?' }); desc.value = (it && it.text) || '';
+    var wear = h('input', { type: 'checkbox', checked: !!(it && it.wear) });
+    function shut() { CONFIG.endItemFx(); m.close(); }
     var m = modal(isNew ? 'Neuer Gegenstand' : 'Gegenstand bearbeiten', h('div', { class: 'itemform' }, [
       h('label', {}, [h('span', { class: 'muted small', text: 'Name' }), name]),
       h('div', { class: 'btnrow' }, [h('label', {}, [h('span', { class: 'muted small', text: 'Anzahl' }), qty]), h('label', {}, [h('span', { class: 'muted small', text: 'Einheit' }), unit]), h('label', {}, [h('span', { class: 'muted small', text: 'Gesamtgewicht der Zeile' }), wt])]),
       h('div', { class: 'btnrow' }, [h('label', {}, [h('span', { class: 'muted small', text: 'Ort' }), loc]), h('label', {}, [h('span', { class: 'muted small', text: 'Art' }), kind])]),
-      h('div', {}, [h('span', { class: 'muted small', text: 'Markierung' }), marks]),
+      h('div', { style: 'margin-top:10px' }, [h('span', { class: 'muted small', text: 'Markierung' }), marks]),
+      it && it.kit ? null : h('label', {}, [h('span', { class: 'muted small', text: 'Beschreibung' }), desc]),
+      it && it.kit ? null : h('div', { class: 'slotcheck wearcheck' }, [h('label', { class: 'sw' }, [wear, 'Knopf zum Anziehen oder Benutzen zeigen'])]),
+      it && it.kit ? null : fxBox,
       h('div', { class: 'btnrow', style: 'margin-top:14px' }, [
         h('button', { class: 'btn brass', text: 'Speichern', onclick: function () {
           var nm = name.value.trim(); if (!nm) { toast('Gib dem Gegenstand einen Namen.'); return; }
           var w = wt.value.trim() === '' ? null : parseFloat(wt.value.replace(',', '.'));
           if (w !== null && isNaN(w)) { toast('Gewicht als Zahl eingeben, z. B. 2,5.'); return; }
-          var rec = { name: nm, qty: Math.max(0, parseInt(qty.value, 10) || 0), unit: unit.value.trim(), weight: w, where: loc.value, mark: mark, kind: kind.value };
-          if (it) delete it.per;
-          if (isNew) { ST.inv.items.unshift(Object.assign({ id: 'i' + Date.now(), counts: true }, rec)); } else { Object.assign(it, rec); }
-          save(); m.close(); render();
+          var rec = { name: nm, qty: Math.max(0, parseInt(qty.value, 10) || 0), unit: unit.value.trim(), weight: w, where: loc.value, mark: mark, kind: kind.value, text: desc.value.trim(), wear: wear.checked, fx: draft.fx.filter(function (e) { return e.on.length; }) };
+          function own() { ST.inv.items.unshift(Object.assign({ id: 'i' + Date.now(), counts: true }, rec)); save(); shut(); render(); }
+          if (isNew) {
+            var have = window.WIZ_PACKS[nm] ? null : sameItem(nm, rec.where);
+            if (have) askSame(have, rec.qty, function () { addTo(have, rec.qty, rec.weight); shut(); render(); }, own); else own();
+            return;
+          }
+          if (it.weight !== rec.weight || it.qty !== rec.qty) delete it.per;
+          Object.assign(it, rec); if (rec.where !== 'body') it.worn = false;
+          save(); shut(); render();
         } }),
-        h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { m.close(); } }),
-        isNew ? null : h('button', { class: 'btn danger', text: it && it.kit ? 'Mit Inhalt löschen' : 'Löschen', onclick: function () { ST.inv.items = ST.inv.items.filter(function (x) { return x !== it && !(it.kit && x.parent === it.id); }); save(); m.close(); render(); toast('„' + it.name + '“ gelöscht.'); } })
+        h('button', { class: 'btn ghost', text: 'Abbrechen', onclick: function () { shut(); } }),
+        isNew ? null : h('button', { class: 'btn danger', text: it && it.kit ? 'Mit Inhalt löschen' : 'Löschen', onclick: function () { ST.inv.items = ST.inv.items.filter(function (x) { return x !== it && !(it.kit && x.parent === it.id); }); save(); shut(); render(); toast('„' + it.name + '“ gelöscht.'); } })
       ])
-    ]));
+    ]), true);
   }
 
   /* ---------- Tab: Notizen ---------- */
