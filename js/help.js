@@ -29,7 +29,7 @@ window.WIZ_HELP = {
     ['Merkmale zum Einschalten', 'Die Kachel zeigt „An“ oder „Aus“. Eingeschaltet zählt die Wirkung bei jedem passenden Wurf. Benutzt du das Merkmal unter „Im Kampf“, schaltet es sich selbst ein, eine Rast schaltet es aus.'],
     ['Kritischer Schaden', 'Haken bei „Nächster Schaden kritisch“ setzen, dann den Schaden würfeln.'],
     ['Zugleiste', 'Hakt ab, was du in deinem Zug schon benutzt hast, und warnt bei doppelter Nutzung. „Neuer Zug“ macht alles wieder frei.'],
-    ['Begleiter', 'Eigene Karte mit TP und Würfen. Antippen der Kopfzeile klappt sie zu. Schaden gegen Empfindlichkeit oder Resistenz rechnest du selbst um. Eine lange Rast füllt die TP auf. Seine Angriffe zielen wie deine auf der Battlemap, wenn dort eine Figur mit seinem Namen steht. Anlegen kannst du Begleiter unter „Charakter bearbeiten“.'],
+    ['Begleiter', 'Eigene Karte mit TP und Würfen. Bist du mit dem Kriegsrat verbunden und steht dort eine Figur mit seinem Namen, folgt er dir auf der Karte: „Bleib hier“ und „Komm mit“ stehen unter seinen TP. Schaden vom Spielleiter kommt hier an, und du wirst gewarnt, wenn er nicht hinterherkommt. Antippen der Kopfzeile klappt sie zu. Schaden gegen Empfindlichkeit oder Resistenz rechnest du selbst um. Eine lange Rast füllt die TP auf. Seine Angriffe zielen wie deine auf der Battlemap, wenn dort eine Figur mit seinem Namen steht. Anlegen kannst du Begleiter unter „Charakter bearbeiten“.'],
     ['Attribute und Fertigkeiten', 'Ganz unten. Antippen würfelt Probe, Rettungswurf oder Fertigkeit. Ein gefüllter Punkt heißt „geübt“.'],
     ['Nur zuschauen', 'Sperrt Würfe, Zauber und TP, damit nichts aus Versehen passiert. Oben mit „Beenden“ wieder aufheben.']
   ]],

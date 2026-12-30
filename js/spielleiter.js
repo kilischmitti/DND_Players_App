@@ -2,7 +2,7 @@
    Gesendet wird direkt von Gerät zu Gerät (PeerJS/WebRTC); der Vermittlungsdienst stellt nur den Kontakt her. */
 (function (root) {
   'use strict';
-  var A = null, KEY = 'wiz-link', L = null, peer = null, conn = null, state = 'aus', figs = null, you = null, tisch = 0, wait = null, timer = 0, sendT = 0, lastSent = '', heard = 0, tries = 0, dlg = null, wanted = false, loading = null;
+  var A = null, KEY = 'wiz-link', L = null, peer = null, conn = null, state = 'aus', figs = null, you = null, tisch = 0, wait = null, timer = 0, sendT = 0, lastSent = '', heard = 0, tries = 0, dlg = null, wanted = false, loading = null, pets = {};
   function read() { try { L = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { L = {}; } if (!L.dev) { var a = new Uint32Array(4); crypto.getRandomValues(a); L.dev = Array.prototype.map.call(a, function (n) { return n.toString(36); }).join(''); } L.figs = L.figs || {}; }
   function write() { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { /* dann eben nur bis zum Schließen */ } }
   function set(s) { if (s === state) return; state = s; A.head(); if (dlg) dlg(); }
@@ -22,6 +22,8 @@
     if (!ready()) return false; var r = new Uint32Array(2); crypto.getRandomValues(r); a.id = r[0].toString(36) + r[1].toString(36) + 'a'; a.t = 'ang';
     wait = { id: a.id, done: done, comp: a.bg || '' }; var out = Object.assign({}, a); delete out.weapon; post(out); return true;
   }
+  function pet(n) { return conn && conn.open && you ? pets[n] || '' : ''; }
+  function petOrder(n, stay) { post({ t: 'beg', n: n, stay: !!stay }); }
   function damage(id, v, ty) { post({ t: 'scha', id: id, v: v, ty: ty }); }
   function cancel() { if (wait) { post({ t: 'angWeg', id: wait.id }); wait = null; } }
   var NUM = { ein: 1, eins: 1, einem: 1, zwei: 2, drei: 3, vier: 4, 'fünf': 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, 'zwölf': 12 }, N = '(\\d+(?:[.,]\\d+)?|' + Object.keys(NUM).join('|') + ')';
@@ -58,7 +60,10 @@
           if (c !== conn || !m) return; heard = Date.now(); if (!L.at || heard - L.at > 60000) { L.at = heard; write(); }
           if (m.t === 'liste' && Array.isArray(m.figs)) { figs = m.figs.slice(0, 40); you = m.you || null; tisch = +m.tisch || 0; var fg = L.figs[pid()]; if (!you && fg && figs.some(function (f) { return f.id === fg.id && f.by; })) { delete L.figs[pid()]; write(); push(true); } if (you) { L.figs[pid()] = { id: String(you.id), name: String(you.name) }; write(); lastSent = lastSent && JSON.stringify({ t: 'held', dev: L.dev, fig: L.figs[pid()], d: A.data() }); } A.head(); if (dlg) dlg(); }
           else if (m.t === 'ini' && (m.v === null || (isFinite(m.v) && Math.abs(m.v) < 100))) { A.initiative(m.v === null ? null : Math.round(m.v)); push(true); /* Empfang bestätigen */ }
-          else if (m.t === 'zust') { var nm = function (l) { return Array.isArray(l) ? l.slice(0, 20).map(function (x) { return String(x).slice(0, 24); }) : []; }; A.conditions(nm(m.add), nm(m.weg)); push(true); /* Empfang bestätigen */ }
+          else if (m.t === 'zust') { var nm = function (l) { return Array.isArray(l) ? l.slice(0, 20).map(function (x) { return String(x).slice(0, 24); }) : []; }; A.conditions(nm(m.add), nm(m.weg), Number.isInteger(m.ex) && m.ex >= 0 && m.ex <= 6 ? m.ex : undefined); push(true); /* Empfang bestätigen */ }
+          else if (m.t === 'begs' && Array.isArray(m.l)) { pets = {}; m.l.slice(0, 6).forEach(function (q) { if (Array.isArray(q)) pets[String(q[0]).slice(0, 40)] = String(q[1]).slice(0, 12); }); A.pets(); }
+          else if (m.t === 'begl' && isFinite(m.hp)) { A.petHp(String(m.n).slice(0, 40), Math.round(m.hp)); push(true); }
+          else if (m.t === 'begt') A.toast(String(m.s || '').slice(0, 120));
           else if (m.t === 'tot') A.killed(String(m.n || 'Gegner').slice(0, 40));
           else if (m.t === 'erg') { if (wait && m.id === wait.id) { if (m.why === 'figur') A.toast('Auf der Karte steht keine Figur namens ' + (wait.comp || 'deines Begleiters') + '.'); result(m); } }
           else if (m.t === 'frei') { delete L.figs[pid()]; you = null; write(); push(true); A.head(); if (dlg) dlg(); }
@@ -109,5 +114,5 @@
     /* Am selben Spielabend verbindet sich die App nach einem Neustart von allein */
     if (L.on && L.code && Date.now() - (L.at || 0) < 12 * 3600e3) { wanted = true; open(); } else if (L.on) { L.on = false; write(); }
   }
-  root.WizLink = { attack: attack, damage: damage, cancel: cancel, shape: shape, get ready() { return ready(); }, get waiting() { return !!wait; }, init: init, button: button, show: show, changed: function () { if (wanted && !sendT) sendT = setTimeout(push, 120); }, get state() { return state; }, get you() { return you; } };
+  root.WizLink = { pet: pet, petOrder: petOrder, attack: attack, damage: damage, cancel: cancel, shape: shape, get ready() { return ready(); }, get waiting() { return !!wait; }, init: init, button: button, show: show, changed: function () { if (wanted && !sendT) sendT = setTimeout(push, 120); }, get state() { return state; }, get you() { return you; } };
 })(window);

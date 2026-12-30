@@ -780,3 +780,4 @@ input, select, textarea { font-size: max(16px, 1em); }
 .handsum { font-size: 26px; margin-left: auto; white-space: nowrap; } .handsum.good { color: #8fd18a; } .handsum.low { color: #ff8a78; }
 .handerr { color: #ff9c8a; min-height: 1.3em; margin: 8px 0 0; }
 .mini [hidden] { display: none; }
+.petrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; } .petrow span { flex: 1 1 160px; } .petrow.warn span { color: #e06a45; }

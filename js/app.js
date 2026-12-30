@@ -237,6 +237,7 @@
     var sv = {}; ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(function (a) { sv[a] = saveBonus(a); });
     return { n: CHAR.name || '', kl: [CHAR.race, window.WIZ_klassText(CHAR), 'Stufe ' + CHAR.level].filter(Boolean).join(', '), hp: ST.hp, max: CHAR.hpMax, tmp: ST.temp || 0, ds: [ST.death.s, ST.death.f], ac: armor(), pw: pas('perception'),
       init: initBonus(), ini: hasInit() ? ST.initiative : null, spd: speedText(), dark: CHAR.darkvision || '', dc: isCaster() ? spellDC() : null, conc: ST.concentration || '', ex: +ST.exhaustion || 0, insp: !!ST.inspiration, obs: !!ST.observe, sv: sv, co: Object.keys(activeConds()),
+      be: (CHAR.companions || []).slice(0, 6).map(function (c) { return { n: c.name || '', hp: compHp(c), max: c.hpMax, ac: c.ac, kd: c.kind || '' }; }),
       sl: LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }).map(function (l) { return [+l, slotsLeft(l), CHAR.slotsMax[l]]; }) };
   }
 
@@ -702,12 +703,15 @@
     toast(v === null ? 'Initiative vom Spielleiter gelöscht.' : 'Initiative vom Spielleiter: ' + v);
   }
   /* Zustände, die der Spielleiter auf der Karte setzt oder entfernt */
-  function linkConds(add, weg) {
-    if (!ST || ST.observe) return; var known = window.WIZ_SRDDATA.conditions.map(function (c) { return c.name; }), on = activeConds(), neu = [], alt = [];
+  /* ex: Erschöpfungsstufe 0 bis 6 vom Kriegsrat ab v76; ältere schicken nur „Erschöpft“ in add oder weg */
+  function linkConds(add, weg, ex) {
+    if (!ST || ST.observe) return; var lv = ex === undefined || ex === (+ST.exhaustion || 0) ? null : ex; if (ex !== undefined) { var ohne = function (n) { return n !== 'Erschöpft'; }; add = add.filter(ohne); weg = weg.filter(ohne); }
+    var known = window.WIZ_SRDDATA.conditions.map(function (c) { return c.name; }), on = activeConds(), neu = [], alt = [];
     add.forEach(function (n) { if (n === 'Erschöpft' ? !+ST.exhaustion : known.indexOf(n) >= 0 && !on[n]) neu.push(n); });
     weg.forEach(function (n) { if (n === 'Erschöpft' ? +ST.exhaustion > 0 : (ST.conditions || []).indexOf(n) >= 0) alt.push(n); });
-    if (!neu.length && !alt.length) return;
+    if (!neu.length && !alt.length && lv === null) return;
     function put(o) {
+      if (lv !== null) o.exhaustion = lv;
       var l = (o.conditions || []).filter(function (n) { return alt.indexOf(n) < 0; });
       neu.forEach(function (n) { if (n === 'Erschöpft') o.exhaustion = Math.max(1, +o.exhaustion || 0); else if (l.indexOf(n) < 0) l.push(n); });
       if (alt.indexOf('Erschöpft') >= 0) o.exhaustion = 0;
@@ -719,7 +723,7 @@
     var now = snap(); ui.undo = ui.undo.map(function (t) { var o = JSON.parse(t); put(o); if (conc) o.concentration = null; return JSON.stringify(o); }).filter(function (t, i, all) { return t !== (i + 1 < all.length ? all[i + 1] : now); });
     if (before !== now) ui.snap = now; save();
     if (ui.tab !== 'profil') { if (typing()) renderHead(); else render(); }
-    toast('Spielleiter: ' + (neu.length ? 'Du bist jetzt ' + neu.join(', ') + '.' : '') + (alt.length ? (neu.length ? ' ' : '') + 'Nicht mehr ' + alt.join(', ') + '.' : '') + conc);
+    toast('Spielleiter: ' + [neu.length ? 'Du bist jetzt ' + neu.join(', ') + '.' : '', alt.length ? 'Nicht mehr ' + alt.join(', ') + '.' : '', lv === null ? '' : lv ? 'Erschöpfung Stufe ' + lv + '.' : 'Keine Erschöpfung mehr.'].filter(Boolean).join(' ') + conc);
   }
   function hasInit() { return ST.initiative !== null && ST.initiative !== undefined; }
   function features() { return PROF.content.features.reduce(function (a, g) { return a.concat(g.items); }, []); }
@@ -1210,6 +1214,19 @@
   /* ---------- Begleiter ---------- */
   function compHp(c) { var v = (ST.compHp || {})[c.id]; return v === undefined || v === null ? c.hpMax : Math.max(0, Math.min(c.hpMax, +v || 0)); }
   function setCompHp(c, v) { if (watching()) return; ST.compHp = Object.assign({}, ST.compHp); ST.compHp[c.id] = Math.max(0, Math.min(c.hpMax, v)); save(); render(); }
+  /* TP des Begleiters vom Spielleiter; wie bei Zuständen macht „Rückgängig“ das nicht ungeschehen */
+  function linkPetHp(n, v) {
+    var c = ST && !ST.observe && (CHAR.companions || []).filter(function (x) { return x.name === n; })[0]; if (!c) return; v = Math.max(0, Math.min(c.hpMax, v)); var old = compHp(c); if (old === v) return;
+    function put(o) { o.compHp = Object.assign({}, o.compHp); o.compHp[c.id] = v; }
+    put(ST); var now = snap(); ui.undo = ui.undo.map(function (t) { var o = JSON.parse(t); put(o); return JSON.stringify(o); }).filter(function (t, i, all) { return t !== (i + 1 < all.length ? all[i + 1] : now); }); ui.snap = now; save(); linkPets();
+    toast('Spielleiter: ' + c.name + (v < old ? ' −' + (old - v) : ' +' + (v - old)) + ' TP (' + v + '/' + c.hpMax + ')');
+  }
+  function linkPets() { if (ui.tab !== 'profil' && !typing()) render(); }
+  /* Befehl an den Begleiter auf der Battlemap */
+  function petRow(c) {
+    var s = window.WizLink.pet(c.name); if (!s) return null; var stay = s === 'bleibt', T = { folgt: 'folgt dir auf der Karte', bleibt: 'bleibt auf der Karte stehen', weg: 'kommt nicht hinterher', 'kämpft': 'ist im Kampf', tot: 'liegt am Boden' };
+    return h('div', { class: 'petrow' + (s === 'weg' ? ' warn' : '') }, [h('span', { text: c.name + ' ' + (T[s] || s) }), s === 'tot' || s === 'kämpft' ? null : h('button', { class: 'btn', text: stay || s === 'weg' ? 'Komm mit' : 'Bleib hier', onclick: function () { window.WizLink.petOrder(c.name, !stay && s !== 'weg'); } }), s === 'weg' ? h('button', { class: 'btn', text: 'Bleib hier', onclick: function () { window.WizLink.petOrder(c.name, true); } }) : null]);
+  }
   /* Würfe des Begleiters: ohne Erschöpfung, Glück und Bonuswürfel des Helden */
   /* Angriff eines Begleiters: Steht er als Figur auf der Battlemap, wird von dort aus gezielt */
   function compAttack(c, r) {
@@ -1230,7 +1247,7 @@
       return h('details', { class: 'comp', open: !(ST.compShut || {})[c.id], ontoggle: function (e) { var shut = !e.target.open; if (!!(ST.compShut || {})[c.id] === shut) return; ST.compShut = ST.compShut || {}; ST.compShut[c.id] = shut; save(); } }, [
         h('summary', {}, [c.img ? h('img', { src: c.img, alt: '' }) : null, h('span', { class: 'compname' }, [h('b', { text: c.name || 'Begleiter' }), c.kind ? h('span', { class: 'muted small', text: c.kind }) : null]), h('span', { class: 'comphp' + (hp === 0 ? ' zero' : '') }, ['TP ', h('b', { text: String(hp) }), ' / ' + c.hpMax])]),
         h('div', { class: 'compbody' }, [
-          h('div', { class: 'bar' + (pct < 30 ? ' low' : '') }, [h('i', { style: 'width:' + pct + '%' })]),
+          h('div', { class: 'bar' + (pct < 30 ? ' low' : '') }, [h('i', { style: 'width:' + pct + '%' })]), petRow(c),
           hp === 0 ? h('div', { class: 'alert warn', text: c.name + ' hat 0 TP. Eine lange Rast füllt ihn dann nicht auf, Heilung schon.' }) : null,
           h('div', { class: 'hp-ctl' }, [
             h('button', { class: 'btn', text: '−5', onclick: by(-5) }), h('button', { class: 'btn', text: '−1', onclick: by(-1) }), h('button', { class: 'btn', text: '+1', onclick: by(1) }), h('button', { class: 'btn', text: '+5', onclick: by(5) }),
@@ -1893,7 +1910,7 @@
       open: function (id) { flush(); use(PR.open(id)); refresh(); },
       remove: function (id) { flush(); PR.remove(id); if (PROF && PROF.id === id) use(PR.active()); if (!PROF) ui.tab = 'held'; refresh(); }
     });
-    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, initiative: linkInit, conditions: linkConds, killed: linkKill, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
+    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, initiative: linkInit, conditions: linkConds, petHp: linkPetHp, pets: linkPets, killed: linkKill, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
     use(PR.active());
     window.addEventListener('pagehide', flush);
     window.addEventListener('scroll', miniSync, { passive: true });
