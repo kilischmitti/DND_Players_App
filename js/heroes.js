@@ -289,7 +289,7 @@
       id: 'rhaegar',
       char: {
         name: 'Rhaegar Rhae', race: 'Waldelf', klass: 'Waldläufer', background: 'Volksheld', level: 5, xp: 0,
-        abilities: { STR: 10, DEX: 16, CON: 13, INT: 8, WIS: 16, CHA: 12 },
+        abilities: { STR: 10, DEX: 16, CON: 14, INT: 8, WIS: 16, CHA: 12 },
         saveProf: { STR: true, DEX: true }, skillProf: { perception: true, animal: true, survival: true, stealth: true, investigation: true, nature: true },
         hpMax: 40, speed: '10,5 m', armorType: 'studded', armorMagic: 2, shield: true, hitDie: 10, hitDiceMax: 5, darkvision: '18 m',
         armorProf: { light: true, medium: true, shield: true },

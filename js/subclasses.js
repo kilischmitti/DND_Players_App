@@ -523,6 +523,33 @@ window.WIZ_SUBCLASSES = [
   "book": "Tasha"
  },
  {
+  "klass": "Paladin",
+  "name": "Schwur der Krone",
+  "en": "Oath of the Crown",
+  "ed": "2014",
+  "text": "Dient Gesetz, Reich und Herrscher, bindet Feinde an sich und schützt Verbündete.",
+  "srd": false,
+  "book": "Schwertküste"
+ },
+ {
+  "klass": "Paladin",
+  "name": "Eidbrecher",
+  "en": "Oathbreaker",
+  "ed": "2014",
+  "text": "Hat seinen Schwur gebrochen und bezieht seine Kraft aus dunklen Mächten. Nur in Absprache mit dem Spielleiter.",
+  "srd": false,
+  "book": "Spielleiterhandbuch"
+ },
+ {
+  "klass": "Paladin",
+  "name": "Schwur der edlen Dschinne",
+  "en": "Oath of the Noble Genies",
+  "ed": "2024",
+  "text": "Schöpft Kraft aus den Elementarebenen und ihren Dschinnen.",
+  "srd": false,
+  "book": "Vergessene Reiche"
+ },
+ {
   "klass": "Waldläufer",
   "name": "Herr der Tiere",
   "en": "Beast Master",
