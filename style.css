@@ -674,7 +674,8 @@ input, select, textarea { font-size: max(16px, 1em); }
 .poolbtns { display: flex; gap: 6px; }
 /* Startkarten: quer alle in einer Reihe, hoch drei, Handy zwei; letzte Reihe mittig */
 .startpick .heroes { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
-.startpick .hero { flex: 0 0 min(280px, calc((100% - 80px) / 5)); min-width: 0; }
+.startpick .hero { flex: 0 0 min(280px, calc((100% - 40px) / 3)); min-width: 0; }
+.startpick .heroes { max-width: 900px; margin-left: auto; margin-right: auto; }
 @media (max-width: 1100px) { .startpick .hero { flex-basis: min(300px, calc((100% - 40px) / 3)); } }
 @media (max-width: 600px) { .startpick .heroes { gap: 12px; } .startpick .hero { flex-basis: calc((100% - 12px) / 2); } }
 /* Zauberplatz für ein Merkmal wählen */

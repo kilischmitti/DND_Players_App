@@ -253,11 +253,89 @@
       }
     };
   }
+  /* Rhaegar Rhae: aus seiner Profildatei (29.12.2026). Merkmale der Unterklasse in eigenen Worten, nicht aus der SRD. */
+  function rhaegar() {
+    var prepared = {}, spells = ['srd-dornenwuchs', 'srd-fallen-finden', 'srd-gute-beeren', 'srd-zeichen-des-jaegers', 'srd-schutz-vor-gut-und-boese', 'srd-zone-der-wahrheit'].map(function (id) {
+      var s = copy(window.WIZ_SRD.filter(function (x) { return x.id === id; })[0]); s.source = ''; prepared[id] = true; return s;
+    });
+    function wald(name, extra) {
+      var t = window.WIZ_CLASSFEATURES.filter(function (f) { return f.klass === 'Waldläufer' && f.ed === '2014' && f.name === name && !f.sub; })[0];
+      return Object.assign({ id: 'rh-' + name.toLowerCase().replace(/[^a-z]+/g, '-'), name: name, text: t.text }, extra || {});
+    }
+    var elf = window.WIZ_SPECIES14.filter(function (s) { return s.name === 'Waldelf'; })[0].traits.map(function (t, i) {
+      return { id: 'rh-elf' + i, name: t[0], text: t[1], house: t[0] === 'Trance' ? '4 h ruhen, mentales Training' : '' };
+    });
+    /* [Name, Anzahl, Gesamtgewicht in kg oder null, am Körper, zählt zur Last, Regelstand, 'kit' oder Nummer des Pakets, Einzelgewicht] */
+    var items = [
+      ['Zelt (2 Personen)', 1, 10, 0, 1, '2014', null, null], ['Zelt', 0, 0, 0, 0, '2024', null, 10], ['Wetzstein', 1, 0.5, 0, 1, '2014', null, null], ['Weihwasser', 1, 0.5, 0, 1, 'beide', null, null], ['Spiegel (Stahl)', 1, 0.25, 0, 1, '2014', null, null],
+      ['Spiegel', 0, 0, 0, 0, '2024', null, 0.25], ['Signalpfeife', 1, null, 0, 1, 'beide', null, null], ['Seil (Hanf, 15 m)', 1, 5, 0, 1, '2014', null, null], ['Seil (Seide, 15 m)', 2, 5, 0, 1, '2014', null, 2.5],
+      ['Seife', 1, null, 0, 1, '2014', null, null], ['Schleudermunition (20)', 1, 0.75, 0, 1, 'beide', null, null], ['Schlafsack', 0, 0, 0, 0, 'beide', null, 3.5], ['Sack', 2, 0.5, 0, 1, 'beide', null, 0.25],
+      ['Ledererwerkzeug', 1, 2.5, 0, 1, 'beide', null, null], ['Kreide (1 Stück)', 13, null, 0, 1, '2014', null, null], ['Kochutensilien', 1, 4, 0, 1, 'beide', null, null], ['Kleidung, gewöhnlich', 1, 1.5, 0, 1, '2014', null, null],
+      ['Jagdfalle', 1, 12.5, 0, 1, 'beide', null, null], ['Gegengift', 1, null, 0, 1, 'beide', null, null], ['Enterhaken', 1, 2, 0, 1, 'beide', null, null], ['Bolzen (20)', 1, 0.75, 0, 0, 'beide', null, null], ['Beutel', 1, 0.5, 0, 1, 'beide', null, null],
+      ['Beil', 1, 1, 1, 1, 'beide', null, null], ['Behälter (Armbrustbolzen)', 1, 0.5, 0, 1, 'beide', null, null], ['Entdeckerausrüstung', 1, null, 0, 1, '2024', 'kit', null], ['Fackel', 10, 5, 0, 1, '', 24, 0.5], ['Öl', 2, 1, 0, 1, '', 24, 0.5],
+      ['Rucksack', 1, 2.5, 0, 0, '', 24, 2.5], ['Schlafsack', 1, 3.5, 0, 1, '', 24, 3.5], ['Seil', 1, 2.5, 0, 0, '', 24, 2.5], ['Rationen', 10, 10, 0, 1, '', 24, 1], ['Trinkschlauch', 1, 2.5, 0, 1, '', 24, 2.5], ['Zunderkästchen', 1, 0.5, 0, 1, '', 24, 0.5],
+      ['Einbrecherausrüstung', 1, null, 0, 1, '2024', 'kit', null], ['Abdeckbare Laterne', 1, 1, 0, 1, '', 33, 1], ['Brechstange', 1, 2.5, 0, 1, '', 33, 2.5], ['Glocke', 1, null, 0, 1, '', 33, null], ['Kerze', 10, null, 0, 1, '', 33, null],
+      ['Metallkügelchen (Beutel)', 1, 1, 0, 1, '', 33, 1], ['Öl', 7, 3.5, 0, 1, '', 33, 0.5], ['Rucksack', 1, 2.5, 0, 0, '', 33, 2.5], ['Seil', 1, 2.5, 0, 0, '', 33, 2.5], ['Rationen', 5, 5, 0, 1, '', 33, 1], ['Trinkschlauch', 1, 2.5, 0, 1, '', 33, 2.5],
+      ['Zunderkästchen', 1, 0.5, 0, 1, '', 33, 0.5], ['Angelausrüstung', 1, 2, 0, 1, '2014', 'kit', null], ['Holzrute', 1, null, 0, 1, '', 45, null], ['Angelsehne (Seide)', 1, null, 0, 1, '', 45, null], ['Korkschwimmer', 1, null, 0, 1, '', 45, null],
+      ['Stahlhaken', 1, null, 0, 1, '', 45, null], ['Senkblei', 1, null, 0, 1, '', 45, null], ['Samtköder', 1, null, 0, 1, '', 45, null], ['Netz (engmaschig)', 1, null, 0, 1, '', 45, null], ['Topf, Eisen', 1, 5, 0, 1, 'beide', null, null],
+      ['Schaufel', 1, 2.5, 0, 1, 'beide', null, null], ['Gewölbeforscherausrüstung', 1, null, 0, 1, '2024', 'kit', null], ['Brechstange', 1, 2.5, 0, 1, '', 55, 2.5], ['Fackel', 10, 5, 0, 1, '', 55, 0.5], ['Krähenfüße (Beutel)', 1, 1, 0, 1, '', 55, 1],
+      ['Öl', 2, 1, 0, 1, '', 55, 0.5], ['Rucksack', 1, 2.5, 0, 1, '', 55, 2.5], ['Seil', 1, 2.5, 0, 0, '', 55, 2.5], ['Rationen', 10, 10, 0, 1, '', 55, 1], ['Trinkschlauch', 1, 2.5, 0, 1, '', 55, 2.5], ['Zunderkästchen', 1, 0.5, 0, 1, '', 55, 0.5],
+      ['Rucksack', 1, 2.5, 1, 1, 'beide', null, null], ['Kleidung, Reise', 1, 2, 1, 1, 'beide', null, null], ['Speer', 1, 1.5, 1, 1, '2024', null, null], ['Beschlagene Lederrüstung', 1, 6.5, 1, 1, '2024', null, null]
+    ].map(function (x, i) {
+      var o = { id: 'rh' + i, name: x[0], qty: x[1], unit: '', weight: x[2], where: x[3] ? 'body' : 'pack', counts: !!x[4], mark: '' };
+      if (x[5]) o.ed = x[5]; if (x[6] === 'kit') o.kit = true; else if (x[6] !== null) o.parent = 'rh' + x[6]; if (x[7] !== null) o.per = x[7]; return o;
+    });
+    return {
+      id: 'rhaegar',
+      char: {
+        name: 'Rhaegar Rhae', race: 'Waldelf', klass: 'Waldläufer', background: 'Volksheld', level: 5, xp: 0,
+        abilities: { STR: 10, DEX: 16, CON: 13, INT: 8, WIS: 16, CHA: 12 },
+        saveProf: { STR: true, DEX: true }, skillProf: { perception: true, animal: true, survival: true, stealth: true, investigation: true, nature: true },
+        hpMax: 40, speed: '10,5 m', armorType: 'studded', armorMagic: 2, shield: true, hitDie: 10, hitDiceMax: 5, darkvision: '18 m',
+        armorProf: { light: true, medium: true, shield: true },
+        spellAbility: 'WIS', slotsMax: { 1: 4, 2: 2 }, prepMax: 6, load: { mode: 'haus' },
+        resources: [{ id: 'rh-magie', name: 'Magie des Monsterjägers', max: 2, reset: 'lang' }],
+        bio: {
+          alter: '220', geschlecht: 'männlich', gesinnung: 'chaotisch gut', groessenkat: 'mittel', groesse: '1,85 m', gewicht: '40 kg', augen: 'kastanienbraun', haar: 'kupferbraun', haut: 'wettergegerbte Bleiche', portrait: 'img/rhaegar.jpg',
+          languages: ['Gemeinsprache', 'Elfisch', 'Drakonisch'], tools: ['Fahrzeuge (Land)'], weapons: ['Einfache Waffen und Kriegswaffen']
+        }
+      },
+      state: { hp: 40, hitDice: 5, prepared: prepared, settings: { spellDamageBonus: 3, damageBonusOn: true }, inv: { coins: { PM: 0, GM: 10, EM: 0, SM: 0, KM: 0 }, items: items } },
+      content: {
+        spells: spells,
+        weapons: [
+          { id: 'rh-schleuder', name: 'Antike Schleuder', abil: 'DEX', dice: '1d10', atkBonus: 2, type: 'Wucht', magic: true, range: '40 / 350 m' },
+          { id: 'rh-speer', name: 'Speer', abil: 'STR', dice: '1d6', type: 'Stich', range: '3 m, Wurf 6 / 18 m', note: 'Vielseitig (1W8), Wurfwaffe, Meisterschaft: Auslaugen' },
+          { id: 'rh-beil', name: 'Beil', abil: 'STR', dice: '1d6', type: 'Hieb', range: '1,5 m, Wurf 6 / 18 m', note: 'Leicht, Wurfwaffe, Meisterschaft: Plagen' }
+        ],
+        features: [
+          { group: 'Unterklasse: Monsterjäger', items: [
+            { id: 'rh-uk', name: 'Unterklasse: Monsterjäger', text: 'Fachmann für alles Übernatürliche. Dein Leben gehört dem Kampf gegen das, was nachts umgeht, und gegen alle, die dunkle Magie wirken. Ob Vampir, Drache, Unhold, bösartiges Feenwesen oder eine andere Gefahr mit magischen Kräften: Du findest ihre Spur, kennst ihre Schwächen und beherrschst Kniffe, die über gewöhnliches Jagdhandwerk hinausgehen. So stellst und besiegst du Gegner, an denen andere scheitern.' },
+            { id: 'rh-mj', name: 'Magie des Monsterjägers', text: 'Ab Stufe 3 bringt dir diese Unterklasse auf festgelegten Waldläuferstufen je einen weiteren Zauber. Welcher es ist, steht in der Zaubertabelle des Monsterjägers. Für dich ist er ein Waldläuferzauber, er belegt aber keinen Platz unter den Zaubern, die du als Waldläufer kennen darfst.\nBisher: Schutz vor Gut und Böse (Stufe 3) und Zone der Wahrheit (Stufe 5).' },
+            { id: 'rh-beute', name: 'Jagdbeute', text: 'Ab Stufe 3 nimmst du einen einzelnen Gegner ins Visier und triffst ihn härter. Mit einer Bonusaktion erklärst du eine Kreatur zu deiner Beute, die höchstens 18 m entfernt ist und die du siehst.\nTriffst du sie mit einer Waffe, kommen beim ersten Treffer jedes Zuges 1W6 Schaden dazu. Die Schadensart ist die der Waffe.\nDie Wirkung bleibt bis zum Ende deiner nächsten kurzen oder langen Rast bestehen. Erklärst du vorher eine andere Kreatur zur Beute, endet sie bei der ersten sofort.', act: 'bonus', dice: '1d6', range: '18 m', duration: 'bis Kreatur besiegt oder kurze/lange Rast beendet' },
+            { id: 'rh-sinne', name: 'Jägersinne', text: 'Ab Stufe 3 erkennst du auf magische Weise, womit einem Gegner beizukommen ist. Mit einer Aktion musterst du eine Kreatur, die du siehst und die höchstens 18 m entfernt ist. Sofort weißt du, ob es Schadensarten gibt, gegen die sie immun, resistent oder anfällig ist, und welche das sind.\nSchützt etwas die Kreatur vor Erkenntnismagie, täuscht dich dein Gespür: Es wirkt dann so, als hätte sie keinerlei Immunitäten, Resistenzen oder Anfälligkeiten.\nDu kannst das so oft tun, wie dein Weisheitsmodifikator hoch ist, wenigstens aber einmal. Nach einer langen Rast stehen dir alle Anwendungen wieder zur Verfügung.', act: 'aktion', uses: 3, reset: 'lang', range: '18 m' }
+          ] },
+          { group: 'Klasse: Waldläufer', items: [
+            wald('Bevorzugtes Gelände', { house: 'Wald, Berge', fxSwitch: true, fx: [{ on: ['check:INT', 'check:WIS'], how: 'exp' }] }),
+            wald('Erzfeind', { house: 'Drachen', fxSwitch: true, fx: [{ on: ['skill:survival', 'check:INT'], how: 'adv', vs: 'zu Drachen' }] }),
+            wald('Kampfstil', { house: 'Bogenschießen: +2 auf Angriffswürfe mit Fernkampfwaffen (bei der Schleuder eingerechnet)' }),
+            wald('Zauberwirken'),
+            wald('Urtümliche Wahrnehmung', { act: 'aktion', slot: true, range: '1,6 km', house: 'Pro Zaubergrad 1 Minute. Im bevorzugten Gelände 9,5 km statt 1,6 km.' }),
+            wald('Waldläuferarchetyp'),
+            wald('Zusätzlicher Angriff')
+          ] },
+          { group: 'Volk: Waldelf', items: elf },
+          { group: 'Hintergrund: Volksheld', items: [{ id: 'rh-gast', name: 'Ländliche Gastfreundschaft', text: 'Einfache Leute gewähren dir Unterschlupf und Rast.' }] }
+        ]
+      }
+    };
+  }
   /* Reihenfolge = Reihenfolge auf dem Startbildschirm. Wizbolt baut js/profiles.js selbst zusammen. */
   window.WIZ_HEROES = [
     { id: 'wizbolt', name: 'Electrognomus Wizbolt', sub: 'Felsgnom, Magier, Stufe\u00a05', img: 'img/portrait.jpg' },
     { id: 'rangrim', name: 'Rangrim Frostbart', sub: 'Gebirgszwerg, Barde, Stufe\u00a05', img: 'img/rangrim.jpg', make: rangrim },
     { id: 'stoer', name: 'Stör', sub: 'Goliath, Paladin, Stufe\u00a05', img: 'img/stoer.jpg', make: stoer },
-    { id: 'olfine', name: 'Olfine', sub: 'Halbelf, Druidin, Stufe\u00a05', img: 'img/olfine.jpg', make: olfine } /* ohne img zeigt die Karte den Anfangsbuchstaben */
+    { id: 'olfine', name: 'Olfine', sub: 'Halbelf, Druidin, Stufe\u00a05', img: 'img/olfine.jpg', make: olfine },
+    { id: 'rhaegar', name: 'Rhaegar Rhae', sub: 'Waldelf, Waldläufer, Stufe\u00a05', img: 'img/rhaegar.jpg', make: rhaegar } /* ohne img zeigt die Karte den Anfangsbuchstaben */
   ];
 })();
