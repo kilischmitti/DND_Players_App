@@ -532,6 +532,8 @@
     else if (r.up) f = D.addDice(f, r.up, Math.floor(Math.max(0, castLvl - sp.level) / (r.upStep || 1)));
     return f;
   }
+  /* Halber Schaden bei geschafftem Rettungswurf. Bei einigen SRD-Zaubern fehlt die Angabe in den Würfeldaten, dann gilt der Regeltext. */
+  function halfSave(sp, r) { return !!r.half || (/^SRD/.test(sp.source || '') && (sp.roll || []).some(function (q) { return q.kind === 'dmg' && !q.later; }) && /erfolgreichen Rettungswurf[^.]*(?:halb so viel|die Hälfte)/.test(sp.text || '')); }
   function spellRollPills(sp, r, castLvl) {
     var out = [], crit = ui.crit;
     if (r.kind === 'attack') {
@@ -549,7 +551,7 @@
       ui.crit = false;
       out.push({ label: 'Gesamt, ' + r.type, value: total, detail: n + ' Pfeile', tone: '' });
     } else if (r.kind === 'save') {
-      out.push({ label: 'SG ' + spellDC() + ' ' + abilShort(r.abil), value: abilShort(r.abil), detail: r.half ? 'Erfolg: halber Schaden' : 'Erfolg: kein Schaden oder Effekt', tone: 'info' });
+      out.push({ label: 'SG ' + spellDC() + ' ' + abilShort(r.abil), value: abilShort(r.abil), detail: halfSave(sp, r) ? 'Erfolg: halber Schaden' : 'Erfolg: kein Schaden oder Effekt', tone: 'info' });
     }
     return out;
   }
@@ -583,7 +585,7 @@
     if (sp.level > 0 && !ritual && !ST.prepared[sp.id]) notes.push('Nicht als vorbereitet markiert.');
     if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
     var aim = window.WizLink.ready && window.WizFx ? spellAim(sp, pills) : null;
-    if (aim) { aim.dmg = dmg.v ? { v: dmg.v, ty: dmg.ty.join(', ') } : null; aim.half = sp.roll.some(function (r) { return r.kind === 'save' && r.half; }); }
+    if (aim) { aim.dmg = dmg.v ? { v: dmg.v, ty: dmg.ty.join(', ') } : null; aim.half = sp.roll.some(function (r) { return r.kind === 'save' && halfSave(sp, r); }); }
     showRoll(sp.name, sub, pills, aim ? aimOnMap(spellFx(sp, pills), aim) : fxOn() ? function () { askOutcome(spellFx(sp, pills)); } : null);
     if (notes.length) toast(notes.join(' '));
     save(); render();
@@ -1209,6 +1211,15 @@
   function compHp(c) { var v = (ST.compHp || {})[c.id]; return v === undefined || v === null ? c.hpMax : Math.max(0, Math.min(c.hpMax, +v || 0)); }
   function setCompHp(c, v) { if (watching()) return; ST.compHp = Object.assign({}, ST.compHp); ST.compHp[c.id] = Math.max(0, Math.min(c.hpMax, v)); save(); render(); }
   /* Würfe des Begleiters: ohne Erschöpfung, Glück und Bonuswürfel des Helden */
+  /* Angriff eines Begleiters: Steht er als Figur auf der Battlemap, wird von dort aus gezielt */
+  function compAttack(c, r) {
+    dice(c.name + ', ' + r.name, function () { return d20Pill('Wurf', r.bonus, null, { comp: true }); }, function (pill) {
+      if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
+      var o = { kind: window.WizFx ? window.WizFx.weaponKind(r.name, r.type || '') : 'sword', title: c.name + ', ' + r.name, auto: pill.nat1 ? 'miss' : null, noMiss: pill.tone === 'crit' };
+      var w = { id: 'comp:' + c.id + ':' + r.name, name: c.name + ', ' + r.name, dice: r.dice, addMod: false, type: r.type || '' };
+      showRoll(c.name + ', ' + r.name, 'Angriff', [pill], window.WizLink.ready ? aimOnMap(o, { weapon: w, n: r.name, r: '', ty: r.type || '', roll: true, crit: pill.tone === 'crit', bg: c.name }) : fxOn() ? function () { askOutcome(o); } : null, { comp: true });
+    });
+  }
   function compRoll(c, what, bonus) { dice(c.name + ', ' + what, function () { return [d20Pill('Wurf', bonus, null, { comp: true })]; }, function (p) { showRoll(c.name + ', ' + what, '', p, null, { comp: true }); }); }
   function companionPanel() {
     return h('section', { class: 'panel', style: 'margin-top:16px' }, [h('h2', { text: 'Begleiter' })].concat(CHAR.companions.map(function (c) {
@@ -1229,7 +1240,7 @@
           h('div', { class: 'compabil' }, window.WIZ_ABILITIES.map(function (a) { return h('button', { class: 'btn', 'aria-label': c.name + ', ' + a.name + ' würfeln', onclick: function () { compRoll(c, a.name, c.mods[a.id]); } }, [h('span', { text: a.name }), h('b', { text: sg(c.mods[a.id]) })]); })),
           h('div', {}, c.rolls.map(function (r) {
             return h('div', { class: 'wrow' }, [
-              h('button', { class: 'rowbtn', onclick: function () { compRoll(c, r.name, r.bonus); } }, [h('span', { class: 'nm', text: r.name }), h('span', { class: 'bv', text: sg(r.bonus) })]),
+              h('button', { class: 'rowbtn', onclick: function () { if (r.dice) compAttack(c, r); else compRoll(c, r.name, r.bonus); } }, [h('span', { class: 'nm', text: r.name }), h('span', { class: 'bv', text: sg(r.bonus) })]),
               r.dice ? h('button', { class: 'tag', text: deWuerfel(r.dice) + (r.type ? ' ' + r.type : ''), onclick: function () { dice(c.name + ', ' + r.name, function () { var q = dicePill('Schaden' + (r.type ? ', ' + r.type : ''), r.dice, 0, ui.crit); ui.crit = false; return q; }, function (p) { showRoll(c.name + ', ' + r.name, 'Schaden', [p], null, { comp: true }); }); } }) : null
             ]);
           })),
@@ -1353,7 +1364,7 @@
     var btns = [];
     var hasDmg = sp.roll.some(function (r) { return r.kind === 'dmg' || r.kind === 'darts'; });
     sp.roll.forEach(function (r) {
-      if (r.kind === 'save') { btns.push(h('span', { class: 'save-info', text: 'Ziele: Rettungswurf ' + abilShort(r.abil) + ' gegen SG ' + spellDC() + (r.half ? ', Erfolg halbiert den Schaden' : '') })); return; }
+      if (r.kind === 'save') { btns.push(h('span', { class: 'save-info', text: 'Ziele: Rettungswurf ' + abilShort(r.abil) + ' gegen SG ' + spellDC() + (halfSave(sp, r) ? ', Erfolg halbiert den Schaden' : '') })); return; }
       btns.push(h('button', { class: 'btn sm', text: rollLabel(sp, r, castLvl), onclick: function () { dice(sp.name, function () { return spellRollPills(sp, r, sp.level === 0 ? 0 : castLvl); }, function (p) { showRoll(sp.name, r.label || 'Wurf', p); render(); }); } }));
     });
     var rolls = btns.length ? h('div', { class: 'rollbtns' }, btns.concat(hasDmg ? [h('label', { class: 'crit' }, [h('input', { type: 'checkbox', checked: ui.crit, onchange: function (e) { ui.crit = e.target.checked; } }), 'Kritisch (Würfel verdoppelt)'])] : [])) : null;

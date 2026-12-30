@@ -20,7 +20,7 @@
   /* a: Beschreibung des Angriffs, done(res, n, kd) mit res hit, miss, kill, ab (dort abgebrochen) oder kein (kein Spielergerät) */
   function attack(a, done) {
     if (!ready()) return false; var r = new Uint32Array(2); crypto.getRandomValues(r); a.id = r[0].toString(36) + r[1].toString(36) + 'a'; a.t = 'ang';
-    wait = { id: a.id, done: done }; var out = Object.assign({}, a); delete out.weapon; post(out); return true;
+    wait = { id: a.id, done: done, comp: a.bg || '' }; var out = Object.assign({}, a); delete out.weapon; post(out); return true;
   }
   function damage(id, v, ty) { post({ t: 'scha', id: id, v: v, ty: ty }); }
   function cancel() { if (wait) { post({ t: 'angWeg', id: wait.id }); wait = null; } }
@@ -36,8 +36,8 @@
       function (s) { return hit('cone', 'Kegel(?:s)? von ' + N, s) || hit('cone', N + '[- ]Meter[- ]Kegel', s); },
       function (s) { return hit('line', N + ' Meter langen? und ' + N + ' Metern? breiten? Linie', s, true) || hit('line', 'Linie mit ' + N + ' Metern? Länge und ' + N + ' Metern? Breite', s, true); },
       function (s) { return hit('line', 'Linie von ' + N, s); },
-      function (s) { return hit('cube', '(?:Würfel|Quadrat)(?:s|es)? (?:mit|von) (?:einer (?:Kanten|Seiten)länge von )?' + U + N, s); },
-      function (s) { return hit('emanation', 'Ausströmung von ' + N, s); },
+      function (s) { return hit('cube', '(?:Würfel|Quadrat)(?:s|es)? (?:mit|von) (?:einer (?:Kanten|Seiten)länge von )?' + U + N, s) || hit('cube', 'würfelförmigen Bereichs? (?:mit|von) ' + U + N, s) || hit('cube', N + ' Meter großen?,? würfelförmigen Bereich', s); },
+      function (s) { return hit('emanation', 'Ausströmung von ' + N, s) || hit('emanation', '^Selbst \\(Radius von ' + N, s); },
       function (s) { return hit('cylinder', 'Zylinder.{0,60}?Radius von ' + U + N + ' Metern', s); },
       function (s) { return hit('sphere', '(?:Kugel|Sphäre).{0,60}?Radius von ' + U + N + ' Metern', s) || hit('sphere', 'im Radius von ' + N + ' Metern um diesen Punkt', s) || hit('sphere', 'In einem Radius von ' + N + ' Metern um einen Punkt', s) || hit('sphere', 'Radius von ' + N + ' Metern, der auf einen Punkt', s); }
     ];
@@ -60,7 +60,7 @@
           else if (m.t === 'ini' && (m.v === null || (isFinite(m.v) && Math.abs(m.v) < 100))) { A.initiative(m.v === null ? null : Math.round(m.v)); push(true); /* Empfang bestätigen */ }
           else if (m.t === 'zust') { var nm = function (l) { return Array.isArray(l) ? l.slice(0, 20).map(function (x) { return String(x).slice(0, 24); }) : []; }; A.conditions(nm(m.add), nm(m.weg)); push(true); /* Empfang bestätigen */ }
           else if (m.t === 'tot') A.killed(String(m.n || 'Gegner').slice(0, 40));
-          else if (m.t === 'erg') { if (wait && m.id === wait.id) result(m); }
+          else if (m.t === 'erg') { if (wait && m.id === wait.id) { if (m.why === 'figur') A.toast('Auf der Karte steht keine Figur namens ' + (wait.comp || 'deines Begleiters') + '.'); result(m); } }
           else if (m.t === 'frei') { delete L.figs[pid()]; you = null; write(); push(true); A.head(); if (dlg) dlg(); }
         });
         var gone = function () { if (c === conn) { set('getrennt'); again(); } }; c.on('close', gone); c.on('error', gone);
