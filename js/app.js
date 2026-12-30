@@ -817,7 +817,7 @@
     var el = $('top'); el.innerHTML = '';
     if (!PROF) { el.appendChild(h('div', { class: 'top-row' }, [h('div', { class: 'ident' }, [h('h1', { text: 'Heldenschmiede' }), h('p', { text: 'Wähle deinen Charakter' })]), helpButton()])); return; }
     el.classList.toggle('config', ui.tab === 'profil');
-    var io = h('button', { class: 'btn iobtn', title: 'Sichern und Laden', 'aria-label': 'Sichern und Laden', onclick: function () { CONFIG.backup(); } });
+    var io = h('button', { class: 'btn iobtn', title: 'Sichern, Laden und Drucken', 'aria-label': 'Sichern, Laden und Drucken', onclick: function () { CONFIG.backup(); } });
     io.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 4v5h7V4M7 20v-6h10v6"/></svg>';
     if (ui.tab === 'profil') {
       el.appendChild(h('div', { class: 'top-row' }, [
@@ -1535,6 +1535,7 @@
         bioInput('Größenkategorie', 'groessenkat'), bioInput('Körpergröße', 'groesse'), bioInput('Gewicht', 'gewicht'),
         bioInput('Augenfarbe', 'augen'), bioInput('Haarfarbe', 'haar'), bioInput('Hautfarbe', 'haut')
       ]));
+      P.appendChild(h('div', { class: 'btnrow', style: 'margin-top:14px' }, [h('button', { class: 'btn', text: 'Als PDF drucken', onclick: printSheet })]));
     } else if (sub === 'wesen') {
       P.appendChild(h('h2', { text: 'Persönlichkeit' }));
       P.appendChild(bioArea('Persönlichkeitsmerkmale', 'trait', 3)); P.appendChild(bioArea('Ideale', 'ideal', 3));
@@ -1599,6 +1600,89 @@
     wrap.appendChild(h('button', { class: 'btn sm', text: 'Hinzufügen', onclick: function () { B.allies.push({ name: '', note: '' }); save(); render(); } }));
     return wrap;
   }
+
+  /* ---------- Druckversion: Werte für js/druck.js ---------- */
+  /* Ohne „Spielstand“ zählen Zustände, Schild-Zauber und eingeschaltete Merkmale nicht mit, damit auf dem Papier die Grundwerte stehen */
+  function printData(now) {
+    var keep = ST; ST = clone(ST);
+    if (!now) Object.assign(ST, { conditions: [], exhaustion: 0, shieldSpell: false, mageArmor: false, fxOn: {} });
+    try { return printValues(); } finally { ST = keep; }
+  }
+  function printValues() {
+    var B = CHAR.bio, A = window.WIZ_ABILITIES, S = window.WIZ_SKILLS, per = S.filter(function (s) { return s.id === 'perception'; })[0], hasMage = CHAR.traits.mageArmor || hasSpell('Magierrüstung');
+    var rest = { lang: 'lange Rast', kurz: 'kurze Rast', kurz1: 'kurze Rast 1, lange alle' }, act = { aktion: 'Aktion', bonus: 'Bonusaktion', reaktion: 'Reaktion' };
+    function join(l, s) { return l.filter(Boolean).join(s || ', '); }
+    function facts(l) { return l.filter(function (x) { return String(x[1] || '').trim(); }); }
+    function kg(n) { return n ? fmtW(n) + ' kg' : ''; }
+    /* Boni, die nur unter einer Bedingung gelten */
+    function only(keys, label, base, part) {
+      return fxList(keys, true).map(function (x) {
+        var e = x.e, b = e.how === 'exp' ? base - (part || 0) + 2 * pb() : base + fxVal(e);
+        return { on: null, small: true, name: label + ' ' + e.vs + ({ adv: ', Vorteil', dis: ', Nachteil', exp: ', doppelte Übung' }[e.how] || ''), v: sg(b) };
+      });
+    }
+    var abil = A.map(function (a) {
+      var sv = saveBonus(a.id), m = mod(a.id), rows = [{ on: CHAR.saveProf[a.id] ? 1 : 0, save: true, name: 'Rettungswurf' + fxMark(saveKeys(a.id)), v: sg(sv) }];
+      if (fxSum(checkKeys(a.id)) || fxMode(checkKeys(a.id))) rows.push({ on: null, name: 'Probe' + fxMark(checkKeys(a.id), true), v: sg(m + fxSum(checkKeys(a.id))) });
+      if (CHAR.saveAdv[a.id]) rows.push({ on: null, small: true, name: 'Rettung gegen Magie, Vorteil', v: sg(sv) });
+      (CHAR.saveVs || []).filter(function (v) { return v.abil === a.id; }).forEach(function (v) { rows.push({ on: null, small: true, name: 'Rettung' + (v.vs ? ' gegen ' + v.vs : '') + ', Vorteil', v: sg(sv) }); });
+      rows = rows.concat(only(saveKeys(a.id), 'Rettung', sv, saveProfPart(a.id)), only(checkKeys(a.id), 'Probe', m, 0));
+      if (a.id === 'WIS' && CHAR.noSleep) rows.push({ on: null, small: true, name: 'Kein magischer Schlaf', v: '' });
+      S.filter(function (x) { return x.abil === a.id; }).forEach(function (x) {
+        var b = skillBonus(x); rows.push({ on: +CHAR.skillProf[x.id] || 0, name: x.name + fxMark(skillKeys(x)), v: sg(b) });
+        rows = rows.concat(only(['skill:' + x.id], x.name, b, skillProfPart(x)));
+        if (CHAR.doubleSkill === x.id) rows.push({ on: null, small: true, name: (CHAR.doubleLabel || 'Besonders') + ', doppelte Übung', v: sg(fxDouble(skillKeys(x)) ? b : b + pb()) });
+      });
+      return { name: a.name, mod: sg(m), val: CHAR.abilities[a.id], rows: rows };
+    });
+    var base = parseFloat(String(CHAR.speed || '').replace(',', '.')), mage = '';
+    if (hasMage && !mageOn()) { ST.mageArmor = true; mage = 'mit Magierrüstung ' + armor(); ST.mageArmor = false; }
+    var L = loadLimits(), w = totalLoad(), mi = ST.mi, miA = CHAR.traits.magicInitiate && MI_KLASSEN[mi.klass];
+    var res = charges().map(function (r) { return { name: r.name || 'Ressource', max: r.max, used: usedOf(r), reset: rest[r.reset] || '' }; });
+    if (miA && mi.spell) res.push({ name: mi.spell + ' (Eingeweihter)', max: 1, used: ST.miUsed ? 1 : 0, reset: rest.lang });
+    if (CHAR.traits.arcaneRecovery) res.push({ name: 'Arkane Erholung', max: 1, used: ST.recoveryUsed ? 1 : 0, reset: rest.lang });
+    var feats = PROF.content.features.map(function (g) {
+      return { group: g.group, items: g.items.map(function (it) {
+        var f = featureDice(it);
+        return { name: it.name, text: join([it.text, it.house], '\n'), info: join([act[it.act], it.range, it.duration, +it.uses > 0 ? it.uses + '× (' + (rest[it.reset || 'lang'] || 'von Hand') + ')' : '', it.slot ? 'kostet einen Zauberplatz' : '', f ? deWuerfel(f) + (it.addLevel ? '+' + CHAR.level : '') + (it.heal ? ' Heilung' : it.dtype ? ' ' + it.dtype : '') : '', (it.fx || []).map(window.WIZ_fxText).join('; ')]),
+          opts: (it.options || []).map(function (q) { return '• ' + (typeof q === 'string' ? q : join([q.name, q.text], ': ')); }).join('\n') };
+      }) };
+    }).filter(function (g) { return g.items.length; });
+    if (miA) feats.push({ group: 'Eingeweihter der Magie', items: [{ name: mi.klass, text: join([mi.cantrips.filter(Boolean).length ? 'Zaubertricks: ' + join(mi.cantrips) : '', mi.spell ? 'Zauber 1. Grades: ' + mi.spell : '', 'SG ' + (8 + pb() + mod(miA)) + ', Angriff ' + sg(pb() + mod(miA))], '\n') }] });
+    var hidden = {}; ST.inv.items.forEach(function (i) { if (i.kit) hidden[i.id] = i; });
+    function inv(it, sub) {
+      var mk = it.mark && window.WIZ_MARKS.filter(function (m) { return m[0] === it.mark; })[0];
+      return { sub: sub, qty: it.qty + (it.unit || '×'), name: it.name, kg: kg(+it.weight || 0), note: join([mk ? mk[1] : '', it.worn ? wearWord(it) : '', it.counts === false ? 'nicht dabei' : '', it.text, (it.fx || []).map(window.WIZ_fxText).join('; ')], '. ') };
+    }
+    return {
+      name: CHAR.name || 'Held', level: CHAR.level, line: join([CHAR.race, window.WIZ_klassText(CHAR), 'Stufe ' + CHAR.level]), line2: join([CHAR.background ? 'Hintergrund ' + CHAR.background : '', +CHAR.xp ? CHAR.xp + ' EP' : '', CHAR.player ? 'Gespielt von ' + CHAR.player : '']),
+      portrait: B.portrait, group: B.groupImage, hpMax: CHAR.hpMax, hp: ST.hp, temp: ST.temp, hd: ST.hitDice, hdMax: CHAR.hitDiceMax, hitDie: CHAR.hitDie, death: [ST.death.s, ST.death.f], conds: Object.keys(activeConds()).concat(+ST.exhaustion ? ['Erschöpft Stufe ' + ST.exhaustion] : []),
+      vitals: [['Rüstungsklasse', String(armor())], ['Initiative', sg(initBonus())], ['Bewegung', isNaN(base) ? CHAR.speed || '–' : speedText()], ['Übungsbonus', sg(pb())], ['Passive Wahrn.', String(passive(per))], ['Dunkelsicht', CHAR.darkvision || '–']].concat(isCaster() ? [['Zauber-SG', String(spellDC())], ['Zauberangriff', sg(spellAtk())]] : []),
+      acNote: join([armorText() || mage ? 'Rüstung: ' + join([armorText(), mage]) : '', fxMark(INITKEYS, true) ? 'Initiative' + fxMark(INITKEYS, true) : '', loadSlow() ? 'Bewegung schon mit −' + loadSlow() + ' m wegen Belastung' : '', isCaster() && spellItem() ? 'Zauberwerte mit ' + spellItemName() + ' ' + sg(spellItem()) : ''], '. '),
+      abil: abil,
+      weapons: PROF.content.weapons.map(function (x) { return [x.name, sg(weaponAttack(x)), x.dice ? deWuerfel(D.format(weaponDamage(x))) + ' ' + x.type : '–', join([x.range, x.magic ? 'magisch' : '', x.act && x.act !== 'aktion' ? act[x.act] : '', x.note])]; }),
+      slots: LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }).map(function (l) { return { l: l, max: +CHAR.slotsMax[l], used: Math.min(+CHAR.slotsMax[l], ST.slotsUsed[l] || 0), pact: CHAR.traits.pactSlots }; }), res: res,
+      prof: facts([['Rüstungen', join(window.WIZ_ARMOR_CATS.filter(function (c) { return CHAR.armorProf[c[0]]; }).map(function (c) { return c[1]; }).concat(B.armor || []))], ['Waffen', join(B.weapons)], ['Werkzeuge', join(B.tools)], ['Sprachen', join(B.languages)]]),
+      comps: (CHAR.companions || []).map(function (c) { return { name: c.name || 'Begleiter', kind: c.kind, hp: compHp(c), hpMax: c.hpMax, ac: c.ac, speed: c.speed, pp: c.pp, mods: A.map(function (a) { return abilShort(a.id) + ' ' + sg(c.mods[a.id]); }).join('   '), facts: facts([['Empfindlich', c.vuln], ['Resistent', c.resist], ['Sprachen', c.langs]].concat(c.marks.map(function (k) { return [k.name, String(k.n)]; }))), rolls: c.rolls.map(function (r) { return [r.name, sg(r.bonus), r.dice ? deWuerfel(r.dice) + ' ' + (r.type || '') : '']; }), note: c.note }; }),
+      feats: feats,
+      magic: isCaster() ? join(['Zauberattribut ' + abilShort(CHAR.spellAbility), 'Zauber-SG ' + spellDC(), 'Zauberangriff ' + sg(spellAtk()), prepMax() ? 'vorbereitet höchstens ' + prepMax() : '']) : '',
+      spells: spells().slice().sort(function (a, b) { return a.level - b.level || a.name.localeCompare(b.name, 'de'); }).map(function (s) {
+        var roll = s.roll.map(function (r) { return r.kind === 'attack' ? 'Angriff' : r.kind === 'save' ? 'Rettung ' + abilShort(r.abil) + (halfSave(s, r) ? ' (halb)' : '') : rollLabel(s, r, s.level).replace(/^[^:]*: /, ''); });
+        return { l: s.level, name: s.name, prep: !s.level || !!ST.prepared[s.id], conc: s.conc, rit: s.ritual, time: String(s.time).split(',')[0], range: s.range, dur: s.duration, roll: join(roll.filter(function (x, i) { return roll.indexOf(x) === i; })),
+          facts: join([s.level ? 'Grad ' + s.level : 'Zaubertrick', s.school, s.time, s.range, s.duration, s.comp, s.ritual ? 'Ritual' : ''], '. '), text: s.text, higher: s.higher, house: s.house };
+      }),
+      coins: COINS.map(function (c) { return [c[1], ST.inv.coins[c[0]] || 0]; }),
+      load: join(['Gesamtlast ' + (fmtW(w) || '0') + ' kg', L.belastet ? 'belastet ab ' + fmtW(L.belastet) : '', L.stark ? 'stark belastet ab ' + fmtW(L.stark) : '', L.traglast ? 'Traglast ' + fmtW(L.traglast) : '', L.max ? 'Maximum ' + fmtW(L.max) : '']),
+      inv: LOC.map(function (l) {
+        var top = ST.inv.items.filter(function (i) { return i.where === l[0] && !(i.parent && hidden[i.parent]); }).sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
+        return { name: l[1], items: top.reduce(function (o, i) { return o.concat([inv(i, false)], i.kit ? kids(i).map(function (k) { return inv(k, true); }) : []); }, []) };
+      }).filter(function (g) { return g.items.length; }),
+      facts: facts([['Alter', B.alter], ['Geschlecht', B.geschlecht], ['Gesinnung', B.gesinnung], ['Glaube', B.glaube], ['Größenkategorie', B.groessenkat], ['Körpergröße', B.groesse], ['Gewicht', B.gewicht], ['Augen', B.augen], ['Haare', B.haar], ['Haut', B.haut], ['Gruppe', B.orga]]),
+      story: facts([['Persönlichkeit', B.trait], ['Ideale', B.ideal], ['Bindungen', B.bond], ['Makel', B.flaw], ['Aussehen', B.aussehen], ['Geschichte', B.story], ['Hintergrundmerkmale', B.backgroundText], ['Talente', B.talents], ['Verbündete', B.allies.map(function (a) { return join([a.name, a.note], ': '); }).filter(Boolean).join('\n')]]),
+      hasBio: true, notes: ST.notes.map(function (n) { return { title: n.title, body: n.body }; })
+    };
+  }
+  function printSheet() { flush(); window.WizDruck.show({ h: h, modal: modal, toast: toast, data: printData, spells: spells().length > 0 }); }
 
   /* ---------- Tab: Inventar ---------- */
   var LOC = [['body', 'Am Körper'], ['pack', 'Im Rucksack'], ['misc', 'Sonstiges']];
@@ -1903,7 +1987,7 @@
   function init() {
     CONFIG = window.WizConfig({
       h: h, modal: modal, toast: toast, save: save, render: function () { render(); renderTray(); }, head: renderHead,
-      profile: function () { return PROF; },
+      profile: function () { return PROF; }, print: printSheet,
       levelFx: function (from, to, sub) { ui.tab = 'held'; render(); renderTray(); window.scrollTo(0, 0); if (fxOn()) window.WizScenes.levelUp(from, to, { sound: ST.settings.sound !== false, sub: sub }); else toast('Stufe ' + to + ' erreicht.'); },
       tab: function (t) { ui.tab = t; render(); renderTray(); window.scrollTo(0, 0); },
       add: function (p) { flush(); if (PROF && PROF.id === p.id) clearTimeout(saveTimer); use(PR.add(p)); refresh(); },

@@ -107,12 +107,14 @@ window.WizConfig = function (api) {
   function backup() {
     var cur = P(), fi = fileInput(), m;
     fi.addEventListener('change', function () { m.close(); });
-    m = modal('Sichern und Laden', h('div', {}, [
+    m = modal('Sichern, Laden und Drucken', h('div', {}, [
       h('div', { class: 'iobox save' }, [h('h3', { text: '⬇ Sichern' }), h('p', { class: 'muted small', text: '„' + cur.char.name + '“ mit Zaubern, Inventar, Notizen, Bildern und Spielstand als Datei speichern.' }),
         h('button', { class: 'btn brass', text: 'Profil als Datei speichern', onclick: function () { m.close(); download(); } }),
         hint(cur.state.lastBackup ? 'Zuletzt gespeichert: ' + new Date(cur.state.lastBackup).toLocaleString('de-DE') : 'Noch keine Profildatei gespeichert.')]),
       h('div', { class: 'iobox load' }, [h('h3', { text: '⬆ Laden' }), h('p', { class: 'muted small', text: 'Einen Charakter aus einer gespeicherten Datei holen.' }),
         h('button', { class: 'btn', text: 'Profildatei auswählen', onclick: function () { fi.click(); } }), fi]),
+      h('div', { class: 'iobox' }, [h('h3', { text: 'Drucken' }), h('p', { class: 'muted small', text: 'Charakterbogen als PDF in A4, zum Ausdrucken oder Weitergeben.' }),
+        h('button', { class: 'btn', id: 'druckBtn', text: 'Als PDF drucken', onclick: function () { m.close(); api.print(); } })]),
       h('div', { class: 'btnrow', style: 'margin-top:14px' }, [h('button', { class: 'btn ghost', text: 'Schließen', onclick: function () { m.close(); } })])
     ]));
   }

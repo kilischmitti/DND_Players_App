@@ -18,6 +18,7 @@ window.WIZ_DEFAULT_CHAR = {
   skillProf: { arcana: true, history: true, insight: true, investigation: true },
   hpMax: 32,
   speed: '7,5 m',
+  darkvision: '18 m',
   baseAC: 10,
   mageArmorAC: 13,
   hitDie: 6,

@@ -781,3 +781,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .handerr { color: #ff9c8a; min-height: 1.3em; margin: 8px 0 0; }
 .mini [hidden] { display: none; }
 .petrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; } .petrow span { flex: 1 1 160px; } .petrow.warn span { color: #e06a45; }
+.druckrow { margin: 4px 0; }
+.druckrow small { display: block; }
+.druckrow input[type=checkbox] { flex: none; }
+.druck a.btn { text-decoration: none; display: inline-flex; align-items: center; }

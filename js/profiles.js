@@ -88,6 +88,9 @@
       c.companions = old ? [JSON.parse(JSON.stringify(fred))] : [];
       if (old && old.note === window.WIZ_FRED_NOTE) c.bio.allies.splice(c.bio.allies.indexOf(old), 1);
     }
+    objects(k.features).forEach(function (g) { objects(g.items).forEach(function (it) { it.text = window.WIZ_fixText(it.text); }); });
+    /* Wizbolts Dunkelsicht fehlte in der Vorlage (bis v67), einmalig nachtragen */
+    if (!c.dvSeen) { if (!c.darkvision && c.race === 'Felsgnom' && /Wizbolt/.test(str(c.name))) c.darkvision = '18 m'; c.dvSeen = true; }
     if (typeof c.subclass !== 'string') window.WIZ_takeSubclass(c, objects(k.features));
     c.companions = objects(c.companions).map(function (x) {
       var m = isObj(x.mods) ? x.mods : {}, o = { id: str(x.id) || newId(), name: str(x.name), kind: str(x.kind), ac: Math.floor(+x.ac) || 10, hpMax: Math.max(1, Math.floor(+x.hpMax) || 1), speed: str(x.speed), pp: Math.floor(+x.pp) || 10, vuln: str(x.vuln), resist: str(x.resist), langs: str(x.langs), note: str(x.note), img: /^(data:image\/(jpeg|png|webp);base64,|img\/)/.test(x.img || '') ? x.img : '', mods: {} };
