@@ -93,12 +93,13 @@
     if (!c.dvSeen) { if (!c.darkvision && c.race === 'Felsgnom' && /Wizbolt/.test(str(c.name))) c.darkvision = '18 m'; c.dvSeen = true; }
     if (typeof c.subclass !== 'string') window.WIZ_takeSubclass(c, objects(k.features));
     c.companions = objects(c.companions).map(function (x) {
-      var m = isObj(x.mods) ? x.mods : {}, o = { id: str(x.id) || newId(), name: str(x.name), kind: str(x.kind), ac: Math.floor(+x.ac) || 10, hpMax: Math.max(1, Math.floor(+x.hpMax) || 1), speed: str(x.speed), pp: Math.floor(+x.pp) || 10, vuln: str(x.vuln), resist: str(x.resist), langs: str(x.langs), note: str(x.note), img: /^(data:image\/(jpeg|png|webp);base64,|img\/)/.test(x.img || '') ? x.img : '', mods: {} };
+      var m = isObj(x.mods) ? x.mods : {}, o = { id: str(x.id) || newId(), name: str(x.name), kind: str(x.kind), ac: Math.floor(+x.ac) || 10, hpMax: Math.max(1, Math.floor(+x.hpMax) || 1), speed: str(x.speed), pp: Math.floor(+x.pp) || 10, vuln: str(x.vuln), resist: str(x.resist), immun: str(x.immun), magic: !!x.magic, langs: str(x.langs), note: str(x.note), img: /^(data:image\/(jpeg|png|webp);base64,|img\/)/.test(x.img || '') ? x.img : '', mods: {} };
       ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(function (a) { o.mods[a] = Math.floor(+m[a]) || 0; });
-      o.rolls = objects(x.rolls).map(function (r) { return { name: str(r.name), bonus: Math.floor(+r.bonus) || 0, dice: str(r.dice), type: str(r.type) }; });
+      o.rolls = objects(x.rolls).map(function (r) { return { name: str(r.name), bonus: Math.floor(+r.bonus) || 0, dice: str(r.dice), type: str(r.type), magic: !!r.magic }; });
       o.marks = objects(x.marks).map(function (r) { return { name: str(r.name), n: Math.max(0, Math.floor(+r.n) || 0) }; });
       return o;
     });
+    c.attacks = Math.max(0, Math.min(8, Math.floor(+c.attacks) || 0));
     c.level = Math.max(1, Math.min(20, Math.floor(+c.level || 1)));
     c.resources = objects(c.resources);
     /* ältere Schalter in die allgemeinen Einstellungen überführen */

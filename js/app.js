@@ -68,7 +68,7 @@
     var t = ST.turn;
     if (!t) return h('div', { class: 'turnbar off' }, [h('button', { class: 'btn sm', text: 'Zugleiste einschalten', onclick: function () { ST.turn = {}; save(); render(); } }), h('span', { class: 'muted small', text: 'Merkt sich, was in deinem Zug schon verbraucht ist.' })]);
     return h('div', { class: 'turnbar' }, TURN.map(function (x) {
-      return h('button', { class: 'turn' + (t[x[0]] ? ' used' : ''), 'aria-pressed': String(!!t[x[0]]), onclick: function () { if (t[x[0]]) delete t[x[0]]; else t[x[0]] = 'abgehakt'; save(); render(); } }, [h('b', { text: x[1] }), h('span', { text: t[x[0]] ? '✓ ' + t[x[0]] : 'frei' })]);
+      return h('button', { class: 'turn' + (!t[x[0]] ? '' : x[0] === 'aktion' && t.aktion === 'Angriff' && (t.atk || 1) < attacksPer() ? ' part' : ' used'), 'aria-pressed': String(!!t[x[0]]), onclick: function () { if (t[x[0]]) { delete t[x[0]]; if (x[0] === 'aktion') delete t.atk; } else t[x[0]] = 'abgehakt'; save(); render(); } }, [h('b', { text: x[1] }), h('span', { text: t[x[0]] ? '✓ ' + t[x[0]] + (x[0] === 'aktion' && t.aktion === 'Angriff' && attacksPer() > 1 ? ' ' + (t.atk || 1) + ' von ' + attacksPer() : '') : 'frei' })]);
     }).concat([
       h('button', { class: 'btn brass', text: 'Neuer Zug', onclick: function () { ST.turn = {}; ui.shieldHint = !!ST.shieldSpell; save(); render(); } }),
       h('button', { class: 'btn sm ghost', text: 'Aus', title: 'Zugleiste ausschalten', onclick: function () { ST.turn = null; save(); render(); } }),
@@ -77,17 +77,29 @@
         h('button', { class: 'btn sm ghost', text: 'Läuft weiter', onclick: function () { ui.shieldHint = false; render(); } })]) : null
     ]));
   }
-  /* Vor dem Ausführen prüfen, ob die Aktion noch frei ist. Warnt nur, verbietet nichts. */
+  /* Waffenangriffe je Angriffsaktion: eigene Zahl oder aus den Merkmalen (Zusätzlicher Angriff) */
+  function attacksPer() {
+    if (+CHAR.attacks > 0) return +CHAR.attacks;
+    return features().reduce(function (n, f) { var s = String(f.name).toLowerCase(); return Math.max(n, /drei zusätzliche angriffe/.test(s) ? 4 : /zwei zusätzliche angriffe/.test(s) ? 3 : /zusätzlicher angriff|extra-?angriff|extra-?attacke/.test(s) ? 2 : 1); }, 1);
+  }
+  /* Bei eingeschalteter Zugleiste prüfen, ob die Aktion noch frei ist. Ist sie verbraucht, wird nicht gewürfelt.
+     Der Zauberplatz pro Zug ist nur eine Warnung, weil die Regel je nach Regelstand verschieden ist. */
   function useTurn(act, what, slot, run) {
     if (watching()) return;
     var t = ST.turn, warn = [];
     if (!t) { run(); return; }
     var label = TURN.filter(function (x) { return x[0] === act; })[0];
-    if (label && t[act] && !(what === 'Angriff' && t[act] === 'Angriff')) warn.push(label[1] + ' ist schon verbraucht (' + t[act] + ').');
+    var hit = what === 'Angriff' && act === 'aktion', per = attacksPer();
+    if (label && t[act] && !(hit && t.aktion === 'Angriff' && (t.atk || 1) < per)) {
+      var full = hit && t.aktion === 'Angriff' && per > 1, b = modal(label[1] + ' ist schon verbraucht', h('div', {}, [
+        h('p', { text: full ? 'Du hast in diesem Zug schon ' + per + ' Angriffe gemacht.' : 'In diesem Zug schon benutzt: ' + t[act] + '.' }), h('p', { class: 'muted small', text: 'Es wurde nicht gewürfelt. Bekommst du eine weitere ' + label[1] + ', tippe oben in der Zugleiste auf „' + label[1] + '“, dann ist sie wieder frei.' }),
+        h('div', { class: 'btnrow' }, [h('button', { class: 'btn brass', text: 'Verstanden', onclick: function () { b.close(); } }), h('button', { class: 'btn', text: 'Neuer Zug', onclick: function () { b.close(); ST.turn = {}; ui.shieldHint = !!ST.shieldSpell; save(); render(); } })])]));
+      return;
+    }
     if (slot && act !== 'reaktion' && t.slot) warn.push('In diesem Zug hast du schon einen Zauberplatz verbraucht (Regel 2024: nur einer pro Zug).');
-    function go() { var old = JSON.stringify(t); if (label) t[act] = what; if (slot && act !== 'reaktion') t.slot = true; ui.back = function () { ST.turn = JSON.parse(old); }; run(); ui.back = null; save(); render(); }
+    function go() { var old = JSON.stringify(t); if (label) { t.atk = hit ? (t.aktion === 'Angriff' ? t.atk || 1 : 0) + 1 : act === 'aktion' ? 0 : t.atk || 0; t[act] = what; } if (slot && act !== 'reaktion') t.slot = true; ui.back = function () { ST.turn = JSON.parse(old); }; run(); ui.back = null; save(); render(); }
     if (!warn.length) { go(); return; }
-    var m = modal('Schon verbraucht', h('div', {}, warn.map(function (w) { return h('p', { text: w }); }).concat([h('div', { class: 'btnrow' }, [
+    var m = modal('Zauberplatz schon benutzt', h('div', {}, warn.map(function (w) { return h('p', { text: w }); }).concat([h('div', { class: 'btnrow' }, [
       h('button', { class: 'btn brass', text: 'Abbrechen', onclick: function () { m.close(); } }),
       h('button', { class: 'btn ghost', text: 'Trotzdem ausführen', onclick: function () { m.close(); go(); } })
     ])])));
@@ -392,7 +404,9 @@
 
   /* ---------- Kampf- und Zaubereffekte ---------- */
   function fxOn() { return ST.settings.fx !== false && !reducedMotion() && !!window.WizFx; }
-  function playFx(kind, outcome, word) { window.WizFx.play(kind, outcome, { sound: ST.settings.sound !== false, word: word }); }
+  function playFx(kind, outcome, word, done) { window.WizFx.play(kind, outcome, { sound: ST.settings.sound !== false, word: word, done: done }); }
+  /* Getroffen: Der Schaden wird gleich gewürfelt. Nur beim kritischen Treffer fragen wir, ob die Würfel verdoppelt werden (das entscheidet der Spielleiter). */
+  function strike(o) { var w = o.weapon; if (!w || !w.dice) return; if (o.crit && !ui.crit) askDamage(w); else weaponDamageRoll(w); }
   function closeOutcome() { var o = document.querySelector('.outcome'); if (o) o.remove(); }
   /* Verbunden: Ziel und Ergebnis kommen vom Spielergerät mit der Battlemap, die Animation hier läuft erst danach. Sonst wird hier gefragt. */
   function aimOnMap(o, a) {
@@ -404,7 +418,7 @@
         var word = res === 'kill' ? 'Getötet!' : res === 'miss' ? (o.save ? 'Ausgewichen!' : 'Daneben!') : (o.save ? 'Erwischt!' : 'Treffer!');
         if (a.sh) toast(n ? n + (n === 1 ? ' Ziel' : ' Ziele') + ' in der Fläche' + (kd ? ', ' + kd + ' besiegt' : '') : 'Niemand in der Fläche');
         ui.mapKind = o.kind; var w = a.weapon && res === 'hit' && a.weapon.dice ? a.weapon : null; ui.mapHit = w ? { w: w.id, id: a.id } : null;
-        var play = function () { if (anim.finish) { setTimeout(play, 300); return; } if (fxOn()) playFx(o.kind, res, word); else if (!a.sh) toast(word); if (w) askDamage(w); }; play();
+        var play = function () { if (anim.finish) { setTimeout(play, 300); return; } var next = w ? function () { strike(o); } : null; if (fxOn()) playFx(o.kind, res, word, next); else if (next) next(); else if (!a.sh) toast(word); }; play();
       });
       if (!sent) { askOutcome(o); return; }
       closeOutcome();
@@ -422,9 +436,10 @@
   /* Frage nach dem Würfeln, ob der Angriff oder Zauber gewirkt hat */
   function askOutcome(o) {
     closeOutcome();
-    if (!fxOn()) return;
-    if (o.auto) { if (o.auto === 'miss') playFx(o.kind, 'miss', 'Daneben!'); else playFx(o.kind, 'hit', ''); return; }
-    function pick(outcome, word) { return function () { closeOutcome(); playFx(o.kind, outcome, word); }; }
+    if (!fxOn() && !(o.weapon && o.weapon.dice)) return;
+    function playFx2(k, res, word, done) { if (fxOn()) playFx(k, res, word, done); else if (done) done(); else if (word) toast(word); }
+    if (o.auto) { if (o.auto === 'miss') playFx2(o.kind, 'miss', 'Daneben!'); else playFx2(o.kind, 'hit', ''); return; }
+    function pick(outcome, word) { return function () { closeOutcome(); playFx2(o.kind, outcome, word, outcome === 'hit' ? function () { strike(o); } : null); }; }
     var labels = o.save ? ['Rettung misslungen', 'Rettung geschafft'] : ['Getroffen', 'Daneben'];
     document.body.appendChild(h('div', { class: 'outcome', role: 'group', 'aria-label': 'Ergebnis' }, [
       h('b', { text: o.title }),
@@ -438,14 +453,14 @@
   function spellFx(sp, pills) {
     var rolls = sp.roll.filter(function (r) { return !r.later; }), kinds = rolls.map(function (r) { return r.kind; });
     var typed = sp.roll.filter(function (r) { return r.type; })[0], type = typed ? String(typed.type) : '';
-    var body = { 'Wucht': 'stone', 'Stich': 'dart', 'Hieb': 'scimitar' }[type], own = window.WizFx.spellKind(sp.name);
+    var body = { 'Wucht': 'stone', 'Stich': 'dart', 'Hieb': 'scimitar' }[type], own = window.WizFx.spellKind(sp.name), exact = window.WizFx.spellExact(sp.name);
     var known = window.WizFx.kinds.filter(function (k) { return type.indexOf(k) >= 0; })[0] || body;
     if (kinds.indexOf('heal') >= 0) return { kind: 'heal', auto: 'hit', title: sp.name };
     var damage = kinds.some(function (k) { return k === 'dmg' || k === 'darts'; });
     var offensive = damage || kinds.some(function (k) { return k === 'attack' || k === 'save'; });
-    if (!offensive) return { kind: own || 'arcane', auto: 'hit', title: sp.name };
+    if (!offensive) return { kind: exact || own || 'arcane', auto: 'hit', title: sp.name };
     var attack = pills.filter(function (p) { return p.label.indexOf('Zauberangriff') === 0; })[0];
-    return { kind: (damage ? known || own : own) || 'arcane', title: sp.name, save: kinds.indexOf('save') >= 0, noKill: !damage, auto: attack && attack.nat1 ? 'miss' : null, noMiss: (attack && attack.nat20) || kinds.indexOf('darts') >= 0 };
+    return { kind: exact || (damage ? known || own : own) || 'arcane', title: sp.name, save: kinds.indexOf('save') >= 0, noKill: !damage, auto: attack && attack.nat1 ? 'miss' : null, noMiss: (attack && attack.nat20) || kinds.indexOf('darts') >= 0 };
   }
 
   function rollInitiative() {
@@ -521,8 +536,8 @@
   function weaponAttackRoll(w, atk) {
     dice(w.name + ', Angriff', function () { return d20Pill('Wurf', atk, null, { critFrom: CHAR.traits.crit19 ? 19 : 20, keys: ['atk'] }); }, function (pill) {
     if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
-    var o = { kind: window.WizFx ? window.WizFx.weaponKind(w.name, w.type) : 'sword', title: w.name, auto: pill.nat1 ? 'miss' : null, noMiss: pill.tone === 'crit' };
-    showRoll(w.name + ', Angriff', w.range || '', [pill], window.WizLink.ready ? aimOnMap(o, { weapon: w, n: w.name, r: w.range || '', ty: w.type || '', roll: true, crit: pill.tone === 'crit' }) : fxOn() ? function () { askOutcome(o); } : null);
+    var o = { kind: window.WizFx ? window.WizFx.weaponKind(w.name, w.type) : 'sword', title: w.name, auto: pill.nat1 ? 'miss' : null, noMiss: pill.tone === 'crit', weapon: w, crit: pill.tone === 'crit' };
+    showRoll(w.name + ', Angriff', w.range || '', [pill], window.WizLink.ready ? aimOnMap(o, { weapon: w, n: w.name, r: w.range || '', ty: w.type || '', roll: true, crit: pill.tone === 'crit' }) : fxOn() || w.dice ? function () { askOutcome(o); } : null);
     });
   }
 
@@ -1102,7 +1117,7 @@
     });
   }
   function askDamage(w) {
-    closeOutcome(); document.body.appendChild(h('div', { class: 'outcome', role: 'group', 'aria-label': 'Schaden würfeln' }, [h('b', { text: w.name }), h('button', { class: 'btn brass', id: 'mapDmg', text: 'Schaden würfeln: ' + deWuerfel(D.format(weaponDamage(w))) + (ui.crit ? ', kritisch' : ''), onclick: function () { closeOutcome(); weaponDamageRoll(w); } }), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Schließen', onclick: closeOutcome })]));
+    closeOutcome(); document.body.appendChild(h('div', { class: 'outcome', role: 'group', 'aria-label': 'Schaden würfeln' }, [h('b', { text: w.name + ', kritischer Treffer' }), h('button', { class: 'btn brass', id: 'mapDmg', text: 'Schaden ' + deWuerfel(D.format(weaponDamage(w))), onclick: function () { closeOutcome(); weaponDamageRoll(w); } }), h('button', { class: 'btn', id: 'critDmg', text: 'Würfel verdoppeln', onclick: function () { closeOutcome(); ui.crit = true; weaponDamageRoll(w); } }), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Schließen', onclick: closeOutcome })]));
   }
   /* Der Spielleiter hat den Schaden abgezogen und das Ziel ist besiegt */
   function linkKill(name) { var play = function () { if (anim.finish || document.querySelector('.fx-stage')) { setTimeout(play, 400); return; } toast(name + ' ist besiegt!'); if (fxOn()) playFx(ui.mapKind || 'sword', 'kill', 'Getötet!'); }; play(); }
@@ -1233,8 +1248,8 @@
     dice(c.name + ', ' + r.name, function () { return d20Pill('Wurf', r.bonus, null, { comp: true }); }, function (pill) {
       if (fxOn() && ST.settings.sound !== false) window.WizFx.unlock();
       var o = { kind: window.WizFx ? window.WizFx.weaponKind(r.name, r.type || '') : 'sword', title: c.name + ', ' + r.name, auto: pill.nat1 ? 'miss' : null, noMiss: pill.tone === 'crit' };
-      var w = { id: 'comp:' + c.id + ':' + r.name, name: c.name + ', ' + r.name, dice: r.dice, addMod: false, type: r.type || '' };
-      showRoll(c.name + ', ' + r.name, 'Angriff', [pill], window.WizLink.ready ? aimOnMap(o, { weapon: w, n: r.name, r: '', ty: r.type || '', roll: true, crit: pill.tone === 'crit', bg: c.name }) : fxOn() ? function () { askOutcome(o); } : null, { comp: true });
+      var w = { id: 'comp:' + c.id + ':' + r.name, name: c.name + ', ' + r.name, dice: r.dice, addMod: false, type: r.type || '', magic: r.magic }; o.weapon = w; o.crit = pill.tone === 'crit';
+      showRoll(c.name + ', ' + r.name, 'Angriff', [pill], window.WizLink.ready ? aimOnMap(o, { weapon: w, n: r.name, r: '', ty: r.type || '', roll: true, crit: pill.tone === 'crit', bg: c.name }) : fxOn() || r.dice ? function () { askOutcome(o); } : null, { comp: true });
     });
   }
   function compRoll(c, what, bonus) { dice(c.name + ', ' + what, function () { return [d20Pill('Wurf', bonus, null, { comp: true })]; }, function (p) { showRoll(c.name + ', ' + what, '', p, null, { comp: true }); }); }
@@ -1245,7 +1260,7 @@
       function val(sign) { return function () { var n = Math.max(0, Math.floor(+amt.value || 0)); amt.value = ''; if (n) setCompHp(c, hp + sign * n); }; }
       function fact(l, v) { return v ? h('div', { class: 'compfact' }, [h('b', { text: String(v) }), h('span', { text: l })]) : null; }
       return h('details', { class: 'comp', open: !(ST.compShut || {})[c.id], ontoggle: function (e) { var shut = !e.target.open; if (!!(ST.compShut || {})[c.id] === shut) return; ST.compShut = ST.compShut || {}; ST.compShut[c.id] = shut; save(); } }, [
-        h('summary', {}, [c.img ? h('img', { src: c.img, alt: '' }) : null, h('span', { class: 'compname' }, [h('b', { text: c.name || 'Begleiter' }), c.kind ? h('span', { class: 'muted small', text: c.kind }) : null]), h('span', { class: 'comphp' + (hp === 0 ? ' zero' : '') }, ['TP ', h('b', { text: String(hp) }), ' / ' + c.hpMax])]),
+        h('summary', {}, [c.img ? h('img', { src: c.img, alt: '' }) : null, h('span', { class: 'compname' }, [h('b', { text: c.name || 'Begleiter' }), c.kind || c.magic ? h('span', { class: 'muted small', text: [c.kind, c.magic ? '✦ magisch' : ''].filter(Boolean).join(', ') }) : null]), h('span', { class: 'comphp' + (hp === 0 ? ' zero' : '') }, ['TP ', h('b', { text: String(hp) }), ' / ' + c.hpMax])]),
         h('div', { class: 'compbody' }, [
           h('div', { class: 'bar' + (pct < 30 ? ' low' : '') }, [h('i', { style: 'width:' + pct + '%' })]), petRow(c),
           hp === 0 ? h('div', { class: 'alert warn', text: c.name + ' hat 0 TP. Eine lange Rast füllt ihn dann nicht auf, Heilung schon.' }) : null,
@@ -1253,12 +1268,12 @@
             h('button', { class: 'btn', text: '−5', onclick: by(-5) }), h('button', { class: 'btn', text: '−1', onclick: by(-1) }), h('button', { class: 'btn', text: '+1', onclick: by(1) }), h('button', { class: 'btn', text: '+5', onclick: by(5) }),
             h('div', { class: 'hp-amount', role: 'group', 'aria-label': 'Eigene Menge für ' + c.name }, [amt, h('button', { class: 'btn danger', text: 'Schaden', onclick: val(-1) }), h('button', { class: 'btn brass', text: 'Heilung', onclick: val(1) })])
           ]),
-          h('div', { class: 'compfacts' }, [fact('Rüstungsklasse', c.ac), fact('Bewegung', c.speed), fact('Passive Wahrnehmung', c.pp), fact('Empfindlich gegen', c.vuln), fact('Resistent gegen', c.resist), fact('Sprachen', c.langs)]),
+          h('div', { class: 'compfacts' }, [fact('Rüstungsklasse', c.ac), fact('Bewegung', c.speed), fact('Passive Wahrnehmung', c.pp), fact('Empfindlich gegen', c.vuln), fact('Resistent gegen', c.resist), fact('Immun gegen', c.immun), fact('Sprachen', c.langs)]),
           h('div', { class: 'compabil' }, window.WIZ_ABILITIES.map(function (a) { return h('button', { class: 'btn', 'aria-label': c.name + ', ' + a.name + ' würfeln', onclick: function () { compRoll(c, a.name, c.mods[a.id]); } }, [h('span', { text: a.name }), h('b', { text: sg(c.mods[a.id]) })]); })),
           h('div', {}, c.rolls.map(function (r) {
             return h('div', { class: 'wrow' }, [
-              h('button', { class: 'rowbtn', onclick: function () { if (r.dice) compAttack(c, r); else compRoll(c, r.name, r.bonus); } }, [h('span', { class: 'nm', text: r.name }), h('span', { class: 'bv', text: sg(r.bonus) })]),
-              r.dice ? h('button', { class: 'tag', text: deWuerfel(r.dice) + (r.type ? ' ' + r.type : ''), onclick: function () { dice(c.name + ', ' + r.name, function () { var q = dicePill('Schaden' + (r.type ? ', ' + r.type : ''), r.dice, 0, ui.crit); ui.crit = false; return q; }, function (p) { showRoll(c.name + ', ' + r.name, 'Schaden', [p], null, { comp: true }); }); } }) : null
+              h('button', { class: 'rowbtn', onclick: function () { if (r.dice) compAttack(c, r); else compRoll(c, r.name, r.bonus); } }, [h('span', { class: 'nm' }, [r.name, r.magic ? h('span', { class: 'muted small', text: '  magisch' }) : null]), h('span', { class: 'bv', text: sg(r.bonus) })]),
+              r.dice ? h('button', { class: 'tag', text: deWuerfel(r.dice) + (r.type ? ' ' + r.type : ''), onclick: function () { dice(c.name + ', ' + r.name, function () { var q = dicePill('Schaden' + (r.type ? ', ' + r.type : ''), r.dice, 0, ui.crit); ui.crit = false; return q; }, function (p) { showRoll(c.name + ', ' + r.name, r.magic ? 'magischer Schaden' : 'Schaden', [p], null, { comp: true }); }); } }) : null
             ]);
           })),
           c.marks.length ? h('div', { class: 'compmarks' }, c.marks.map(function (k) {
@@ -1502,10 +1517,23 @@
   function bioInput(label, key) {
     return h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), h('input', { type: 'text', value: CHAR.bio[key] || '', oninput: function (e) { CHAR.bio[key] = e.target.value; save(); } })]);
   }
+  /* Auswahlliste mit „Eigene …“ */
+  function bioPick(label, key) {
+    var opts = window.WIZ_VOR[key], v = CHAR.bio[key] || '', own = !!v && opts.indexOf(v) < 0;
+    var inp = h('input', { type: 'text', value: own ? v : '', placeholder: 'Eigene Eingabe', 'aria-label': label + ', eigene Eingabe', oninput: function (e) { CHAR.bio[key] = e.target.value; save(); } }); inp.hidden = !own;
+    return h('div', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), h('select', { 'aria-label': label, onchange: function (e) { var s = e.target.value; inp.hidden = s !== '*'; CHAR.bio[key] = s === '*' ? inp.value : s; save(); if (s === '*') inp.focus(); } },
+      [['', '–']].concat(opts.map(function (o) { return [o, o]; }), [['*', 'Eigene …']]).map(function (o) { return h('option', { value: o[0], selected: o[0] === (own ? '*' : v), text: o[1] }); })), inp]);
+  }
+  /* Textfeld mit Vorschlägen, die angehängt werden */
+  function bioIdeas(label, key, rows, list) {
+    var box = bioArea(label, key, rows), ta = box.querySelector('textarea');
+    return h('div', { class: 'ideas' }, [box, h('select', { 'aria-label': 'Vorschlag für ' + label, onchange: function (e) { var s = e.target.value; e.target.value = ''; if (!s) return; ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n' : '') + s; CHAR.bio[key] = ta.value; save(); } },
+      [h('option', { value: '', text: 'Vorschlag einfügen …' })].concat(list.map(function (s) { return h('option', { value: s, text: s }); })))]);
+  }
   function bioArea(label, key, rows) {
     return h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: label }), h('textarea', { rows: String(rows || 4), value: CHAR.bio[key] || '', oninput: function (e) { CHAR.bio[key] = e.target.value; save(); } })]);
   }
-  function listEditor(arr, placeholder, onChange) {
+  function listEditor(arr, placeholder, list) {
     var wrap = h('div', { class: 'listed' });
     arr.forEach(function (v, i) {
       wrap.appendChild(h('div', { class: 'btnrow' }, [
@@ -1513,7 +1541,8 @@
         h('button', { class: 'btn sm danger', 'aria-label': 'Eintrag löschen', text: '×', onclick: function () { arr.splice(i, 1); save(); render(); } })
       ]));
     });
-    wrap.appendChild(h('button', { class: 'btn sm', text: 'Hinzufügen', onclick: function () { arr.push(''); save(); render(); } }));
+    wrap.appendChild(h('div', { class: 'btnrow' }, [list ? h('select', { class: 'addsel', 'aria-label': placeholder + ' aus der Liste', onchange: function (e) { if (e.target.value) { arr.push(e.target.value); save(); render(); } } }, [h('option', { value: '', text: 'Aus der Liste …' })].concat(list.filter(function (x) { return arr.indexOf(x) < 0; }).map(function (x) { return h('option', { value: x, text: x }); }))) : null,
+      h('button', { class: 'btn sm', text: list ? 'Eigene Eingabe' : 'Hinzufügen', onclick: function () { arr.push(''); save(); render(); } })]));
     return wrap;
   }
   function mTxt(m) { return (Math.round(m * 100) / 100).toString().replace('.', ',') + ' m'; }
@@ -1531,15 +1560,15 @@
         h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Klasse und Stufe' }), h('b', { text: window.WIZ_klassText(CHAR) + ', Stufe ' + CHAR.level })]),
         h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Hintergrund' }), h('b', { text: CHAR.background })]),
         h('div', { class: 'bf ro' }, [h('span', { class: 'muted small', text: 'Erfahrungspunkte' }), h('b', { text: String(CHAR.xp) })]),
-        bioInput('Alter', 'alter'), bioInput('Geschlecht', 'geschlecht'), bioInput('Gesinnung', 'gesinnung'), bioInput('Glaube / Gottheit', 'glaube'),
-        bioInput('Größenkategorie', 'groessenkat'), bioInput('Körpergröße', 'groesse'), bioInput('Gewicht', 'gewicht'),
-        bioInput('Augenfarbe', 'augen'), bioInput('Haarfarbe', 'haar'), bioInput('Hautfarbe', 'haut')
+        bioPick('Alter', 'alter'), bioPick('Geschlecht', 'geschlecht'), bioPick('Gesinnung', 'gesinnung'), bioPick('Glaube / Gottheit', 'glaube'),
+        bioPick('Größenkategorie', 'groessenkat'), bioPick('Körpergröße', 'groesse'), bioPick('Gewicht', 'gewicht'),
+        bioPick('Augenfarbe', 'augen'), bioPick('Haarfarbe', 'haar'), bioPick('Hautfarbe', 'haut')
       ]));
       P.appendChild(h('div', { class: 'btnrow', style: 'margin-top:14px' }, [h('button', { class: 'btn', text: 'Als PDF drucken', onclick: printSheet })]));
     } else if (sub === 'wesen') {
       P.appendChild(h('h2', { text: 'Persönlichkeit' }));
-      P.appendChild(bioArea('Persönlichkeitsmerkmale', 'trait', 3)); P.appendChild(bioArea('Ideale', 'ideal', 3));
-      P.appendChild(bioArea('Bindungen', 'bond', 3)); P.appendChild(bioArea('Makel', 'flaw', 3));
+      P.appendChild(bioIdeas('Persönlichkeitsmerkmale', 'trait', 3, window.WIZ_VOR.trait)); P.appendChild(bioIdeas('Ideale', 'ideal', 3, window.WIZ_VOR.ideal));
+      P.appendChild(bioIdeas('Bindungen', 'bond', 3, window.WIZ_VOR.bond)); P.appendChild(bioIdeas('Makel', 'flaw', 3, window.WIZ_VOR.flaw));
     } else if (sub === 'aussehen') {
       P.appendChild(h('h2', { text: 'Aussehen' }));
       P.appendChild(h('div', { class: 'portrait-row' }, [B.portrait ? h('img', { src: B.portrait, alt: 'Porträt von ' + CHAR.name, class: 'portrait' }) : h('div', { class: 'imgempty', text: 'Porträt unter „Charakter bearbeiten“, Grundwerte' }), bioArea('Beschreibung', 'aussehen', 9)]));
@@ -1547,7 +1576,7 @@
       P.appendChild(h('h2', { text: 'Hintergrundgeschichte' }));
       P.appendChild(bioArea('Geschichte', 'story', 16));
       P.appendChild(bioArea('Hintergrundmerkmale', 'backgroundText', 6));
-      P.appendChild(bioArea('Talente', 'talents', 3));
+      P.appendChild(bioIdeas('Talente', 'talents', 3, window.WIZ_SRDDATA.feats.map(function (f) { return f.name; })));
     } else if (sub === 'allies') {
       P.appendChild(h('h2', { text: 'Verbündete und Organisationen' }));
       P.appendChild(h('div', { class: 'portrait-row' }, [B.groupImage ? h('img', { src: B.groupImage, alt: 'Gruppenbild', class: 'portrait' }) : h('div', { class: 'imgempty', text: 'Gruppenbild unter „Charakter bearbeiten“, Grundwerte' }), h('div', {}, [bioInput('Gruppe', 'orga'), h('h3', { style: 'margin:14px 0 6px', text: 'Namen' }), allyEditor(B)])]));
@@ -1564,9 +1593,9 @@
       P.appendChild(h('div', { class: 'btnrow' }, window.WIZ_ARMOR_CATS.map(function (c) {
         return h('label', { class: 'sw' }, [h('input', { type: 'checkbox', checked: !!CHAR.armorProf[c[0]], onchange: function (e) { CHAR.armorProf[c[0]] = e.target.checked; save(); } }), c[1]]);
       })));
-      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Sprachen' })); P.appendChild(listEditor(B.languages, 'Sprache'));
-      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Werkzeuge und anderes' })); P.appendChild(listEditor(B.tools, 'Werkzeug'));
-      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Waffenübung' })); P.appendChild(listEditor(B.weapons, 'Waffe'));
+      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Sprachen' })); P.appendChild(listEditor(B.languages, 'Sprache', window.WIZ_SRDDATA.languages));
+      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Werkzeuge und anderes' })); P.appendChild(listEditor(B.tools, 'Werkzeug', window.WIZ_VOR.werkzeuge));
+      P.appendChild(h('h3', { style: 'margin:16px 0 6px', text: 'Waffenübung' })); P.appendChild(listEditor(B.weapons, 'Waffe', window.WIZ_VOR.waffenueb.concat(window.WIZ_WEAPONDB.map(function (w) { return w.name; }))));
     } else if (sub === 'sprung') {
       var str = CHAR.abilities.STR, sm = mod('STR');
       var dex = CHAR.abilities.DEX, dm = mod('DEX'), haus = CHAR.jumpMode !== 'standard';
@@ -1663,7 +1692,7 @@
       weapons: PROF.content.weapons.map(function (x) { return [x.name, sg(weaponAttack(x)), x.dice ? deWuerfel(D.format(weaponDamage(x))) + ' ' + x.type : '–', join([x.range, x.magic ? 'magisch' : '', x.act && x.act !== 'aktion' ? act[x.act] : '', x.note])]; }),
       slots: LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }).map(function (l) { return { l: l, max: +CHAR.slotsMax[l], used: Math.min(+CHAR.slotsMax[l], ST.slotsUsed[l] || 0), pact: CHAR.traits.pactSlots }; }), res: res,
       prof: facts([['Rüstungen', join(window.WIZ_ARMOR_CATS.filter(function (c) { return CHAR.armorProf[c[0]]; }).map(function (c) { return c[1]; }).concat(B.armor || []))], ['Waffen', join(B.weapons)], ['Werkzeuge', join(B.tools)], ['Sprachen', join(B.languages)]]),
-      comps: (CHAR.companions || []).map(function (c) { return { name: c.name || 'Begleiter', kind: c.kind, hp: compHp(c), hpMax: c.hpMax, ac: c.ac, speed: c.speed, pp: c.pp, mods: A.map(function (a) { return abilShort(a.id) + ' ' + sg(c.mods[a.id]); }).join('   '), facts: facts([['Empfindlich', c.vuln], ['Resistent', c.resist], ['Sprachen', c.langs]].concat(c.marks.map(function (k) { return [k.name, String(k.n)]; }))), rolls: c.rolls.map(function (r) { return [r.name, sg(r.bonus), r.dice ? deWuerfel(r.dice) + ' ' + (r.type || '') : '']; }), note: c.note }; }),
+      comps: (CHAR.companions || []).map(function (c) { return { name: c.name || 'Begleiter', kind: join([c.kind, c.magic ? 'magisch' : '']), hp: compHp(c), hpMax: c.hpMax, ac: c.ac, speed: c.speed, pp: c.pp, mods: A.map(function (a) { return abilShort(a.id) + ' ' + sg(c.mods[a.id]); }).join('   '), facts: facts([['Empfindlich', c.vuln], ['Resistent', c.resist], ['Immun', c.immun], ['Sprachen', c.langs]].concat(c.marks.map(function (k) { return [k.name, String(k.n)]; }))), rolls: c.rolls.map(function (r) { return [r.name, sg(r.bonus), r.dice ? deWuerfel(r.dice) + ' ' + (r.type || '') + (r.magic ? ', magisch' : '') : '']; }), note: c.note }; }),
       feats: feats,
       magic: isCaster() ? join(['Zauberattribut ' + abilShort(CHAR.spellAbility), 'Zauber-SG ' + spellDC(), 'Zauberangriff ' + sg(spellAtk()), prepMax() ? 'vorbereitet höchstens ' + prepMax() : '']) : '',
       spells: spells().slice().sort(function (a, b) { return a.level - b.level || a.name.localeCompare(b.name, 'de'); }).map(function (s) {
@@ -1672,7 +1701,7 @@
           facts: join([s.level ? 'Grad ' + s.level : 'Zaubertrick', s.school, s.time, s.range, s.duration, s.comp, s.ritual ? 'Ritual' : ''], '. '), text: s.text, higher: s.higher, house: s.house };
       }),
       coins: COINS.map(function (c) { return [c[1], ST.inv.coins[c[0]] || 0]; }),
-      load: join(['Gesamtlast ' + (fmtW(w) || '0') + ' kg', L.belastet ? 'belastet ab ' + fmtW(L.belastet) : '', L.stark ? 'stark belastet ab ' + fmtW(L.stark) : '', L.traglast ? 'Traglast ' + fmtW(L.traglast) : '', L.max ? 'Maximum ' + fmtW(L.max) : '']),
+      load: join(['Gesamtlast ' + (fmtW(w) || '0') + ' kg' + (coinLoad() ? ' (davon Münzen ' + fmtW(coinLoad()) + ' kg)' : ''), L.belastet ? 'belastet ab ' + fmtW(L.belastet) : '', L.stark ? 'stark belastet ab ' + fmtW(L.stark) : '', L.traglast ? 'Traglast ' + fmtW(L.traglast) : '', L.max ? 'Maximum ' + fmtW(L.max) : '']),
       inv: LOC.map(function (l) {
         var top = ST.inv.items.filter(function (i) { return i.where === l[0] && !(i.parent && hidden[i.parent]); }).sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); });
         return { name: l[1], items: top.reduce(function (o, i) { return o.concat([inv(i, false)], i.kit ? kids(i).map(function (k) { return inv(k, true); }) : []); }, []) };
@@ -1693,7 +1722,9 @@
     if (L.mode === 'haus') return { belastet: (15 * str + 10 * con) / 2, stark: Math.round((15 * str + 10 * con) / 2 * 105) / 100, traglast: 15 * str, max: 30 * str };
     return { belastet: +L.belastet || 0, stark: stark, traglast: +L.traglast || 0, max: +L.max || 0 };
   }
-  function totalLoad() { return ST.inv.items.reduce(function (a, it) { return a + (it.counts !== false ? (+it.weight || 0) : 0); }, 0); }
+  /* Auf Wunsch zählen Münzen mit: 100 Stück wiegen 1 kg (50 Stück ein Pfund) */
+  function coinLoad() { return ST.settings.coinWeight ? COINS.reduce(function (a, k) { return a + (+ST.inv.coins[k[0]] || 0); }, 0) / 100 : 0; }
+  function totalLoad() { return coinLoad() + ST.inv.items.reduce(function (a, it) { return a + (it.counts !== false ? (+it.weight || 0) : 0); }, 0); }
   function loadStatus(w, L) {
     if (L.max && w > L.max) return ['Über dem Maximum', 'over'];
     if (L.stark && w >= L.stark) return ['Stark belastet', 'heavy'];
@@ -1744,7 +1775,8 @@
           ])
         ]);
       })),
-      h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Umrechnung: 1 PM = 10 GM, 1 EM = 0,5 GM, 1 SM = 0,1 GM, 1 KM = 0,01 GM. Münzen zählen nicht zur Last.' })
+      h('p', { class: 'muted small', style: 'margin:8px 0 0', text: 'Umrechnung: 1 PM = 10 GM, 1 EM = 0,5 GM, 1 SM = 0,1 GM, 1 KM = 0,01 GM.' }),
+      h('label', { class: 'sw' }, [h('input', { type: 'checkbox', id: 'coinW', checked: !!ST.settings.coinWeight, onchange: function (e) { ST.settings.coinWeight = e.target.checked; save(); render(); } }), 'Münzen zählen zur Last' + (ST.settings.coinWeight ? ' (' + (fmtW(coinLoad()) || '0') + ' kg)' : ', 100 Stück wiegen 1 kg')])
     ]));
 
     var chips = [['all', 'Alle']].concat(LOC);

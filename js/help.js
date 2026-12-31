@@ -25,11 +25,11 @@ window.WIZ_HELP = {
     ['Mit echten Würfeln spielen', 'Auf der Seite „Würfel“ oder beim Bearbeiten unter „Hausregeln und Regelstand“ einstellen. Tippst du dann auf einen Angriff, Zauber oder Wert, steht da zum Beispiel „W20 + 7“. Du würfelst am Tisch, trägst nur die Augen ein, und die App rechnet den Bonus dazu. Lässt du ein Feld leer, würfelt die App.'],
     ['Bonuswürfel', 'Für Würfel, die du von anderen bekommst, zum Beispiel vom Barden oder durch Segnen. Kachel antippen und Würfel wählen. Nach einem W20-Wurf erscheint er unten in der Leiste: Antippen zählt ihn dazu. Mit dem Haken „bleibt nach dem Wurf erhalten“ kannst du ihn bei jedem Wurf nutzen, bis du ihn entfernst oder rastest.'],
     ['Zustände', 'Antippen schaltet sie ein und aus. Darunter siehst du, was sie bewirken. Vorteil oder Nachteil stellst du selbst ein.'],
-    ['Im Kampf', 'Auf den Namen der Waffe tippen würfelt den Angriff. „Getroffen“, „Daneben“ oder „Getötet“ spielt danach nur die Animation ab. Den Schaden würfelst du mit dem Feld daneben. Tippst du auf einen Zauber, öffnet sich seine Karte.'],
+    ['Im Kampf', 'Auf den Namen der Waffe tippen würfelt den Angriff. Tippst du danach auf „Getroffen“, fällt der Schaden sofort. Nur bei einem kritischen Treffer wirst du gefragt, ob die Würfel verdoppelt werden. Mit dem Feld neben der Waffe würfelst du Schaden auch einzeln. Tippst du auf einen Zauber, öffnet sich seine Karte.'],
     ['Merkmale mit Zauberplatz', 'Steht dort „kostet einen Zauberplatz“, wählst du beim Antippen den Grad. Der Platz wird abgezogen. Ohne freien Platz geht es nicht.'],
     ['Merkmale zum Einschalten', 'Die Kachel zeigt „An“ oder „Aus“. Eingeschaltet zählt die Wirkung bei jedem passenden Wurf. Benutzt du das Merkmal unter „Im Kampf“, schaltet es sich selbst ein, eine Rast schaltet es aus.'],
     ['Kritischer Schaden', 'Haken bei „Nächster Schaden kritisch“ setzen, dann den Schaden würfeln.'],
-    ['Zugleiste', 'Hakt ab, was du in deinem Zug schon benutzt hast, und warnt bei doppelter Nutzung. „Neuer Zug“ macht alles wieder frei.'],
+    ['Zugleiste', 'Hakt ab, was du in deinem Zug schon benutzt hast. Ist eine Aktion verbraucht, kommt ein Hinweis und es wird nicht gewürfelt. Hast du mehrere Angriffe pro Aktion, zählt sie mit („1 von 2“). Die Zahl stellst du unter „Charakter bearbeiten“, „Regeln“ ein. Tippe auf ein Feld, um es wieder frei zu machen, „Neuer Zug“ macht alles frei.'],
     ['Begleiter', 'Eigene Karte mit TP und Würfen. Bist du mit dem Kriegsrat verbunden und steht dort eine Figur mit seinem Namen, folgt er dir auf der Karte: „Bleib hier“ und „Komm mit“ stehen unter seinen TP. Schaden vom Spielleiter kommt hier an, und du wirst gewarnt, wenn er nicht hinterherkommt. Antippen der Kopfzeile klappt sie zu. Schaden gegen Empfindlichkeit oder Resistenz rechnest du selbst um. Eine lange Rast füllt die TP auf. Seine Angriffe zielen wie deine auf der Battlemap, wenn dort eine Figur mit seinem Namen steht. Anlegen kannst du Begleiter unter „Charakter bearbeiten“.'],
     ['Attribute und Fertigkeiten', 'Ganz unten. Antippen würfelt Probe, Rettungswurf oder Fertigkeit. Ein gefüllter Punkt heißt „geübt“.'],
     ['Nur zuschauen', 'Sperrt Würfe, Zauber und TP, damit nichts aus Versehen passiert. Oben mit „Beenden“ wieder aufheben.']
@@ -74,7 +74,7 @@ window.WIZ_HELP = {
     ['Ort wechseln', 'Die Taste „Sonst.“, „Rucksack“ oder „Körper“ antippen, sie schaltet jeweils einen Ort weiter.'],
     ['Haken links', 'Mit Haken zählt der Gegenstand zur Last. Nimm ihn heraus, wenn du etwas nicht bei dir trägst.'],
     ['Auspacken', 'Macht aus einem Ausrüstungspaket einzelne Gegenstände.'],
-    ['Münzen', 'Mit − und + oder direkt die Zahl eintippen.'],
+    ['Münzen', 'Mit − und + oder direkt die Zahl eintippen. Mit dem Haken darunter zählen Münzen zur Last.'],
     ['Lastgrenzen', 'Stellst du unter „Charakter bearbeiten“, „Regeln“ ein. Bist du belastet, sinkt die Bewegungsrate auf der Seite „Held“ von selbst. Nachteil stellst du selbst ein.']
   ]],
   notizen: ['Notizen', [
@@ -113,6 +113,7 @@ window.WIZ_HELP = {
   ]],
   'c-waffen': ['Waffen', [
     ['Aus Liste', '„Waffe aus Liste wählen“ füllt Schaden, Reichweite und Attribut aus. Prüfe danach, ob „geübt“ stimmt.'],
+    ['Reichweite', 'Nahkampf und Fernkampf oder Wurf getrennt auswählen. „Dazurechnen“ und „Abziehen“ ändern alle Entfernungen um die eingetragenen Meter.'],
     ['Eigene Waffe', 'Schadenswürfel stellst du mit den Tasten +W4 bis +W20 zusammen.'],
     ['Magische Waffen', 'Einen Bonus trägst du bei „Zusätzlicher Angriffsbonus“ und bei den Schadenswürfeln als Modifikation ein.'],
     ['Aktionsart', 'Bestimmt, in welcher Spalte die Waffe unter „Im Kampf“ steht.']
