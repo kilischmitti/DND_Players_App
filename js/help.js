@@ -17,7 +17,7 @@ window.WIZ_HELP = {
     ['Mit dem Spielleiter verbinden', 'Das Ketten-Symbol verbindet dich mit dem Kriegsrat deines Spielleiters: Code eingeben, eigene Figur antippen. Er sieht dann TP, Rüstungsklasse, Zustände und Kampfwerte. Deine Initiative erscheint in seiner Reihenfolge; würfelt er für dich, bekommst du den Wert. Greifst du an oder wirkst einen Angriffszauber, wählt ihr das Ziel auf dem Spielergerät mit der Karte; die Animation hier kommt, sobald dort alles fertig ist. Den Schaden bekommt der Spielleiter automatisch, nach einem Waffentreffer würfelst du ihn auf Nachfrage. Grüner Punkt: alles läuft. Gelber Punkt: keine Verbindung oder noch keine Figur gewählt. Ist das Handy gesperrt, sieht er den letzten Stand.']
   ]],
   held: ['Held', [
-    ['Schaden und Heilung', '−5, −1, +1 und +5 wirken sofort. Für andere Mengen erst die Zahl eintippen, dann „Schaden“, „Heilung“ oder „Temp. TP“.'],
+    ['Schaden und Heilung', '−5, −1, +1 und +5 wirken sofort. Für andere Mengen erst die Zahl eintippen, dann „Schaden“, „Heilung“ oder „Temp. TP“. Mit der Battlemap verbunden kann auch der Spielleiter Schaden oder Heilung schicken; „Rückgängig“ nimmt das nicht zurück.'],
     ['Rasten', '„Kurze Rast“ und „Lange Rast“ füllen auf, was dadurch zurückkommt. Trefferwürfel nutzt du einzeln über „Trefferwürfel nutzen“.'],
     ['Edelsteine', 'Jeder steht für einen Zauberplatz oder eine Aufladung. Antippen verbraucht ihn, noch mal antippen holt ihn zurück. Große Vorräte wie Handauflegen zählst du mit −5, −1, +1 und +5.'],
     ['Rüstungsklasse', 'Antippen, um Rüstung, Schild oder Schutzzauber zu wechseln.'],

@@ -251,7 +251,7 @@
     var sv = {}; ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'].forEach(function (a) { sv[a] = saveBonus(a); });
     return { n: CHAR.name || '', kl: [CHAR.race, window.WIZ_klassText(CHAR), 'Stufe ' + CHAR.level].filter(Boolean).join(', '), hp: ST.hp, max: CHAR.hpMax, tmp: ST.temp || 0, ds: [ST.death.s, ST.death.f], ac: armor(), pw: pas('perception'),
       init: initBonus(), ini: hasInit() ? ST.initiative : null, spd: speedText(), dark: CHAR.darkvision || '', dc: isCaster() ? spellDC() : null, conc: ST.concentration || '', ex: +ST.exhaustion || 0, insp: !!ST.inspiration, obs: !!ST.observe, sv: sv, co: Object.keys(activeConds()),
-      be: (CHAR.companions || []).slice(0, 6).map(function (c) { return { n: c.name || '', hp: compHp(c), max: c.hpMax, ac: c.ac, kd: c.kind || '' }; }),
+      be: (CHAR.companions || []).slice(0, 12).map(function (c) { return { n: c.name || '', hp: compHp(c), max: c.hpMax, ac: c.ac, kd: c.kind || '' }; }),
       sl: LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }).map(function (l) { return [+l, slotsLeft(l), CHAR.slotsMax[l]]; }),
       tu: ST.turn ? ['aktion', 'bonus', 'reaktion'].map(function (k) { return ST.turn[k] ? ST.turn[k] + (k === 'aktion' && ST.turn.aktion === 'Angriff' && attacksPer() > 1 ? ' ' + (ST.turn.atk || 1) + ' von ' + attacksPer() : '') : ''; }) : null };
   }
@@ -619,10 +619,11 @@
   function isDead() { return (ST.hp === 0 && ST.death.f >= 3) || +ST.exhaustion >= 6; }
   /* Todesbildschirm erst nach der laufenden Szene zeigen */
   function thenDeath(name, args) { ui.deathHold = true; window.WizScenes[name].apply(null, args.concat([{ sound: ST.settings.sound !== false, sub: args.sub, done: function () { ui.deathHold = false; render(); } }])); }
-  function applyDamage(n) {
-    n = Math.max(0, Math.floor(+n || 0)); if (!n || watching()) return;
-    var msg = [];
-    if (resistsAll()) { msg.push('Resistenz: ' + n + ' Schaden wird zu ' + Math.floor(n / 2) + '.'); n = Math.floor(n / 2); }
+  /* dm: vom Spielleiter geschickt, Resistenzen hat er schon eingerechnet */
+  function applyDamage(n, dm) {
+    n = Math.max(0, Math.floor(+n || 0)); if (!n || (!dm && watching())) return;
+    var msg = dm ? [dm] : [];
+    if (!dm && resistsAll()) { msg.push('Resistenz: ' + n + ' Schaden wird zu ' + Math.floor(n / 2) + '.'); n = Math.floor(n / 2); }
     var t = Math.min(ST.temp, n); ST.temp -= t; var rest = n - t;
     var before = ST.hp, f0 = ST.death.f; ST.hp = Math.max(0, ST.hp - rest);
     ui.concPrompt = null;
@@ -642,7 +643,8 @@
       else if (before === 0 && ST.death.f >= 3) thenDeath('candle', ['dead', f0, 3]);
       else scene('hurt', [n / CHAR.hpMax]);
     }
-    save(); render(); if (msg.length) toast(msg.join(' '));
+    if (dm && ui.concPrompt) msg.push('Konzentration: Rettungswurf gegen SG ' + ui.concPrompt.dc + '.');
+    save(); if (dm) linkDraw(); else render(); if (msg.length) toast(msg.join(' '));
   }
   function healFx(before) { if (hpFx() && ST.hp > before) scene('heal', [(ST.hp - before) / CHAR.hpMax, ST.hp >= CHAR.hpMax]); }
   function applyHeal(n) {
@@ -758,6 +760,29 @@
     if (before !== now) ui.snap = now; save();
     if (ui.tab !== 'profil') { if (typing()) renderHead(); else render(); }
     toast('Spielleiter: ' + [neu.length ? 'Du bist jetzt ' + neu.join(', ') + '.' : '', alt.length ? 'Nicht mehr ' + alt.join(', ') + '.' : '', lv === null ? '' : lv ? 'Erschöpfung Stufe ' + lv + '.' : 'Keine Erschöpfung mehr.'].filter(Boolean).join(' ') + conc);
+  }
+  function linkDraw() { if (ui.tab !== 'profil') { if (typing()) renderHead(); else render(); } }
+  /* Schaden (v unter 0) oder Heilung vom Spielleiter. Wie bei Zuständen macht „Rückgängig“ das nicht ungeschehen: Die gemerkten Stände werden mitgezogen.
+     back: nimmt die Buchung mit dieser Kennung zurück. Gibt einen Grund zurück, wenn nichts gebucht wurde. */
+  var lastHit = null;
+  function linkHp(v, ty, who, id, back) {
+    if (!ST || ST.observe) return 'schaut'; if (!v) return '';
+    var KEYS = ['hp', 'temp', 'death', 'concentration'], q = back && lastHit && lastHit.id === back && lastHit.after === snap() ? lastHit : null, t0 = ST.hp;
+    if (q) {
+      var o = JSON.parse(q.before); KEYS.forEach(function (k) { ST[k] = o[k]; }); ui.undo = q.undo; ui.snap = null; ui.concPrompt = null; lastHit = null; save(); linkDraw();
+      toast('Spielleiter: zurückgenommen, wieder ' + ST.hp + '/' + CHAR.hpMax + ' TP.'); return '';
+    }
+    /* inzwischen hat sich etwas geändert: nur zurückgeben, was wirklich verloren ging */
+    var part = back && lastHit && lastHit.id === back ? lastHit : null; if (part) { v = part.hp; lastHit = null; }
+    function put(o) {
+      if (part) o.temp = (o.temp || 0) + part.temp;
+      if (v > 0 || part) { o.hp = Math.min(CHAR.hpMax, o.hp + v); o.death = { s: 0, f: 0 }; return; }
+      var t = Math.min(o.temp || 0, -v); o.temp = (o.temp || 0) - t; o.hp = Math.max(0, o.hp + v + t); if (!o.hp) o.concentration = null;
+    }
+    var before = snap(), old = ui.undo.slice(); ui.undo = ui.undo.map(function (t) { var o = JSON.parse(t); put(o); return JSON.stringify(o); }); ui.snap = null; /* save() legt so keinen eigenen Schritt an */
+    if (v < 0) { applyDamage(-v, 'Spielleiter: ' + (-v) + ' Schaden' + (ty ? ' (' + ty + ')' : '') + (who ? ' von ' + who : '') + '.'); lastHit = { id: id, before: before, after: snap(), undo: old, hp: t0 - ST.hp, temp: JSON.parse(before).temp - ST.temp }; }
+    else { put(ST); save(); linkDraw(); healFx(t0); toast('Spielleiter: ' + (back ? 'zurückgenommen, ' : '') + '+' + (ST.hp - t0) + ' TP (' + ST.hp + '/' + CHAR.hpMax + ')'); }
+    return '';
   }
   function hasInit() { return ST.initiative !== null && ST.initiative !== undefined; }
   function features() { return PROF.content.features.reduce(function (a, g) { return a.concat(g.items); }, []); }
@@ -2045,7 +2070,7 @@
       open: function (id) { flush(); use(PR.open(id)); refresh(); },
       remove: function (id) { flush(); PR.remove(id); if (PROF && PROF.id === id) use(PR.active()); if (!PROF) ui.tab = 'held'; refresh(); }
     });
-    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, initiative: linkInit, conditions: linkConds, turn: linkTurn, petHp: linkPetHp, pets: linkPets, killed: linkKill, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
+    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, initiative: linkInit, conditions: linkConds, hitPoints: linkHp, turn: linkTurn, petHp: linkPetHp, pets: linkPets, killed: linkKill, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
     use(PR.active());
     window.addEventListener('pagehide', flush);
     window.addEventListener('scroll', miniSync, { passive: true });

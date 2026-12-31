@@ -62,11 +62,20 @@
           if (m.t === 'liste' && Array.isArray(m.figs)) { figs = m.figs.slice(0, 40); you = m.you || null; tisch = +m.tisch || 0; var fg = L.figs[pid()]; if (!you && fg && figs.some(function (f) { return f.id === fg.id && f.by; })) { delete L.figs[pid()]; write(); push(true); } if (you) { L.figs[pid()] = { id: String(you.id), name: String(you.name) }; write(); lastSent = lastSent && JSON.stringify({ t: 'held', dev: L.dev, fig: L.figs[pid()], d: A.data() }); } A.head(); if (dlg) dlg(); }
           else if (m.t === 'ini' && (m.v === null || (isFinite(m.v) && Math.abs(m.v) < 100))) { A.initiative(m.v === null ? null : Math.round(m.v)); push(true); /* Empfang bestätigen */ }
           else if (m.t === 'zust') { var nm = function (l) { return Array.isArray(l) ? l.slice(0, 20).map(function (x) { return String(x).slice(0, 24); }) : []; }; A.conditions(nm(m.add), nm(m.weg), Number.isInteger(m.ex) && m.ex >= 0 && m.ex <= 6 ? m.ex : undefined); push(true); /* Empfang bestätigen */ }
-          else if (m.t === 'begs' && Array.isArray(m.l)) { pets = {}; m.l.slice(0, 6).forEach(function (q) { if (Array.isArray(q)) pets[String(q[0]).slice(0, 40)] = String(q[1]).slice(0, 12); }); A.pets(); }
+          else if (m.t === 'begs' && Array.isArray(m.l)) { pets = {}; m.l.slice(0, 12).forEach(function (q) { if (Array.isArray(q)) pets[String(q[0]).slice(0, 40)] = String(q[1]).slice(0, 12); }); A.pets(); }
           else if (m.t === 'begl' && isFinite(m.hp)) { A.petHp(String(m.n).slice(0, 40), Math.round(m.hp)); push(true); }
           else if (m.t === 'zug' && Number.isInteger(m.r)) {
             var q = { r: Math.max(0, m.r), id: String(m.id || '').slice(0, 40), d: !!m.d, w: String(m.w || '').slice(0, 40), b: Array.isArray(m.b) && isFinite(m.b[0]) && isFinite(m.b[1]) ? [Math.round(m.b[0] * 10) / 10, Math.round(m.b[1] * 10) / 10] : null };
             if (!zug || zug.id !== q.id || !q.d) zugDone = false; zug = q; A.turn(q);
+          }
+          else if (m.t === 'tp' && m.id && isFinite(m.v)) { /* Schaden oder Heilung vom Spielleiter: jede Kennung nur einmal, danach immer bestätigen */
+            var no = '', key = String(m.id).slice(0, 30), bk = m.back ? String(m.back).slice(0, 30) : ''; L.tp = Array.isArray(L.tp) ? L.tp : [];
+            if (L.tp.indexOf(key) < 0) {
+              if (!you || String(you.id) !== String(m.f)) no = 'figur'; else if (bk && L.tp.indexOf(bk) < 0) L.tp.push(bk); /* kam nie an: dann auch nicht mehr annehmen */
+              else no = A.hitPoints(Math.max(-999, Math.min(999, Math.round(m.v))), String(m.ty || '').slice(0, 40), String(m.w || '').slice(0, 40), key, bk) || '';
+              if (!no) { L.tp.push(key); L.tp = L.tp.slice(-40); write(); }
+            }
+            push(true); post({ t: 'tpOk', id: key, no: no });
           }
           else if (m.t === 'begt') A.toast(String(m.s || '').slice(0, 120));
           else if (m.t === 'tot') A.killed(String(m.n || 'Gegner').slice(0, 40));
@@ -93,7 +102,7 @@
       function add(e) { if (e) body.appendChild(e); }
       if (!wanted) {
         var inp = h('input', { type: 'text', id: 'linkCode', maxlength: '8', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', 'aria-label': 'Code vom Spielleiter', value: typed || L.code || '' });
-        add(h('p', { text: 'Dein Spielleiter sieht im Kriegsrat dann deine Trefferpunkte, Rüstungsklasse, Zustände und weitere Kampfwerte. Ändern kann er nur die Initiative: Sie wird in beide Richtungen übernommen.' }));
+        add(h('p', { text: 'Dein Spielleiter sieht im Kriegsrat dann deine Trefferpunkte, Rüstungsklasse, Zustände und weitere Kampfwerte. Er kann dir auch Schaden, Heilung, Initiative und Zustände schicken; du bekommst dann eine Meldung.' }));
         add(h('label', { class: 'bf' }, [h('span', { class: 'muted small', text: 'Code vom Spielleiter' }), inp]));
         add(h('div', { class: 'btnrow', style: 'margin-top:12px' }, [h('button', { class: 'btn brass', id: 'linkJoin', text: 'Verbinden', onclick: function () { var c = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 5) { A.toast('Der Code hat 5 Zeichen.'); return; } join(c); draw(); } }), h('button', { class: 'btn ghost', text: 'Schließen', onclick: function () { m.close(); } })]));
         add(h('p', { class: 'muted small', text: 'Braucht Internet. Notizen und Inventar werden nicht übertragen.' })); return;
