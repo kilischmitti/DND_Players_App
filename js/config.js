@@ -875,7 +875,7 @@ window.WizConfig = function (api) {
   }
   /* Mehrfachauswahl, worauf eine Wirkung zählt */
   function fxTargets(e) {
-    var m, box = h('div'), G = [['Rettungswürfe', /^save:/], ['Attributswürfe mit allen passenden Fertigkeiten', /^check:/], ['Einzelne Fertigkeiten', /^skill:/], ['Weitere Werte', /^(init|atk|spell|ac)$/]];
+    var m, box = h('div'), G = [['Rettungswürfe', /^save:/], ['Attributswürfe mit allen passenden Fertigkeiten', /^check:/], ['Einzelne Fertigkeiten', /^skill:/], ['Weitere Werte', /^(init|atk|dmg|spell|ac)$/]];
     function draw() {
       box.innerHTML = '';
       G.forEach(function (g) {
@@ -893,16 +893,20 @@ window.WizConfig = function (api) {
   function fxEditor(it, item) {
     var box = h('div', { class: 'fxedit' }, [h('h3', { text: 'Wirkung auf Würfe und Werte' })]), list = it.fx || [];
     list.forEach(function (e, n) {
-      var plain = e.on.filter(function (o) { return /^(init|atk|spell|ac)$/.test(o); }), names = e.on.map(function (o) { return window.WIZ_FXTARGETS.filter(function (t) { return t[0] === o; })[0][1]; });
+      var plain = e.on.filter(function (o) { return /^(init|atk|dmg|spell|ac)$/.test(o); }), names = e.on.map(function (o) { return window.WIZ_FXTARGETS.filter(function (t) { return t[0] === o; })[0][1]; });
       box.appendChild(h('div', { class: 'fxrow' }, [h('div', { class: 'bgrid' }, [
         field('Worauf', h('button', { class: 'btn fxpick', text: names.length ? names.join(', ') : 'Bitte auswählen', onclick: function (ev) { ev.preventDefault(); fxTargets(e); } })),
         select('Wirkung', e.how, [['bonus', 'Bonus'], ['adv', 'Vorteil'], ['dis', 'Nachteil'], ['exp', 'Übungsbonus × 2']], function (v) { e.how = v; done(); }),
-        e.how === 'bonus' ? select('Höhe', e.from || '', window.WIZ_FXFROM, function (v) { e.from = v; done(); }) : null,
+        e.how === 'bonus' ? select('Höhe', e.from || '', window.WIZ_FXFROM, function (v) { e.from = v; if (v === 'dice') { e.dn = e.dn || 1; e.ds = e.ds || 6; } done(); }) : null,
+        e.how === 'bonus' && e.from === 'dice' ? num('Anzahl Würfel', e, 'dn', -20, 20, '', function (v) { if (!v) e.dn = 1; }) : null,
+        e.how === 'bonus' && e.from === 'dice' ? select('Würfel', e.ds || 6, window.WIZ_FXDICE.map(function (d) { return [d, 'W' + d]; }), function (v) { e.ds = +v; done(); }) : null,
         e.how === 'bonus' && !e.from ? num('Zahl', e, 'val', -20, 20) : null,
         text('Nur in einem Fall', e, 'vs', { placeholder: 'z. B. gegen Gift' }),
         e.how === 'exp' ? h('p', { class: 'muted small fxnote', text: 'Die Fertigkeit oder der Rettungswurf bekommt den doppelten Übungsbonus, egal ob geübt oder nicht. Ein vorhandener Übungsbonus kommt nicht noch dazu. Proben ohne Fertigkeit bleiben unverändert.' }) : null,
-        plain.length && (e.vs || e.how === 'exp') ? h('p', { class: 'muted small fxnote', text: 'Initiative, Angriffe und Rüstungsklasse zählen hier nicht mit.' }) : null,
-        e.on.indexOf('ac') >= 0 && /^(adv|dis)$/.test(e.how) ? h('p', { class: 'muted small fxnote', text: 'Auf die Rüstungsklasse wirkt nur ein Bonus.' }) : null
+        plain.length && (e.vs || e.how === 'exp') ? h('p', { class: 'muted small fxnote', text: 'Initiative, Angriffe, Waffenschaden und Rüstungsklasse zählen hier nicht mit.' }) : null,
+        e.how === 'bonus' && e.from === 'dice' ? h('p', { class: 'muted small fxnote', text: 'Wird bei jedem passenden Wurf mitgewürfelt. Minus vor der Anzahl zieht ab.' + (e.on.indexOf('dmg') >= 0 ? ' Bei einem kritischen Treffer verdoppeln sich auch diese Würfel, wenn du die Würfel verdoppelst.' : '') }) : null,
+        e.on.indexOf('dmg') >= 0 && e.how !== 'bonus' ? h('p', { class: 'muted small fxnote', text: 'Auf den Waffenschaden wirkt nur ein Bonus.' }) : null,
+        e.on.indexOf('ac') >= 0 && (/^(adv|dis)$/.test(e.how) || e.from === 'dice') ? h('p', { class: 'muted small fxnote', text: 'Auf die Rüstungsklasse wirkt nur ein fester Bonus.' }) : null
       ].filter(Boolean)), h('button', { class: 'btn ghost', text: '✕', 'aria-label': 'Wirkung entfernen', onclick: function () { list.splice(n, 1); done(); } })]));
     });
     box.appendChild(h('button', { class: 'btn sm', text: 'Wirkung hinzufügen', onclick: function () { var e = { on: [], how: 'bonus', val: 1, from: '', vs: '' }; it.fx = list.concat([e]); done(); fxTargets(e); } }));

@@ -45,18 +45,21 @@ window.WIZ_TEMPLATES = [
   { klass: 'Halbling', name: 'Halblingsglück', trait: 'lucky', text: 'Würfelst du bei einer W20-Prüfung eine 1, kannst du erneut würfeln und musst das neue Ergebnis verwenden.' }
 ];
 
-/* Wirkungen von Merkmalen auf Würfe und Werte: fx = [{ on: [Ziele], how: bonus|adv|dis|exp, val, from, vs }], exp = doppelter Übungsbonus, egal ob geübt, fxSwitch = gilt nur eingeschaltet */
+/* Wirkungen von Merkmalen auf Würfe und Werte: fx = [{ on: [Ziele], how: bonus|adv|dis|exp, val, from, dn, ds, vs }], exp = doppelter Übungsbonus, egal ob geübt, fxSwitch = gilt nur eingeschaltet */
 window.WIZ_FXTARGETS = (function () {
   var o = [['save:all', 'Alle Rettungswürfe'], ['check:all', 'Alle Attributswürfe']];
   window.WIZ_ABILITIES.forEach(function (a) { o.push(['save:' + a.id, 'Rettungswurf ' + a.name]); });
   window.WIZ_ABILITIES.forEach(function (a) { o.push(['check:' + a.id, 'Attributswürfe ' + a.name + ' (mit Fertigkeiten)']); });
   window.WIZ_SKILLS.forEach(function (s) { o.push(['skill:' + s.id, 'Fertigkeit ' + s.name]); });
-  return o.concat([['init', 'Initiative'], ['atk', 'Waffenangriffe'], ['spell', 'Zauberangriffe'], ['ac', 'Rüstungsklasse']]);
+  return o.concat([['init', 'Initiative'], ['atk', 'Waffenangriffe (Angriffswurf)'], ['dmg', 'Waffenschaden'], ['spell', 'Zauberangriffe'], ['ac', 'Rüstungsklasse']]);
 })();
-window.WIZ_FXFROM = [['', 'Feste Zahl'], ['pb', 'Übungsbonus']].concat(window.WIZ_ABILITIES.map(function (a) { return [a.id, 'Modifikator ' + a.name]; }));
+window.WIZ_FXFROM = [['', 'Feste Zahl'], ['dice', 'Würfel'], ['pb', 'Übungsbonus']].concat(window.WIZ_ABILITIES.map(function (a) { return [a.id, 'Modifikator ' + a.name]; }));
+/* Würfel einer Wirkung (from = dice): dn Anzahl, unter 0 wird abgezogen, ds Seiten */
+window.WIZ_FXDICE = [4, 6, 8, 10, 12, 20];
+window.WIZ_fxDie = function (e) { var n = +e.dn || 1; return (n < 0 ? '−' : '+') + Math.abs(n) + 'W' + (+e.ds || 6); };
 window.WIZ_fxText = function (e) {
   function name(list, id) { var x = list.filter(function (t) { return t[0] === id; })[0]; return x ? x[1] : id; }
   var v = +e.val || 0;
   var on = [].concat(e.on || []);
-  return (on.length ? on.map(function (o) { return name(window.WIZ_FXTARGETS, o); }).join(', ') : 'Noch nichts ausgewählt') + (e.vs ? ' ' + e.vs : '') + ': ' + (e.how === 'adv' ? 'Vorteil' : e.how === 'dis' ? 'Nachteil' : e.how === 'exp' ? 'doppelter Übungsbonus' : e.from ? '+ ' + name(window.WIZ_FXFROM, e.from) : (v < 0 ? '−' : '+') + Math.abs(v));
+  return (on.length ? on.map(function (o) { return name(window.WIZ_FXTARGETS, o); }).join(', ') : 'Noch nichts ausgewählt') + (e.vs ? ' ' + e.vs : '') + ': ' + (e.how === 'adv' ? 'Vorteil' : e.how === 'dis' ? 'Nachteil' : e.how === 'exp' ? 'doppelter Übungsbonus' : e.from === 'dice' ? window.WIZ_fxDie(e) : e.from ? '+ ' + name(window.WIZ_FXFROM, e.from) : (v < 0 ? '−' : '+') + Math.abs(v));
 };

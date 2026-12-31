@@ -74,7 +74,9 @@
     return objects(fx).map(function (e) {
       /* bis v55 war on ein einzelner Text */
       var on = [].concat(e.on || []).filter(function (o, n, all) { return all.indexOf(o) === n && window.WIZ_FXTARGETS.some(function (t) { return t[0] === o; }); });
-      return { on: on, how: /^(adv|dis|exp)$/.test(e.how) ? e.how : 'bonus', val: +e.val || 0, from: window.WIZ_FXFROM.some(function (x) { return x[0] === e.from; }) ? e.from : '', vs: str(e.vs) };
+      var o = { on: on, how: /^(adv|dis|exp)$/.test(e.how) ? e.how : 'bonus', val: +e.val || 0, from: window.WIZ_FXFROM.some(function (x) { return x[0] === e.from; }) ? e.from : '', vs: str(e.vs) };
+      if (o.from === 'dice') { o.dn = Math.max(-20, Math.min(20, Math.round(+e.dn) || 1)); o.ds = window.WIZ_FXDICE.indexOf(+e.ds) >= 0 ? +e.ds : 6; }
+      return o;
     }).filter(function (e) { return e.on.length; });
   }
   function normalize(p) {
@@ -107,7 +109,7 @@
     if (c.traits.artificerLore) { c.doubleSkill = 'history'; c.doubleLabel = 'Artefakt'; }
     delete c.traits.gnomeCunning; delete c.traits.artificerLore;
     s.notes = objects(s.notes);
-    s.bonusDice = objects(s.bonusDice).filter(function (b) { return /^d(4|6|8|10|12)$/.test(b.die); }).map(function (b) { return { id: str(b.id) || newId(), die: b.die, keep: !!b.keep }; });
+    s.bonusDice = objects(s.bonusDice).filter(function (b) { return /^d(4|6|8|10|12)$/.test(b.die); }).map(function (b) { var o = { id: str(b.id) || newId(), die: b.die, keep: !!b.keep }, on = [].concat(b.on || []).filter(function (k) { return /^(atk|save|check)$/.test(k); }); if (on.length && on.length < 3) o.on = on; return o; });
     /* v51 kannte nur einen Inspirationswürfel */
     if (/^d(6|8|10|12)$/.test(s.inspDie)) s.bonusDice.push({ id: newId(), die: s.inspDie, keep: false });
     delete s.inspDie;

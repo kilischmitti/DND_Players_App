@@ -794,3 +794,6 @@ input, select, textarea { font-size: max(16px, 1em); }
 /* Zugleiste mit Battlemap verbunden */
 .zuginfo { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; } .zuginfo span { color: var(--muted); font-size: 14px; } .zuginfo .btn { margin-left: auto; } .turnbar.mine .zuginfo b { color: var(--brass); font-size: 1.15em; }
 body:has(.outcome) .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 140px); } /* Hinweis nicht über „Getroffen?“ */
+
+/* Vor dem Wurf: was kommt dazu? */
+.prelist { display: flex; flex-direction: column; gap: 10px; } .prebonus { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; text-align: left; } .prebonus b { font-size: 21px; } .prebonus small { opacity: .75; } .prebonus[aria-pressed="true"] { border-color: var(--brass, #d2a95f); box-shadow: inset 0 0 0 2px var(--brass, #d2a95f); } .prebonus[aria-pressed="true"] b::before { content: '✓ '; }
