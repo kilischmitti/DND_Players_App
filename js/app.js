@@ -66,12 +66,14 @@
   var TURN = [['aktion', 'Aktion'], ['bonus', 'Bonusaktion'], ['reaktion', 'Reaktion'], ['bewegung', 'Bewegung']];
   function turnBar() {
     var t = ST.turn;
-    if (!t) return h('div', { class: 'turnbar off' }, [h('button', { class: 'btn sm', text: 'Zugleiste einschalten', onclick: function () { ST.turn = {}; save(); render(); } }), h('span', { class: 'muted small', text: 'Merkt sich, was in deinem Zug schon verbraucht ist.' })]);
-    return h('div', { class: 'turnbar' }, TURN.map(function (x) {
-      return h('button', { class: 'turn' + (!t[x[0]] ? '' : x[0] === 'aktion' && t.aktion === 'Angriff' && (t.atk || 1) < attacksPer() ? ' part' : ' used'), 'aria-pressed': String(!!t[x[0]]), onclick: function () { if (t[x[0]]) { delete t[x[0]]; if (x[0] === 'aktion') delete t.atk; } else t[x[0]] = 'abgehakt'; save(); render(); } }, [h('b', { text: x[1] }), h('span', { text: t[x[0]] ? '✓ ' + t[x[0]] + (x[0] === 'aktion' && t.aktion === 'Angriff' && attacksPer() > 1 ? ' ' + (t.atk || 1) + ' von ' + attacksPer() : '') : 'frei' })]);
-    }).concat([
-      h('button', { class: 'btn brass', text: 'Neuer Zug', onclick: function () { ST.turn = {}; ui.shieldHint = !!ST.shieldSpell; save(); render(); } }),
-      h('button', { class: 'btn sm ghost', text: 'Aus', title: 'Zugleiste ausschalten', onclick: function () { ST.turn = null; save(); render(); } }),
+    if (!t) return h('div', { class: 'turnbar off' }, [h('button', { class: 'btn sm', text: 'Zugleiste einschalten', onclick: function () { ST.turnOff = false; ST.turn = {}; save(); render(); } }), h('span', { class: 'muted small', text: 'Merkt sich, was in deinem Zug schon verbraucht ist.' })]);
+    var z = window.WizLink.zug, mz = z && z.r ? z : null;
+    return h('div', { class: 'turnbar' + (mz && mz.d ? ' mine' : '') }, [mz ? h('div', { class: 'zuginfo', id: 'zugInfo' }, [h('b', { text: mz.d ? 'Du bist dran' : 'Am Zug: ' + mz.w }), h('span', { text: 'Runde ' + mz.r }),
+      mz.d ? h('button', { class: 'btn sm brass', id: 'zugEnde', disabled: window.WizLink.zugDone ? 'disabled' : null, text: window.WizLink.zugDone ? 'Spielleiter weiß Bescheid' : 'Zug beenden', onclick: function () { window.WizLink.endTurn(); render(); } }) : null]) : null].concat(TURN.map(function (x) {
+      return h('button', { class: 'turn' + (!t[x[0]] ? '' : x[0] === 'aktion' && t.aktion === 'Angriff' && (t.atk || 1) < attacksPer() ? ' part' : ' used'), 'aria-pressed': String(!!t[x[0]]), onclick: function () { if (t[x[0]]) { delete t[x[0]]; if (x[0] === 'aktion') delete t.atk; } else t[x[0]] = 'abgehakt'; save(); render(); } }, [h('b', { text: x[1] }), h('span', { text: t[x[0]] ? '✓ ' + t[x[0]] + (x[0] === 'aktion' && t.aktion === 'Angriff' && attacksPer() > 1 ? ' ' + (t.atk || 1) + ' von ' + attacksPer() : '') : x[0] === 'bewegung' && mz && mz.b ? 'noch ' + String(mz.b[0]).replace('.', ',') + ' m' : 'frei' })]);
+    })).concat([
+      mz ? null : h('button', { class: 'btn brass', text: 'Neuer Zug', onclick: function () { ST.turn = {}; ui.shieldHint = !!ST.shieldSpell; save(); render(); } }),
+      h('button', { class: 'btn sm ghost', text: 'Aus', title: 'Zugleiste ausschalten', onclick: function () { ST.turn = null; ST.turnOff = true; save(); render(); } }),
       ui.shieldHint && ST.shieldSpell ? h('div', { class: 'alert shieldhint' }, [h('span', { text: 'Der Zauber Schild (+5 RK) endet normalerweise zu Beginn deines Zugs.' }),
         h('button', { class: 'btn sm brass', text: 'Schild beenden', onclick: function () { ST.shieldSpell = false; ui.shieldHint = false; save(); render(); } }),
         h('button', { class: 'btn sm ghost', text: 'Läuft weiter', onclick: function () { ui.shieldHint = false; render(); } })]) : null
@@ -250,7 +252,8 @@
     return { n: CHAR.name || '', kl: [CHAR.race, window.WIZ_klassText(CHAR), 'Stufe ' + CHAR.level].filter(Boolean).join(', '), hp: ST.hp, max: CHAR.hpMax, tmp: ST.temp || 0, ds: [ST.death.s, ST.death.f], ac: armor(), pw: pas('perception'),
       init: initBonus(), ini: hasInit() ? ST.initiative : null, spd: speedText(), dark: CHAR.darkvision || '', dc: isCaster() ? spellDC() : null, conc: ST.concentration || '', ex: +ST.exhaustion || 0, insp: !!ST.inspiration, obs: !!ST.observe, sv: sv, co: Object.keys(activeConds()),
       be: (CHAR.companions || []).slice(0, 6).map(function (c) { return { n: c.name || '', hp: compHp(c), max: c.hpMax, ac: c.ac, kd: c.kind || '' }; }),
-      sl: LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }).map(function (l) { return [+l, slotsLeft(l), CHAR.slotsMax[l]]; }) };
+      sl: LV.filter(function (l) { return CHAR.slotsMax[l] > 0; }).map(function (l) { return [+l, slotsLeft(l), CHAR.slotsMax[l]]; }),
+      tu: ST.turn ? ['aktion', 'bonus', 'reaktion'].map(function (k) { return ST.turn[k] ? ST.turn[k] + (k === 'aktion' && ST.turn.aktion === 'Angriff' && attacksPer() > 1 ? ' ' + (ST.turn.atk || 1) + ' von ' + attacksPer() : '') : ''; }) : null };
   }
 
   /* ---------- Rückmeldung ---------- */
@@ -717,6 +720,22 @@
     if (ui.tab !== 'profil') { if (typing()) renderHead(); else render(); }
     toast(v === null ? 'Initiative vom Spielleiter gelöscht.' : 'Initiative vom Spielleiter: ' + v);
   }
+  /* Zugwechsel auf der Battlemap (Kriegsrat ab v78): z = {r Runde, id wechselt je Runde, d du bist dran, w wer dran ist, b [Restbewegung, Bewegung]} */
+  function linkTurn(z) {
+    if (!ST || ST.observe) return; var fresh = false;
+    if (!z) { redrawTurn(); return; } /* Verbindung weg: Leiste arbeitet wieder für sich */
+    if (!z.r) { if (ST.zugId || ST.turnOff) { ST.zugId = ''; ST.turnOff = false; save(); } redrawTurn(); return; }
+    if (z.d && ST.zugId !== z.id) {
+      fresh = true; ST.zugId = z.id;
+      if (!ST.turnOff) {
+        ui.shieldHint = !!ST.shieldSpell; ST.turn = {}; var now = snap(); /* wie bei der Initiative: gehört nicht zu „Rückgängig“ */
+        ui.undo = ui.undo.map(function (t) { var o = JSON.parse(t); o.turn = {}; return JSON.stringify(o); }).filter(function (t, i, all) { return t !== (i + 1 < all.length ? all[i + 1] : now); }); ui.snap = now;
+      }
+      save();
+    }
+    redrawTurn(); if (fresh) toast('Du bist dran! Runde ' + z.r + '.');
+  }
+  function redrawTurn() { if (ui.tab !== 'profil' && !typing()) render(); }
   /* Zustände, die der Spielleiter auf der Karte setzt oder entfernt */
   /* ex: Erschöpfungsstufe 0 bis 6 vom Kriegsrat ab v76; ältere schicken nur „Erschöpft“ in add oder weg */
   function linkConds(add, weg, ex) {
@@ -2026,7 +2045,7 @@
       open: function (id) { flush(); use(PR.open(id)); refresh(); },
       remove: function (id) { flush(); PR.remove(id); if (PROF && PROF.id === id) use(PR.active()); if (!PROF) ui.tab = 'held'; refresh(); }
     });
-    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, initiative: linkInit, conditions: linkConds, petHp: linkPetHp, pets: linkPets, killed: linkKill, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
+    window.WizLink.init({ h: h, modal: modal, toast: toast, data: linkData, initiative: linkInit, conditions: linkConds, turn: linkTurn, petHp: linkPetHp, pets: linkPets, killed: linkKill, profile: function () { return PROF; }, head: function () { if (PROF && ui.tab !== 'profil') renderHead(); } });
     use(PR.active());
     window.addEventListener('pagehide', flush);
     window.addEventListener('scroll', miniSync, { passive: true });

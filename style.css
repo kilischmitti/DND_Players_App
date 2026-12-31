@@ -790,3 +790,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .multi .btnrow { margin-bottom: 6px; } .multi .subrow { margin-top: 6px; }
 .bf.wide { grid-column: 1 / -1; } .rangegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; } .rangegrid label { display: block; } .rangegrid select { width: 100%; }
 .rangeadd { margin-top: 8px; align-items: center; } .bf .rangeadd input { width: 84px; flex: none; }
+
+/* Zugleiste mit Battlemap verbunden */
+.zuginfo { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; } .zuginfo span { color: var(--muted); font-size: 14px; } .zuginfo .btn { margin-left: auto; } .turnbar.mine .zuginfo b { color: var(--brass); font-size: 1.15em; }
+body:has(.outcome) .toast { bottom: auto; top: calc(env(safe-area-inset-top) + 140px); } /* Hinweis nicht über „Getroffen?“ */
